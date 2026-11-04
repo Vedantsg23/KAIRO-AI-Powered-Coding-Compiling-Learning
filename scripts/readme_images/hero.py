@@ -6,7 +6,7 @@ artwork, see apps/web/src/mascot/SaarthiMascot.tsx) on its holo-platform on
 the right, and the giant headline rising into place along the bottom, in the
 app's colours (green brand, Saarthi's cyan) over a soft glow.
 """
-from svgkit import MONO, PALETTES, SANS, esc, svg_doc, t
+from svgkit import MONO, PALETTES, SANS, svg_doc, t
 
 W, H = 1280, 420
 
@@ -67,17 +67,23 @@ def draw(theme: str) -> str:
     p = PALETTES[theme]
     glow_a = 0.30 if theme == "dark" else 0.22
     b = [
-        "<defs>"
-        f'<clipPath id="frame"><rect width="{W}" height="{H}" rx="24"/></clipPath>'
-        f'<radialGradient id="g1" cx="0" cy="1" r="0.75"><stop offset="0" stop-color="{p["brand"]}" stop-opacity="{glow_a}"/>'
-        f'<stop offset="1" stop-color="{p["brand"]}" stop-opacity="0"/></radialGradient>'
-        f'<radialGradient id="g2" cx="1" cy="0" r="0.6"><stop offset="0" stop-color="{p["ai"]}" stop-opacity="{glow_a * 0.6:.2f}"/>'
-        f'<stop offset="1" stop-color="{p["ai"]}" stop-opacity="0"/></radialGradient>'
-        '<clipPath id="line1"><rect x="0" y="200" width="1280" height="104"/></clipPath>'
-        '<clipPath id="line2"><rect x="0" y="294" width="1280" height="118"/></clipPath>'
-        "</defs>",
-        f'<g clip-path="url(#frame)"><rect width="{W}" height="{H}" fill="{p["bg0"]}"/>'
-        f'<rect width="{W}" height="{H}" fill="url(#g1)"/><rect width="{W}" height="{H}" fill="url(#g2)"/></g>',
+        (
+            "<defs>"
+            f'<clipPath id="frame"><rect width="{W}" height="{H}" rx="24"/></clipPath>'
+            f'<radialGradient id="g1" cx="0" cy="1" r="0.75">'
+            f'<stop offset="0" stop-color="{p["brand"]}" stop-opacity="{glow_a}"/>'
+            f'<stop offset="1" stop-color="{p["brand"]}" stop-opacity="0"/></radialGradient>'
+            f'<radialGradient id="g2" cx="1" cy="0" r="0.6">'
+            f'<stop offset="0" stop-color="{p["ai"]}" stop-opacity="{glow_a * 0.6:.2f}"/>'
+            f'<stop offset="1" stop-color="{p["ai"]}" stop-opacity="0"/></radialGradient>'
+            '<clipPath id="line1"><rect x="0" y="200" width="1280" height="104"/></clipPath>'
+            '<clipPath id="line2"><rect x="0" y="294" width="1280" height="118"/></clipPath>'
+            "</defs>"
+        ),
+        (
+            f'<g clip-path="url(#frame)"><rect width="{W}" height="{H}" fill="{p["bg0"]}"/>'
+            f'<rect width="{W}" height="{H}" fill="url(#g1)"/><rect width="{W}" height="{H}" fill="url(#g2)"/></g>'
+        ),
         f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="23.5" fill="none" stroke="{p["line_soft"]}"/>',
     ]
     # The section head: a hairline, the index and the name, a note on the right.
@@ -92,10 +98,10 @@ def draw(theme: str) -> str:
              f'<tspan fill="{p["fg"]}">type, and Saarthi, your AI guide, </tspan>'
              f'<tspan fill="{p["faint"]}">explaining every error.</tspan></text>')
     b.append(f'<rect x="48" y="164" width="164" height="38" rx="19" fill="{p["brand"]}"/>')
-    b.append(f'<circle cx="68" cy="183" r="3.5" fill="#03200f"/>')
+    b.append('<circle cx="68" cy="183" r="3.5" fill="#03200f"/>')
     b.append(t(82, 188, "Start coding", 14.5, "#03200f", 600))
-    b.append(f'<circle cx="192" cy="183" r="13" fill="#03200f" fill-opacity="0.14"/>')
-    b.append(f'<path d="M186 183 H197 M193 179 L197 183 L193 187" stroke="#03200f" stroke-width="1.6" fill="none"/>')
+    b.append('<circle cx="192" cy="183" r="13" fill="#03200f" fill-opacity="0.14"/>')
+    b.append('<path d="M186 183 H197 M193 179 L197 183 L193 187" stroke="#03200f" stroke-width="1.6" fill="none"/>')
     b.append(t(236, 188, "kairo-ai-phi.vercel.app", 14.5, p["fg"], 500))
     b.append(f'<path d="M236 200 H446" stroke="{p["fg"]}" stroke-opacity="0.7"/>')
     b.append(f'<path d="M434 184 L441 177 M435.5 177 H441 V182.5" stroke="{p["fg"]}" stroke-width="1.4" fill="none"/>')
