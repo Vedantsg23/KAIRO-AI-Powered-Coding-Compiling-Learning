@@ -207,7 +207,7 @@ export const TopBar = memo(function TopBar(props: Props) {
           data-tour="run"
           data-testid="run-button"
           data-magnetic="0.35"
-          className="ml-1 font-mono uppercase tracking-wider sm:min-w-[6.5rem]"
+          className="ml-1 !rounded-full !px-4 font-mono uppercase tracking-wider sm:min-w-[6.5rem]"
           title={`Compile and run (${modKey}+Enter)`}
         >
           {props.busy ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} fill="currentColor" />}

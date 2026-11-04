@@ -5,7 +5,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/hero-light.svg">
-  <img alt="KAIRO: AI-Powered Coding. Compiling. Learning. An online compiler for learners with 32 languages in Docker sandboxes plus HTML, CSS and React in a live preview, a Jupyter-style Python notebook, a live analyzer with quick fixes, extensions, and Saarthi, an AI guide whose fixes are verified by a real run." src="docs/images/readme/hero-dark.svg" width="100%">
+  <img alt="KAIRO: Code. Compile. Learn with KAIRO. AI-Powered Coding. Compiling. Learning. Real compilers for 32 languages in locked sandboxes plus HTML, CSS and React in a live preview, a Jupyter-style Python notebook, a live analyzer that flags slips while you type, and Saarthi, an AI guide whose fixes are verified by a real run. Start coding at kairo-ai-phi.vercel.app." src="docs/images/readme/hero-dark.svg" width="100%">
 </picture>
 
 <br>
@@ -43,14 +43,14 @@ every device. Installable as an app on a computer or phone.
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)](LICENSE)
 
 <p>
-<a href="#about-the-project"><b>About</b></a> ·
-<a href="#see-it-in-action"><b>Demo</b></a> ·
-<a href="#how-it-works"><b>How it works</b></a> ·
-<a href="#architecture"><b>Architecture</b></a> ·
-<a href="#saarthi-the-ai-guide"><b>Saarthi</b></a> ·
-<a href="#security-model"><b>Security</b></a> ·
-<a href="#quick-start"><b>Quick start</b></a> ·
-<a href="#documentation"><b>Docs</b></a>
+<a href="#about-the-project"><b>About</b></a><sup>01</sup> &nbsp;
+<a href="#see-it-in-action"><b>Demo</b></a><sup>02</sup> &nbsp;
+<a href="#how-it-works"><b>How it works</b></a><sup>03</sup> &nbsp;
+<a href="#architecture"><b>Architecture</b></a><sup>04</sup> &nbsp;
+<a href="#saarthi-the-ai-guide"><b>Saarthi</b></a><sup>05</sup> &nbsp;
+<a href="#security-model"><b>Security</b></a><sup>06</sup> &nbsp;
+<a href="#quick-start"><b>Quick start</b></a><sup>07</sup> &nbsp;
+<a href="#documentation"><b>Docs</b></a><sup>08</sup>
 </p>
 
 </div>
@@ -224,9 +224,9 @@ tablet and phone layouts.
 <td valign="top">
 
 **Interactive, and fun to use**<br>
-The entry page reacts to you: code glyphs scatter around the pointer, cards tilt, headings rise word by word,
-Saarthi stands in the middle of a scrolling tour of the pipeline and changes face at every step, and a playground
-runs the real analyzer. In the console, Ctrl+K opens a
+The entry page reads like an editorial site: giant headings rise letter by letter, statements light up as you read
+them, the first screen zooms out over a wall of KAIRO's own screens, Saarthi stands in the middle of a scrolling
+tour of the pipeline and changes face at every step, and a playground runs the real analyzer. In the console, Ctrl+K opens a
 command palette for everything, Saarthi can be dragged anywhere, panels light up under the pointer, the terminal
 writes its output line by line and optional sounds mark a pass or a fail.
 
@@ -263,9 +263,11 @@ accepts), editor themes and more, each with a switch and a details page.
 <td valign="top">
 
 **An entry page that changes as you scroll**<br>
-Each section turns the page dark or light with its own animated background; the header's links jump to the
-languages, the sandbox pipeline and the analyzer; Saarthi jumps out big to say "Hii!", and says "Welcome" after
-you sign in.
+Numbered sections on hairlines, pill buttons whose labels roll, a languages band, KAIRO in numbers, numbered
+features, a rail of the workspace's tools, Saarthi's explanations and the questions, ending on a giant KAIRO
+wordmark. Each section turns the page dark or light with its own animated background, in KAIRO's own green and
+graphite; the header's links jump to the languages, the sandbox pipeline and the analyzer; Saarthi jumps out big to
+say "Hii!", and says "Welcome" after you sign in.
 
 </td>
 <td valign="top">
@@ -302,9 +304,49 @@ KAIRO mark, and launching the workspace is a short flight through them.
 ## See it in action
 
 <p align="center">
-  <img src="docs/images/readme/demo.webp" alt="A walkthrough of KAIRO: the boot sequence; the entry page reacting to the pointer; the pipeline tour with Saarthi in the middle; the live analyzer playground fixing a slip; the curtain opening on the console; a run whose terminal writes itself in; Ctrl+K running an example with a compile error; Saarthi explaining it and a fix verified by a real run; Saarthi dragged across the editor; and the dark theme." width="880">
+  <img src="docs/images/readme/entry-walkthrough.webp" alt="A walkthrough of the entry page: the headline Code. Compile. Learn with KAIRO. rises letter by letter beside Saarthi's stage; scrolling zooms the first screen out over a wall of KAIRO's own screens; the session card with the statement lighting up; the languages band and KAIRO in numbers; the pipeline tour with Saarthi in the middle and a stepper on the left; the numbered features; the rail of tools; the playground fixing a slip; Saarthi's explanations; the questions; the footer's giant wordmark; then a name, an emblem and Launch workspace, Saarthi's welcome and the welcome screen." width="880">
 </p>
-<p align="center"><sub>Recorded on the development stack: real compilers in Docker. Saarthi's AI answers in this recording come from the offline stand-in used for tests, labelled "(mock)"; the quick fixes are rule-based and need no AI.</sub></p>
+<p align="center"><sub><b>The entry page.</b> Giant type that rises letter by letter, a first screen that zooms out over KAIRO's own screens, numbered sections on hairlines, all in KAIRO's green and graphite.</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/readme/entry.png" alt="The entry page in the graphite theme: the headline Code. Compile. Learn with KAIRO. in giant type along the bottom, the statement with Start coding and Try the live analyzer on the left, Saarthi on its holo-platform with a live diagnostic, a quick fix and a verified run around it, and 01/ Code, Compile, Learn"></td>
+<td width="50%"><img src="docs/images/readme/entry-chapter.png" alt="The first screen zoomed out to a card in the middle of a wall of KAIRO screens: editors with a flagged slip, a notebook, a terminal, the pipeline, Saarthi's cards, a badge, the problems list and the React preview"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>The first screen.</b> The headline rises letter by letter; Saarthi's stage drifts with the pointer.</sub></td>
+<td align="center"><sub><b>Scroll</b> and it zooms out over a wall of KAIRO's own screens drifting past.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/readme/start.png" alt="Section 01, Start: the statement Tell Saarthi who you are and your workspace opens in seconds, the notes (Guest), (+Account) and (=Ready), and the session card greeting Namaste, Asha! with an emblem, a level, Python as the start language and Launch workspace"></td>
+<td><img src="docs/images/readme/tour.png" alt="Section 04, How KAIRO works, at step 7 of 7, VERIFY: the stepper with the seven steps on the left, Saarthi in the middle with a happy face and a speech bubble, and Verified by a real run with its card on the right"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Start as a guest</b> or with an account: the statement lights up as you read it.</sub></td>
+<td align="center"><sub><b>The pipeline tour.</b> Scroll, and Saarthi walks you from CODE to VERIFY.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/readme/features.png" alt="Section 05, What KAIRO does: giant numbers 01, 02 and 03 beside small KAIRO screens, Real compilers, Live analyzer and Saarthi explains, each with a line and a short text"></td>
+<td><img src="docs/images/readme/tools.png" alt="Section 06, Everything in one workspace: a rail of cards, the first in KAIRO green, Python notebook, Live web preview, Extensions and Command palette, with arrows and a 01 / 06 counter"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>What KAIRO does,</b> in numbered rows.</sub></td>
+<td align="center"><sub><b>Inside the workspace:</b> a rail of its tools.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/images/readme/playground.png" alt="Section 07, Try it here: Break it. Watch it catch it. and the playground, a C program with a missing semicolon on line 4, the live analyzer's finding and an ADD ';' quick fix button"></td>
+<td><img src="docs/images/readme/footer.png" alt="The footer: Ready when you are. Start coding with KAIRO., links to launch the workspace and to the source on GitHub, the sections listed with their numbers, and the KAIRO wordmark in giant letters with the I in green over a green glow"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Break it, watch it catch it.</b> The real live analyzer, before you sign in.</sub></td>
+<td align="center"><sub><b>The end of the page,</b> on the KAIRO wordmark.</sub></td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/readme/demo.webp" alt="A walkthrough of the workspace: a run whose terminal writes itself in and earns First Build; Ctrl+K running an example with a compile error; Saarthi explaining it and a fix verified by a real run; Saarthi dragged across the editor; and the dark theme." width="880">
+</p>
+<p align="center"><sub><b>The workspace.</b> Recorded on the development stack: real compilers in Docker. Saarthi's AI answers in this recording come from the offline stand-in used for tests, labelled "(mock)"; the quick fixes are rule-based and need no AI.</sub></p>
 
 <p align="center"><img src="docs/images/readme/console.png" alt="The KAIRO console after a compile error: the explorer with the drafts, examples and system status; the editor with the error underlined and marked in the gutter; the build pipeline stopped at COMPILE; the diagnostics list; Saarthi's panel with the error, why, concept and what to try" width="100%"></p>
 <p align="center"><sub><b>The console.</b> Explorer, editor, build pipeline and terminal, diagnostics and Saarthi's panel on one screen, with the system status along the edges.</sub></p>
@@ -338,15 +380,15 @@ KAIRO mark, and launching the workspace is a short flight through them.
 <td align="center"><sub><b>Extensions.</b> clang-format in the sandbox (Shift+Alt+F), the Vim keymap, and the rest, each with a switch.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/readme/entry-chapter.png" alt="The entry page scrolled to the pipeline tour: the page has turned dark with a grid in the background, and the header link Sandboxed runs is highlighted"></td>
+<td><img src="docs/images/readme/welcome.png" alt="The welcome screen over the workspace: (01) Welcome, Namaste, Asha!, Welcome to KAIRO, Saarthi waving, four numbered rows (real compilers, diagnostics pinned to the line, Saarthi, progress) and the pills Start coding, Browse examples and Take the 1-minute tour"></td>
 <td><img src="docs/images/readme/saarthi-hello.png" alt="Saarthi jumping out big over the entry page with a speech bubble: Hii! I'm Saarthi"></td>
 </tr>
 <tr>
-<td align="center"><sub><b>The page changes as you scroll:</b> each chapter has its own tone and background, and the header links jump there.</sub></td>
+<td align="center"><sub><b>The welcome screen,</b> in the entry page's style, with the tour one key away.</sub></td>
 <td align="center"><sub><b>Click Saarthi</b> and it jumps out to say hello (after signing in it says "Welcome").</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/readme/signin.png" alt="The sign-in card: Guest, Sign in and Create account tabs; Google, GitHub and Microsoft buttons; a phone number with the +91 country code and Send code; email and password with Forgot password"></td>
+<td><img src="docs/images/readme/signin.png" alt="The sign-in card: Guest, Sign in and Create account tabs on a hairline; Google, GitHub and Microsoft buttons; a phone number with the +91 country code and Send code; email and password with Forgot password"></td>
 <td><img src="docs/images/readme/preview-react.png" alt="React in KAIRO: App.jsx in the editor and the rendered page in the preview, with a button and a list, and the page's console below it"></td>
 </tr>
 <tr>
@@ -355,31 +397,15 @@ KAIRO mark, and launching the workspace is a short flight through them.
 </tr>
 </table>
 
-<table>
-<tr>
-<td width="50%"><img src="docs/images/readme/tour.png" alt="The entry page's pipeline tour at step 7 of 7, VERIFY: the step's title and text on the left, Saarthi in the middle on its holo-platform with a happy face and a speech bubble, the verified-run card on the right, and the seven-step track below"></td>
-<td width="50%"><img src="docs/images/readme/palette.png" alt="The command palette over the console: the search 'run ex' lists Run example commands for the C examples, with their outcomes"></td>
-</tr>
-<tr>
-<td align="center"><sub><b>The pipeline tour.</b> Scroll, and Saarthi walks you from CODE to VERIFY, changing face at every step.</sub></td>
-<td align="center"><sub><b>Ctrl+K.</b> Every action, language and example in one fuzzy search; <code>:42</code> goes to line 42.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/images/readme/entry.png" alt="The entry page: the headline Code. Compile. Learn with KAIRO., code glyphs drifting behind it, Saarthi on its holo-platform with tilting cards, and the custom cursor showing LAUNCH over the launch button"></td>
-<td><img src="docs/images/readme/playground.png" alt="The entry page's playground: a C program with a missing semicolon on line 4, the live analyzer's finding and an ADD ';' quick fix button"></td>
-</tr>
-<tr>
-<td align="center"><sub><b>The entry page</b> reacts to the pointer: glyphs scatter, layers drift, cards tilt, the cursor labels the action.</sub></td>
-<td align="center"><sub><b>Break it, watch it catch it.</b> The real live analyzer, on the entry page, before you sign in.</sub></td>
-</tr>
-</table>
+<p align="center"><img src="docs/images/readme/palette.png" alt="The command palette over the console: the search 'run ex' lists Run example commands for the C examples, with their outcomes" width="70%"></p>
+<p align="center"><sub><b>Ctrl+K.</b> Every action, language and example in one fuzzy search; <code>:42</code> goes to line 42.</sub></p>
 
 <details>
 <summary><b>More screenshots: entry page, editor, terminal, diagnostics, phone, dark theme</b></summary>
 <br>
 
-<p align="center"><img src="docs/images/kairo/01-entry-light.png" alt="The entry page: Code. Compile. Learn with KAIRO. Saarthi floating over its holo-platform with a live diagnostic, a quick fix and a verified run around it, and the guest session card" width="820"></p>
-<p align="center"><sub>The entry page: Saarthi on its holo-platform, and a guest profile in a few seconds.</sub></p>
+<p align="center"><img src="docs/images/kairo/01-entry-light.png" alt="The entry page in the signal (light) theme: Code. Compile. Learn with KAIRO. in giant type, the statement with Start coding, and Saarthi on its holo-platform with a live diagnostic, a quick fix and a verified run around it" width="820"></p>
+<p align="center"><sub>The entry page in the light theme: the same layout, the same green.</sub></p>
 
 <p align="center"><img src="docs/images/kairo/03-editor-light.png" alt="The editor: a missing semicolon underlined, gutter markers, the analyzer strip with the concept at the cursor, and Saarthi floating in the corner" width="820"></p>
 <p align="center"><sub>The editor: problems underlined and marked in the gutter, the concept at the cursor, Saarthi in the corner.</sub></p>
@@ -906,9 +932,9 @@ the same document.
 
 ## Profiles, XP and badges
 
-Everyone starts on the entry page: a hero whose code glyphs scatter around the pointer, Saarthi on its
-holo-platform with cards that tilt towards you, a scrolling tour of the pipeline guided by Saarthi, and a live
-analyzer playground.
+Everyone starts on the entry page: a first screen with the headline in giant type and Saarthi on its
+holo-platform (scroll, and it zooms out over a wall of KAIRO's screens), the session card in section 01, a
+scrolling tour of the pipeline guided by Saarthi, numbered features, and a live analyzer playground.
 **Guests** need only a name, an emblem, an experience level and a start language; their profile lives in the
 browser. **Accounts** (email and password with Create account and password reset; Google, GitHub, Microsoft and
 phone when set up) save the code, progress, badges and settings to Supabase, so they follow the student to any
@@ -1100,7 +1126,7 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 | Runner | `pytest services/runner` | **49 passed**: policy, HTTP layer and the containment corpus against real Docker |
 | Every language end to end | `make test-languages` | **459 passed, 15 skipped** (Swift, and Verilog's process and network programs; 6 Oct 2026): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
 | The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs |
-| Web unit tests | `vitest run` | **162 passed**: live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets |
+| Web unit tests | `vitest run` | **176 passed**: live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets |
 | Browser tests | `make e2e` | **93 passed** (Chromium): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods |
 | Lint and types | `make lint` | `ruff` and `tsc -b`: clean. `npm audit --omit=dev`: 0 vulnerabilities (DOMPurify pinned to 3.4.16 under Monaco) |
 
@@ -1141,15 +1167,15 @@ Dockerfile, and tries Swift in a separate job that may fail.
 
 ```text
 apps/web/                    React 18 + TypeScript + Vite + Tailwind + Monaco
-  src/auth/                  entry page (hero, pipeline tour, analyzer playground), guest profiles, Supabase sign-in
+  src/auth/                  entry page (hero and its screen wall, sections, pipeline tour, playground), guest profiles, Supabase sign-in
   src/cloud/                 an account's saved work: Supabase sync of drafts, progress, settings, notebook
   src/boot/                  the boot sequence (real system checks, the Astra star field)
   src/layout/                the VS Code-style workbench (resizable, hideable panels), top bar, status bar
   src/pwa/                   installing KAIRO as an app (the service worker is public/sw.js)
   src/workspace/             explorer, command palette and its commands
-  src/fx/                    interaction layer: cursor, magnetic buttons, text and scroll reveals, tilt,
+  src/fx/                    interaction layer: cursor, magnetic buttons, text, letter and scroll reveals, tilt,
                              parallax, marquee, code-glyph canvas, star field and star flight, sounds
-  src/styles/                KAIRO components (kairo.css) and motion (fx.css, astra.css)
+  src/styles/                KAIRO components (kairo.css), motion (fx.css, astra.css), the entry page's editorial layer (entry.css)
   src/cosmos/                moods, celebrations
   src/mascot/                Saarthi's avatar and the draggable companion
   src/profile/               XP, levels, badges, streaks, profile card

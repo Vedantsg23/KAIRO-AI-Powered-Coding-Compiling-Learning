@@ -37,6 +37,18 @@ export function Button({
   );
 }
 
+/** A label that rolls up on hover while a copy rolls in from below (the copy is hidden from screen readers). Styles: .k-roll in styles/entry.css. */
+export function Roll({ text }: { text: string }) {
+  return (
+    <span className="k-roll">
+      <span className="k-roll-a">{text}</span>
+      <span className="k-roll-b" aria-hidden>
+        {text}
+      </span>
+    </span>
+  );
+}
+
 export function Kbd({ children }: { children: ReactNode }) {
   return (
     <kbd className="rounded border border-line-strong border-b-2 bg-surface px-1.5 py-px font-mono text-[10px] font-semibold text-muted">

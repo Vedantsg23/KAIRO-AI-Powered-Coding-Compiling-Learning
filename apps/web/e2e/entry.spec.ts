@@ -2,7 +2,8 @@ import { enterAsGuest, expect, test } from "./helpers";
 
 // The entry page's chapters: the tone (dark or light) and the background
 // scene follow the chapter in the middle of the screen; the top bar's links
-// scroll there; Saarthi says hello big and welcomes a new guest.
+// scroll there; Saarthi says hello big and welcomes a new guest; every
+// "Start coding" button leads to the session card; the questions open one at a time.
 
 test("the page turns dark or light by chapter, with its own background, and the links scroll there", async ({ page }) => {
   await page.goto("/");
@@ -48,4 +49,25 @@ test("Saarthi jumps out big to say hello, goes back, and welcomes a new guest", 
 
   await enterAsGuest(page, "Asha");
   await expect(page.getByTestId("saarthi-hello-title")).toHaveText("Welcome, Asha!", { timeout: 5_000 });
+});
+
+test("every Start coding button leads to the session card with the name field ready; the questions open one at a time", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("hero-start").click();
+  await expect(page.getByTestId("login-name")).toBeFocused();
+
+  // The questions: the first answer is open; opening another closes it.
+  const first = page.getByRole("button", { name: "Do I need to sign up or install anything?" });
+  const second = page.getByRole("button", { name: "Where does my code run?" });
+  await expect(first).toHaveAttribute("aria-expanded", "true");
+  await second.click();
+  await expect(second).toHaveAttribute("aria-expanded", "true");
+  await expect(first).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText("Never inside the API.")).toBeVisible();
+
+  // From the end of the page too.
+  await page.getByTestId("cta-start").click();
+  await expect(page.getByTestId("login-name")).toBeFocused();
+  await page.getByTestId("login-name").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Tell Saarthi your name");
 });

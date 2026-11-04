@@ -1,11 +1,14 @@
 """docs/images/readme/hero-{dark,light}.svg: the README's banner (animated).
 
-Saarthi (the app's own avatar artwork, see apps/web/src/mascot/SaarthiMascot.tsx)
-floats over its holo-platform next to the KAIRO wordmark.
+The entry page's first screen, drawn small: a hairline head with the index,
+the statement and the way in on the left, Saarthi (the app's own avatar
+artwork, see apps/web/src/mascot/SaarthiMascot.tsx) on its holo-platform on
+the right, and the giant headline rising into place along the bottom, in the
+app's colours (green brand, Saarthi's cyan) over a soft glow.
 """
-from svgkit import MONO, PALETTES, SANS, background, chips_flow, svg_doc, t
+from svgkit import MONO, PALETTES, SANS, esc, svg_doc, t
 
-W, H = 1280, 400
+W, H = 1280, 420
 
 AVATAR = """
 <defs>
@@ -62,32 +65,67 @@ MARK = """
 
 def draw(theme: str) -> str:
     p = PALETTES[theme]
-    b = [background(W, H, p, theme)]
-    cx, cy = 262, 200
-    # HUD rings and crosshair behind Saarthi
-    b.append(f'<circle cx="{cx}" cy="{cy - 6}" r="150" fill="none" stroke="{p["line"]}" stroke-opacity="0.7"/>')
-    b.append(f'<circle cx="{cx}" cy="{cy - 6}" r="182" fill="none" stroke="{p["line"]}" stroke-opacity="0.5" stroke-dasharray="4 7"/>')
-    b.append(f'<path d="M{cx - 205} {cy - 6} H{cx + 205} M{cx} {cy - 190} V{cy + 178}" stroke="{p["line"]}" stroke-opacity="0.5"/>')
-    b.append(t(70, 44, "SAARTHI · AI GUIDE", 11, p["faint"], 600, MONO, ls=2))
-    b.append(f'<circle class="blinkdot" cx="{cx + 142}" cy="40" r="3.5" fill="{p["brand"]}"/>')
-    b.append(t(cx + 152, 44, "ONLINE", 11, p["brand_fg"], 700, MONO, ls=2))
-    scale = 2.75
-    b.append(f'<g transform="translate({cx - 60 * scale},{cy - 58 * scale}) scale({scale})">{AVATAR}</g>')
+    glow_a = 0.30 if theme == "dark" else 0.22
+    b = [
+        "<defs>"
+        f'<clipPath id="frame"><rect width="{W}" height="{H}" rx="24"/></clipPath>'
+        f'<radialGradient id="g1" cx="0" cy="1" r="0.75"><stop offset="0" stop-color="{p["brand"]}" stop-opacity="{glow_a}"/>'
+        f'<stop offset="1" stop-color="{p["brand"]}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="g2" cx="1" cy="0" r="0.6"><stop offset="0" stop-color="{p["ai"]}" stop-opacity="{glow_a * 0.6:.2f}"/>'
+        f'<stop offset="1" stop-color="{p["ai"]}" stop-opacity="0"/></radialGradient>'
+        '<clipPath id="line1"><rect x="0" y="200" width="1280" height="104"/></clipPath>'
+        '<clipPath id="line2"><rect x="0" y="294" width="1280" height="118"/></clipPath>'
+        "</defs>",
+        f'<g clip-path="url(#frame)"><rect width="{W}" height="{H}" fill="{p["bg0"]}"/>'
+        f'<rect width="{W}" height="{H}" fill="url(#g1)"/><rect width="{W}" height="{H}" fill="url(#g2)"/></g>',
+        f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="23.5" fill="none" stroke="{p["line_soft"]}"/>',
+    ]
+    # The section head: a hairline, the index and the name, a note on the right.
+    b.append(f'<path d="M48 46 H1232" stroke="{p["line"]}"/>')
+    b.append(t(48, 70, "(00)", 12, p["brand_fg"], 600, MONO))
+    b.append(t(88, 70, "KAIRO · AI-Powered Coding. Compiling. Learning.", 13.5, p["fg"], 500))
+    b.append(t(1232, 70, "B.E. final-year project · DYPCOEI Varale · 2026-27", 13.5, p["faint"], 400, SANS, "end"))
 
-    x = 560
-    b.append(t(x, 92, "B.E. FINAL-YEAR PROJECT · DYPCOEI VARALE · 2026-27", 13, p["brand_fg"], 700, MONO, ls=1.8))
-    b.append(f'<g transform="translate({x},118) scale(1.6)">{MARK}</g>')
-    b.append(f'<g transform="translate({x + 84},128) scale(2.2)">{WORDMARK.format(fg=p["fg"], brand=p["brand"])}</g>')
-    b.append(t(x + 318, 158, "/ COMPILER OS", 14, p["faint"], 600, MONO, ls=2.4))
-    b.append(t(x + 2, 228, "AI-Powered Coding. Compiling. Learning.", 30, p["fg"], 600, SANS, ls=-0.6))
-    b.append(t(x + 2, 264, "An online compiler for learners: real toolchains in locked-down sandboxes, a live", 16, p["muted"]))
-    b.append(t(x + 2, 288, "analyzer that catches slips while you type, and Saarthi, an AI guide whose fixes a run verifies.",
-               16, p["muted"]))
-    chips, _ = chips_flow(x + 2, 314, 1240, ["15 languages", "Docker sandboxes", "live analyzer", "quick fixes",
-                                             "Saarthi AI guide", "verified fixes"], p, "brand", gap=10, size=13)
-    b.append(chips)
+    # The statement, two-tone, and the way in.
+    b.append(t(48, 118, "Real compilers for 32 languages, slips flagged while you", 20, p["fg"], 600, ls=-0.4))
+    b.append(f'<text x="48" y="144" font-family="{SANS}" font-size="20" font-weight="600" letter-spacing="-0.4">'
+             f'<tspan fill="{p["fg"]}">type, and Saarthi, your AI guide, </tspan>'
+             f'<tspan fill="{p["faint"]}">explaining every error.</tspan></text>')
+    b.append(f'<rect x="48" y="164" width="164" height="38" rx="19" fill="{p["brand"]}"/>')
+    b.append(f'<circle cx="68" cy="183" r="3.5" fill="#03200f"/>')
+    b.append(t(82, 188, "Start coding", 14.5, "#03200f", 600))
+    b.append(f'<circle cx="192" cy="183" r="13" fill="#03200f" fill-opacity="0.14"/>')
+    b.append(f'<path d="M186 183 H197 M193 179 L197 183 L193 187" stroke="#03200f" stroke-width="1.6" fill="none"/>')
+    b.append(t(236, 188, "kairo-ai-phi.vercel.app", 14.5, p["fg"], 500))
+    b.append(f'<path d="M236 200 H446" stroke="{p["fg"]}" stroke-opacity="0.7"/>')
+    b.append(f'<path d="M434 184 L441 177 M435.5 177 H441 V182.5" stroke="{p["fg"]}" stroke-width="1.4" fill="none"/>')
+
+    # The headline: each line rises into place behind its own clip.
+    b.append(f'<g clip-path="url(#line1)"><g class="rise">'
+             f'<text x="44" y="290" font-family="{SANS}" font-size="104" font-weight="600" letter-spacing="-5.6" '
+             f'fill="{p["fg"]}">Code. Compile.</text></g></g>')
+    b.append(f'<g clip-path="url(#line2)"><g class="rise rise2">'
+             f'<text x="44" y="384" font-family="{SANS}" font-size="104" font-weight="600" letter-spacing="-5.6">'
+             f'<tspan fill="{p["brand_fg"]}">Learn</tspan><tspan fill="{p["fg"]}"> with KAIRO</tspan>'
+             f'<tspan fill="{p["brand"]}">.</tspan></text></g></g>')
+
+    # Saarthi on the right, with its HUD rings, and the two tags under it.
+    cx, cy = 1062, 214
+    b.append(f'<circle cx="{cx}" cy="{cy}" r="118" fill="none" stroke="{p["line"]}" stroke-opacity="0.7"/>')
+    b.append(f'<circle cx="{cx}" cy="{cy}" r="146" fill="none" stroke="{p["line"]}" stroke-opacity="0.45" stroke-dasharray="4 7"/>')
+    b.append(t(cx - 172, 96, "SAARTHI · AI GUIDE", 10.5, p["faint"], 600, MONO, ls=1.8))
+    b.append(f'<circle class="blinkdot" cx="{cx + 104}" cy="92" r="3.2" fill="{p["brand"]}"/>')
+    b.append(t(cx + 113, 96, "ONLINE", 10.5, p["brand_fg"], 700, MONO, ls=1.8))
+    scale = 2.05
+    b.append(f'<g transform="translate({cx - 60 * scale},{cy - 62 * scale}) scale({scale})">{AVATAR}</g>')
+    b.append(t(1232, 364, "32 real compilers · in a locked sandbox", 13, p["fg"], 500, SANS, "end"))
+    b.append(f'<text x="1232" y="384" font-family="{SANS}" font-size="13" text-anchor="end">'
+             f'<tspan fill="{p["ai_fg"]}" font-weight="600">Saarthi</tspan><tspan fill="{p["faint"]}"> · your AI guide</tspan></text>')
 
     style = """
+      .rise { animation: rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      .rise2 { animation-delay: 0.14s; }
+      @keyframes rise { from { transform: translateY(110px); } to { transform: none; } }
       .bob { animation: bob 3.4s ease-in-out infinite alternate; }
       @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3.5px); } }
       .glow { transform-box: fill-box; transform-origin: center; animation: glow 3.4s ease-in-out infinite alternate; }
@@ -96,9 +134,10 @@ def draw(theme: str) -> str:
       @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.12); } }
       .caret, .blinkdot { animation: caret 1.1s steps(1) infinite; }
       @keyframes caret { 50% { opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { .bob, .glow, .eyes, .caret, .blinkdot { animation: none !important; } }
+      @media (prefers-reduced-motion: reduce) { .rise, .bob, .glow, .eyes, .caret, .blinkdot { animation: none !important; } }
     """
     return svg_doc(W, H, "\n".join(b), "KAIRO",
-                   "KAIRO: AI-powered coding, compiling and learning. An online compiler for learners with 15 languages, "
-                   "Docker sandboxes, a live analyzer with quick fixes, and Saarthi, an AI guide whose fixes are "
-                   "verified by a real run. B.E. final-year project, DYPCOEI Varale, 2026-27.", style)
+                   "KAIRO: Code. Compile. Learn with KAIRO. AI-powered coding, compiling and learning: real compilers "
+                   "for 32 languages in locked sandboxes, a live analyzer that flags slips while you type, and Saarthi, "
+                   "an AI guide whose fixes are verified by a real run. B.E. final-year project, DYPCOEI Varale, 2026-27. "
+                   "Live at kairo-ai-phi.vercel.app.", style)

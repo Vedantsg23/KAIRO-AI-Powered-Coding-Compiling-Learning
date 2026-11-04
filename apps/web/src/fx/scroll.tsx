@@ -169,6 +169,99 @@ export function Marquee({
   );
 }
 
+export type ScrubPart = string | { text: string; className?: string };
+
+/**
+ * A statement whose words light up one after another as it scrolls through
+ * the screen (dim words not read yet, full words read). The words are plain
+ * text in order, so screen readers, find-in-page and copying see the text as
+ * usual; only their opacity changes. One CSS variable (--p) is written per
+ * frame, and only while the statement is on screen. With motion off every
+ * word is lit.
+ */
+export function ScrubText({
+  parts,
+  as = "p",
+  className = "",
+  scroller,
+  id,
+}: {
+  parts: ScrubPart[];
+  as?: "p" | "h2" | "h3" | "blockquote" | "div";
+  className?: string;
+  scroller: () => HTMLElement | null;
+  id?: string;
+}) {
+  const { motion } = useFx();
+  const ref = useRef<HTMLElement>(null);
+  let count = 0;
+  const words: ReactNode[] = [];
+  parts.forEach((part, p) => {
+    const text = typeof part === "string" ? part : part.text;
+    const cls = typeof part === "string" ? "" : (part.className ?? "");
+    text.split(/(\s+)/).forEach((word, w) => {
+      if (!word) return;
+      if (/^\s+$/.test(word)) {
+        words.push(" ");
+        return;
+      }
+      words.push(
+        <span key={`${p}-${w}`} className={`k-scrub-word ${cls}`} style={{ "--i": count++ } as CSSProperties}>
+          {word}
+        </span>,
+      );
+    });
+  });
+
+  useEffect(() => {
+    const el = ref.current;
+    const host = scroller();
+    if (!el || !host || !motion) return;
+    let frame = 0;
+    let visible = true;
+    const update = () => {
+      frame = 0;
+      const box = el.getBoundingClientRect();
+      const view = host.getBoundingClientRect();
+      // Lighting starts when the top of the statement reaches 88% of the screen and
+      // ends when its bottom passes 45%: read by the time it is in the middle.
+      const start = view.top + view.height * 0.88;
+      const end = view.top + view.height * 0.45;
+      const t = (start - box.top) / Math.max(1, box.height + start - end);
+      el.style.setProperty("--p", Math.min(1, Math.max(0, t)).toFixed(3));
+    };
+    const onScroll = () => {
+      if (visible && !frame) frame = requestAnimationFrame(update);
+    };
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              visible = entries.some((e) => e.isIntersecting);
+              if (visible) onScroll();
+            },
+            { root: host },
+          );
+    observer?.observe(el);
+    update();
+    host.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      host.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [motion, scroller]);
+
+  return createElement(
+    as,
+    { ref, id, className: `${className} ${motion ? "k-scrub" : ""}`, style: { "--n": count } as CSSProperties },
+    words,
+  );
+}
+
 /** Scroll progress (0..1) of a scroll container, written to a CSS variable on `target`. */
 export function useScrollProgress(scroller: () => HTMLElement | null, target: () => HTMLElement | null, name = "--progress") {
   useEffect(() => {

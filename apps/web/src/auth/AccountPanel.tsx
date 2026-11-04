@@ -35,7 +35,7 @@ const COUNTRIES = [
 ];
 
 const inputClass =
-  "h-10 w-full min-w-0 rounded-md border border-line-strong bg-surface px-3 text-sm text-fg outline-none transition-shadow placeholder:text-faint focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--cd-brand)_22%,transparent)] disabled:cursor-not-allowed disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-fg outline-none transition-shadow placeholder:text-faint focus:border-brand focus:shadow-[0_0_0_3px_color-mix(in_oklab,var(--cd-brand)_22%,transparent)] disabled:cursor-not-allowed disabled:opacity-60";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -114,7 +114,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
           disabled={off || busy !== null}
           data-testid={id === "azure" ? "login-microsoft" : `login-${id}`}
           title={off ? "Account sign-in is not set up on this server" : `Continue with ${label}`}
-          className="!px-2"
+          className="!rounded-full !px-2"
         >
           {busy === id ? <Loader2 size={15} className="animate-spin" /> : icon} {label}
         </Button>
@@ -190,7 +190,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
           <button type="button" onClick={() => setShowPassword((v) => !v)} className="flex w-fit items-center gap-1 text-[11.5px] text-muted hover:text-fg" disabled={off}>
             {showPassword ? <EyeOff size={12} /> : <Eye size={12} />} {showPassword ? "Hide" : "Show"} passwords
           </button>
-          <Button type="submit" variant="primary" disabled={off || busy !== null} className="mt-1 h-11 w-full font-mono text-[12px] uppercase tracking-[0.14em]" data-testid="signup-create">
+          <Button type="submit" variant="primary" disabled={off || busy !== null} className="mt-1 h-11 w-full !rounded-full font-mono text-[12px] uppercase tracking-[0.14em]" data-testid="signup-create">
             {busy === "signup" ? <Loader2 size={15} className="animate-spin" /> : <KeyRound size={15} />} Create account
           </Button>
         </form>
@@ -201,7 +201,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
             type="button"
             onClick={() => onMode("signin")}
             disabled={off}
-            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-line px-3 py-2 text-[12.5px] font-semibold text-fg hover:border-brand/60 disabled:opacity-60"
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-full border border-line px-3 py-2 text-[12.5px] font-semibold text-fg hover:border-brand/60 disabled:opacity-60"
           >
             <Phone size={14} /> Your phone number
           </button>
@@ -256,7 +256,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
             className={inputClass}
             data-testid="login-phone"
           />
-          <Button type="submit" disabled={off || busy !== null} className="shrink-0" data-testid="login-phone-send">
+          <Button type="submit" disabled={off || busy !== null} className="shrink-0 !rounded-full" data-testid="login-phone-send">
             {busy === "phone" ? <Loader2 size={15} className="animate-spin" /> : <Phone size={15} />} Send code
           </Button>
         </form>
@@ -278,7 +278,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
             className={`${inputClass} font-mono tracking-[0.3em]`}
             data-testid="login-phone-code"
           />
-          <Button type="submit" variant="primary" disabled={busy !== null || code.length < 6} className="shrink-0" data-testid="login-phone-verify">
+          <Button type="submit" variant="primary" disabled={busy !== null || code.length < 6} className="shrink-0 !rounded-full" data-testid="login-phone-verify">
             {busy === "verify" ? <Loader2 size={15} className="animate-spin" /> : <KeyRound size={15} />} Verify
           </Button>
           <button type="button" onClick={() => setCodeSent(false)} className="shrink-0 text-[11.5px] text-muted hover:text-fg">
@@ -320,7 +320,7 @@ export function AccountPanel({ mode, onGuest, onMode }: { mode: Mode; onGuest():
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="submit" variant="primary" disabled={off || busy !== null} className="flex-1" data-testid="login-email-signin">
+          <Button type="submit" variant="primary" disabled={off || busy !== null} className="flex-1 !rounded-full" data-testid="login-email-signin">
             {busy === "email" ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />} Sign in
           </Button>
           <button

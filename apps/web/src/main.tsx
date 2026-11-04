@@ -7,6 +7,7 @@ import "./index.css";
 import "./styles/kairo.css";
 import "./styles/fx.css";
 import "./styles/astra.css";
+import "./styles/entry.css";
 import { registerPwa } from "./pwa/install";
 import { ToastProvider } from "./ui/Toast";
 

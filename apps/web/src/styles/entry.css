@@ -1,0 +1,760 @@
+/* KAIRO entry page, the editorial layer: giant type that rises letter by
+   letter, section heads on a hairline with an index, statements that light up
+   as they are read, pill and underline buttons whose labels roll, the hero
+   frame that zooms out over a wall of KAIRO screens, numbered rows, a rail of
+   cards, an accordion and a footer with the wordmark.
+
+   Colours come only from the theme tokens (index.css): the page keeps the
+   signal and graphite palettes, the green brand, Saarthi's cyan and the
+   gold accent. Motion moves only transform and opacity (the hero frame and the
+   statements are driven by one CSS variable each, written once per frame
+   while on screen), and stands still with motion off. In the components
+   layer, so Tailwind utilities still win. */
+
+@layer components {
+
+/* ------------------------------------------------------------------ type */
+
+.k-display {
+  font-size: clamp(3.1rem, min(8.6vw, 15.5vh), 10.75rem);
+  font-weight: 600;
+  line-height: 0.88;
+  letter-spacing: -0.058em;
+}
+.k-title {
+  font-size: clamp(2.4rem, 5.5vw, 5.9rem);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.048em;
+  text-wrap: balance;
+}
+.k-statement {
+  font-size: clamp(1.6rem, 3.1vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1.07;
+  letter-spacing: -0.036em;
+}
+@media (min-width: 768px) {
+  /* Morrow's indented first line. */
+  .k-indent {
+    text-indent: min(30%, 23rem);
+  }
+}
+.k-quote {
+  font-size: clamp(1.45rem, 2.55vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+}
+.k-lede {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--cd-muted);
+}
+
+/* A section head: a hairline, the section's index and name, a note on the right. */
+.k-sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  border-top: 1px solid var(--cd-line-strong);
+  padding-top: 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--cd-fg);
+}
+.k-sechead-index {
+  margin-right: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--cd-brand-fg);
+}
+.k-sechead-meta {
+  color: var(--cd-faint);
+}
+
+/* Small superscript index after a link: Languages ⁰¹. */
+.k-sup {
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  vertical-align: super;
+  color: var(--cd-faint);
+}
+
+/* A Morrow corner tick at the top right of a figure. */
+.k-tick {
+  position: relative;
+}
+.k-tick::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 9px;
+  width: 9px;
+  border-top: 1.5px solid var(--cd-faint);
+  border-right: 1.5px solid var(--cd-faint);
+}
+
+/* ------------------------------------------------- statement lighting */
+
+.k-scrub .k-scrub-word {
+  opacity: clamp(0.2, calc(var(--p, 0) * (var(--n, 1) + 6) - var(--i, 0)), 1);
+  transition: opacity 0.2s linear;
+}
+
+/* ------------------------------------------------------------- buttons */
+
+/* The label rolls up and a copy rolls in from below (Morrow's buttons). */
+.k-roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.3;
+  vertical-align: top;
+}
+.k-roll-a,
+.k-roll-b {
+  display: block;
+  white-space: nowrap;
+  transition: transform 0.55s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.k-roll-b {
+  position: absolute;
+  inset: 0;
+  transform: translateY(110%);
+}
+:is(a, button):is(:hover, :focus-visible) .k-roll-a {
+  transform: translateY(-110%);
+}
+:is(a, button):is(:hover, :focus-visible) .k-roll-b {
+  transform: none;
+}
+
+/* Pill buttons with a dot (Elena's "Get in Touch"). */
+.k-pill {
+  display: inline-flex;
+  height: 46px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 11px;
+  border-radius: 999px;
+  background: var(--cd-fg);
+  padding: 0 7px 0 20px;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--cd-canvas);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s, box-shadow 0.25s, color 0.25s;
+}
+.k-pill-dot {
+  height: 7px;
+  width: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--cd-brand);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-pill:hover .k-pill-dot {
+  transform: scale(1.7);
+}
+/* The arrow in a circle at the end of a pill. */
+.k-pill-go {
+  display: grid;
+  height: 32px;
+  width: 32px;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-pill:hover .k-pill-go {
+  transform: rotate(-45deg);
+}
+.k-pill-plain {
+  padding-right: 22px;
+}
+.k-pill-brand {
+  background: var(--cd-brand);
+  color: var(--cd-on-brand);
+  font-weight: 600;
+}
+.k-pill-brand .k-pill-dot {
+  background: var(--cd-on-brand);
+}
+.k-pill-brand:hover {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--cd-brand) 24%, transparent);
+}
+.k-pill-ghost {
+  background: transparent;
+  color: var(--cd-fg);
+  box-shadow: inset 0 0 0 1px var(--cd-line-strong);
+}
+.k-pill-ghost:hover {
+  box-shadow: inset 0 0 0 1px var(--cd-fg);
+}
+.k-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* A link on a hairline with an arrow (Morrow's "Explore Now"): the line
+   leaves to the right and draws back in from the left on hover. */
+.k-arrowlink {
+  position: relative;
+  display: inline-flex;
+  min-width: 14rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5rem;
+  padding-bottom: 10px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--cd-fg);
+}
+.k-arrowlink::before,
+.k-arrowlink::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+}
+.k-arrowlink::before {
+  background: var(--cd-line-strong);
+}
+.k-arrowlink::after {
+  background: var(--cd-fg);
+  transform-origin: 100% 0;
+}
+.k-arrowlink:is(:hover, :focus-visible)::after {
+  animation: k-redraw 0.85s cubic-bezier(0.65, 0, 0.25, 1);
+}
+@keyframes k-redraw {
+  0% { transform: scaleX(1); transform-origin: 100% 0; }
+  45% { transform: scaleX(0); transform-origin: 100% 0; }
+  46% { transform: scaleX(0); transform-origin: 0 0; }
+  100% { transform: scaleX(1); transform-origin: 0 0; }
+}
+.k-arrowlink svg {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-arrowlink:hover svg {
+  transform: translate(3px, -3px);
+}
+
+/* Square arrow buttons for the sliders (Morrow's testimonials). */
+.k-square {
+  display: grid;
+  height: 46px;
+  width: 46px;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--cd-raised);
+  color: var(--cd-fg);
+  box-shadow: inset 0 0 0 1px var(--cd-line);
+  transition: background-color 0.2s, color 0.2s;
+}
+.k-square:hover:not(:disabled) {
+  background: var(--cd-fg);
+  color: var(--cd-canvas);
+}
+.k-square:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* ------------------------------------------------------------- the nav */
+
+.k-nav {
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.35s, border-color 0.35s;
+}
+.k-nav[data-scrolled="true"] {
+  border-bottom-color: var(--cd-line);
+  background: color-mix(in oklab, var(--cd-canvas) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* ------------------------------------------------------------- the hero */
+
+.k-hero-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--cd-canvas);
+}
+/* Elena's glow, in KAIRO's green and cyan. */
+.k-hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 70% at 0% 100%, color-mix(in oklab, var(--cd-brand) 22%, transparent), transparent 72%),
+    radial-gradient(45% 55% at 100% 0%, color-mix(in oklab, var(--cd-ai) 14%, transparent), transparent 70%),
+    radial-gradient(35% 40% at 62% 46%, color-mix(in oklab, var(--cd-brand) 9%, transparent), transparent 70%);
+}
+.k-hero-grid {
+  position: relative;
+  display: grid;
+  gap: 1.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "title" "copy" "stage";
+  padding: 1.5rem 1rem 2.5rem;
+}
+@media (min-width: 640px) {
+  .k-hero-grid {
+    padding: 2rem 1.5rem 3rem;
+  }
+}
+@media (min-width: 1024px) {
+  .k-hero-grid {
+    height: 100%;
+    min-height: calc(100dvh - 3.5rem);
+    gap: 0 3rem;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "copy stage" "title title";
+    padding: clamp(1.25rem, 3.2vh, 2.25rem) clamp(1.5rem, 2.8vw, 2.75rem);
+  }
+  /* The stage fills its cell at the stage's own proportions (its width is
+     min(100cqw, 160cqh), set on the stage). */
+  .k-hero-stagebox {
+    container-type: size;
+    display: grid;
+    min-height: 0;
+    place-items: center;
+  }
+}
+
+/* Pinned: the frame starts full screen and zooms out over a wall of KAIRO
+   screens as the page scrolls (--hero goes 0 → 1). */
+.k-hero-pinned {
+  height: calc(100dvh - 3.5rem + 95vh);
+}
+.k-hero-pinned .k-hero-pin {
+  position: sticky;
+  top: 3.5rem;
+  height: calc(100dvh - 3.5rem);
+  overflow: hidden;
+  background: var(--cd-sunken);
+}
+.k-hero-pinned .k-hero-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  box-shadow: 0 0 0 1px var(--cd-line), var(--cd-shadow);
+  transform: scale(calc(1 - 0.36 * var(--hero, 0)));
+  will-change: transform;
+}
+.k-hero-pinned .k-hero-grid {
+  min-height: 0;
+}
+.k-hero-wall {
+  position: absolute;
+  inset: 0 -1.5%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  opacity: min(1, calc(var(--hero, 0) * 2.2));
+  pointer-events: none;
+}
+.k-hero-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform: translateY(calc(var(--dir, 1) * (var(--hero, 0) - 0.5) * 30vh - 12vh));
+  will-change: transform;
+}
+
+/* The screens on the wall, and the small screens beside the numbered rows. */
+.k-screen {
+  overflow: hidden;
+  border: 1px solid var(--cd-line);
+  border-radius: 14px;
+  background: var(--cd-surface);
+  box-shadow: var(--cd-shadow-soft);
+}
+.k-screen-bar {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--cd-line);
+  background: var(--cd-raised);
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--cd-muted);
+}
+.k-screen-body {
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--cd-fg);
+  white-space: pre;
+}
+
+/* ------------------------------------------------------- languages band */
+
+.k-langtile {
+  display: flex;
+  height: 104px;
+  width: 196px;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 6px;
+  background: var(--cd-raised);
+  box-shadow: inset 0 0 0 1px var(--cd-line);
+  padding: 14px 16px;
+}
+.k-langtile b {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--cd-fg);
+}
+.k-langtile-badge {
+  display: inline-grid;
+  height: 26px;
+  min-width: 34px;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--cd-surface);
+  box-shadow: inset 0 0 0 1px var(--cd-line-strong);
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cd-muted);
+}
+
+/* ------------------------------------------------------ numbered rows */
+
+.k-service {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  border-top: 1px solid var(--cd-line);
+  padding: 2.25rem 0;
+}
+@media (min-width: 1024px) {
+  .k-service {
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.k-service-num {
+  font-size: clamp(5rem, 11vw, 10.5rem);
+  font-weight: 500;
+  line-height: 0.82;
+  letter-spacing: -0.07em;
+  color: var(--cd-fg);
+  transition: color 0.4s;
+}
+.k-service:hover .k-service-num {
+  color: var(--cd-brand-fg);
+}
+.k-service-art {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-service:hover .k-service-art {
+  transform: translateY(-6px) rotate(-1deg);
+}
+
+/* ------------------------------------------------------- rail of cards */
+
+.k-rail {
+  display: flex;
+  gap: 16px;
+  /* Starts in line with the page's content and runs out to the screen's edge. */
+  padding-inline: max(1rem, calc((100% - 1320px) / 2 + 1.5rem));
+  scroll-padding-inline: max(1rem, calc((100% - 1320px) / 2 + 1.5rem));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.k-rail::-webkit-scrollbar {
+  display: none;
+}
+.k-toolcard {
+  position: relative;
+  display: flex;
+  min-height: 21rem;
+  width: min(82vw, 21.5rem);
+  flex-shrink: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  scroll-snap-align: start;
+  border-radius: 18px;
+  background: var(--cd-raised);
+  box-shadow: inset 0 0 0 1px var(--cd-line);
+  padding: 1.5rem;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-toolcard:hover {
+  transform: translateY(-6px);
+}
+/* The first card wears the brand: green into Saarthi's cyan. */
+.k-toolcard-lead {
+  background: linear-gradient(135deg, var(--cd-brand), color-mix(in oklab, var(--cd-brand) 55%, var(--cd-ai)));
+  box-shadow: none;
+  color: var(--cd-on-brand);
+}
+.k-toolcard-go {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  display: grid;
+  height: 36px;
+  width: 36px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--cd-fg);
+  color: var(--cd-canvas);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-toolcard:hover .k-toolcard-go {
+  transform: rotate(45deg);
+}
+.k-toolcard-lead .k-toolcard-go {
+  background: var(--cd-on-brand);
+  color: var(--cd-brand);
+}
+
+/* ------------------------------------------------------------ the FAQ */
+
+.k-faq-item {
+  border-bottom: 1px solid var(--cd-line);
+}
+.k-faq-toggle {
+  display: grid;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--cd-line-strong);
+  color: var(--cd-fg);
+  transition: background-color 0.3s, color 0.3s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s;
+}
+[aria-expanded="true"] > .k-faq-toggle {
+  background: var(--cd-brand);
+  box-shadow: none;
+  color: var(--cd-on-brand);
+  transform: rotate(180deg);
+}
+/* An answer fades up into place (no height animation: only transform and opacity move). */
+.k-faq-panel:not([hidden]) {
+  animation: k-faq-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes k-faq-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+/* ------------------------------------------------------- the CTA band */
+
+.k-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--cd-surface);
+  box-shadow: inset 0 0 0 1px var(--cd-line);
+}
+.k-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(50% 80% at 50% 110%, color-mix(in oklab, var(--cd-brand) 30%, transparent), transparent 70%),
+    radial-gradient(30% 50% at 90% 0%, color-mix(in oklab, var(--cd-ai) 14%, transparent), transparent 70%);
+}
+.k-giant-band {
+  font-size: clamp(4rem, 13vw, 12.5rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.06em;
+}
+
+/* ------------------------------------------------------------ the footer */
+
+.k-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--cd-surface);
+  color: var(--cd-fg);
+}
+@media (min-width: 768px) {
+  /* Morrow's slanted edge into the footer. */
+  .k-footer {
+    clip-path: polygon(0 7rem, 100% 0, 100% 100%, 0 100%);
+  }
+}
+/* The green glow rising behind the wordmark (Morrow's and Elena's footers, in KAIRO's colours). */
+.k-footer::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  height: 70%;
+  background:
+    radial-gradient(60% 75% at 28% 100%, color-mix(in oklab, var(--cd-brand) 34%, transparent), transparent 72%),
+    radial-gradient(45% 60% at 88% 100%, color-mix(in oklab, var(--cd-ai) 16%, transparent), transparent 72%);
+  pointer-events: none;
+}
+.k-wordmark {
+  font-size: clamp(5.5rem, 26.5vw, 25rem);
+  font-weight: 700;
+  line-height: 0.84;
+  letter-spacing: -0.07em;
+  white-space: nowrap;
+}
+.k-footnav button,
+.k-footnav a {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  border-bottom: 1px solid var(--cd-line);
+  padding: 10px 0;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--cd-muted);
+  transition: color 0.2s;
+}
+.k-footnav :is(button, a) > span:first-child {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-footnav :is(button, a):hover {
+  color: var(--cd-fg);
+}
+.k-footnav :is(button, a):hover > span:first-child {
+  transform: translateX(8px);
+}
+
+/* ------------------------------------------------------- session card */
+
+.k-tabline {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--cd-line);
+}
+.k-tabline [role="tab"] {
+  position: relative;
+  padding: 0 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--cd-faint);
+  transition: color 0.2s;
+}
+.k-tabline [role="tab"]:hover {
+  color: var(--cd-fg);
+}
+.k-tabline [role="tab"][aria-selected="true"] {
+  color: var(--cd-fg);
+}
+.k-tabline [role="tab"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--cd-brand);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-tabline [role="tab"][aria-selected="true"]::after {
+  transform: none;
+}
+
+/* ------------------------------------------------- the tour's stepper */
+
+.k-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.k-steps::before,
+.k-steps::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 6px;
+  width: 1px;
+  background: var(--cd-line-strong);
+}
+.k-steps::after {
+  width: 2px;
+  left: 5.5px;
+  background: var(--cd-brand);
+  transform: scaleY(var(--tour, 0));
+  transform-origin: 0 0;
+}
+.k-step {
+  position: relative;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 13px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+  border-radius: 8px;
+  padding: 7px 10px 7px 0;
+  text-align: left;
+}
+.k-step-dot {
+  position: relative;
+  z-index: 1;
+  height: 13px;
+  width: 13px;
+  border: 2px solid var(--cd-line-strong);
+  border-radius: 999px;
+  background: var(--cd-canvas);
+  transition: border-color 0.3s, background-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+.k-step[data-state="done"] .k-step-dot {
+  border-color: var(--cd-brand);
+  background: var(--cd-brand);
+}
+.k-step[data-state="now"] .k-step-dot {
+  border-color: var(--cd-brand);
+  transform: scale(1.3);
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--cd-brand) 22%, transparent);
+}
+.k-step-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--cd-faint);
+  transition: color 0.3s;
+}
+.k-step-title {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--cd-faint);
+  transition: color 0.3s;
+}
+.k-step:hover .k-step-key,
+.k-step[data-state="now"] .k-step-key {
+  color: var(--cd-brand-fg);
+}
+.k-step[data-state="now"] .k-step-title {
+  color: var(--cd-fg);
+}
+}

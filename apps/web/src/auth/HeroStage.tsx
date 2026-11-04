@@ -10,11 +10,22 @@ import { SaarthiMascot, type MascotMood } from "../mascot/SaarthiMascot";
  * the pointer at different depths and the cards tilt towards it.
  * Decorative: the same facts are in the page text.
  */
-export function HeroStage({ mood, size = 250, onSaarthi }: { mood: MascotMood; size?: number; onSaarthi?(el: Element): void }) {
+export function HeroStage({
+  mood,
+  size = 250,
+  onSaarthi,
+  className = "mx-auto aspect-[16/11] w-full max-w-[720px] sm:aspect-[16/10]",
+}: {
+  mood: MascotMood;
+  size?: number;
+  onSaarthi?(el: Element): void;
+  /** Size and proportions of the stage. */
+  className?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   useParallax(useCallback(() => host.current, []));
   return (
-    <div ref={host} className="relative mx-auto aspect-[16/11] w-full max-w-[720px] sm:aspect-[16/10]" data-testid="hero-stage" aria-hidden>
+    <div ref={host} className={`relative ${className}`} data-testid="hero-stage" aria-hidden>
       {/* HUD rings and crosshair (the deepest layer) */}
       <div className="absolute inset-0" data-depth="-8">
         <div className="absolute left-1/2 top-[46%] aspect-square w-[44%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line-strong/70" />

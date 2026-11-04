@@ -5,10 +5,11 @@ import { useInView } from "./scroll";
 export type SplitPart = string | { text: string; className?: string } | { br: true };
 
 /**
- * A heading whose words rise into place one after another, when it mounts
- * or (`observe`) when it first scrolls into view. Screen readers get the
- * full text once (visually hidden); the animated word pieces are hidden
- * from them. With motion off the words simply stand in place.
+ * A heading whose words (or, with `by="letter"`, letters) rise into place one
+ * after another, when it mounts or (`observe`) when it first scrolls into
+ * view. Screen readers get the full text once (visually hidden); the
+ * animated pieces are hidden from them. With motion off the text simply
+ * stands in place.
  */
 export function SplitText({
   parts,
@@ -18,17 +19,20 @@ export function SplitText({
   stagger = 60,
   id,
   observe = false,
+  by = "word",
 }: {
   parts: SplitPart[];
   as?: "h1" | "h2" | "h3" | "p" | "span";
   className?: string;
   /** ms before the first word. */
   delay?: number;
-  /** ms between words. */
+  /** ms between words (or letters). */
   stagger?: number;
   id?: string;
   /** Wait until the heading scrolls into view. */
   observe?: boolean;
+  /** Animate word by word (default) or letter by letter; words never break across lines. */
+  by?: "word" | "letter";
 }) {
   const { motion } = useFx();
   const [ref, inView] = useInView<HTMLElement>({ threshold: 0.3 });
@@ -46,6 +50,18 @@ export function SplitText({
       if (!word) return;
       if (/^\s+$/.test(word)) {
         children.push(" ");
+        return;
+      }
+      if (by === "letter") {
+        children.push(
+          <span key={`${p}-${w}`} className={`k-split-word ${cls}`} aria-hidden>
+            {Array.from(word).map((ch, c) => (
+              <span key={c} className="k-split-inner" style={{ "--i": index++ } as CSSProperties}>
+                {ch}
+              </span>
+            ))}
+          </span>,
+        );
         return;
       }
       const i = index++;

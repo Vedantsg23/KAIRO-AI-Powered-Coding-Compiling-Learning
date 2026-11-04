@@ -178,13 +178,15 @@ function Guide({ step, size, onSaarthi }: { step: Step; size: number; onSaarthi?
  * CODE → ANALYZE → DIAGNOSE → EXPLAIN → FIX → COMPILE → VERIFY, told by
  * scrolling, with Saarthi in the middle as the guide: the panel stays pinned
  * while each step takes its turn (Saarthi changes face and says what is
- * happening), the track fills as you go, and a step's node jumps straight to
- * it. With motion off it is a plain list of the seven steps.
+ * happening). On a wide screen a stepper on the left lists the seven steps
+ * and its line fills as you go; on a narrow one a track below does. A step
+ * jumps straight to it. With motion off it is a plain list of the seven steps.
  */
 export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElement | null; onSaarthi?(el: Element): void }) {
   const { motion } = useFx();
   const section = useRef<HTMLElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
+  const steps = useRef<HTMLOListElement>(null);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -197,7 +199,9 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
       const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top;
       const total = el.offsetHeight - host.clientHeight;
       const t = clamp(-top / Math.max(1, total), 0, 1);
-      fill.current?.style.setProperty("--tour", t.toFixed(4)); // only the track's fill restyles
+      // Only the two fills restyle (never the whole section).
+      fill.current?.style.setProperty("--tour", t.toFixed(4));
+      steps.current?.style.setProperty("--tour", t.toFixed(4));
       const next = Math.min(STEPS.length - 1, Math.floor(t * STEPS.length));
       setStep((s) => (s === next ? s : next));
     };
@@ -223,28 +227,38 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
     host.scrollTo({ top: top + ((i + 0.5) / STEPS.length) * total, behavior: "smooth" });
   };
 
+  const head = (
+    <div className="k-sechead">
+      <p>
+        <span className="k-sechead-index">(04)</span>How KAIRO works
+      </p>
+      <p className="k-sechead-meta">Code → Verify, with Saarthi</p>
+    </div>
+  );
+
   if (!motion) {
     return (
       <section aria-labelledby="tour-title" className="mx-auto max-w-[1320px] px-4 py-14 sm:px-6" data-testid="pipeline-tour">
-        <div className="flex flex-wrap items-center gap-6">
+        {head}
+        <div className="mt-10 flex flex-wrap items-center gap-6">
           <SaarthiMascot size={110} mood="wave" />
           <div className="min-w-0 flex-1">
             <p className="k-label">How KAIRO works · with Saarthi</p>
-            <h2 id="tour-title" className="mt-2 text-3xl font-semibold tracking-tight text-fg">
+            <h2 id="tour-title" className="mt-2 text-3xl font-medium tracking-[-0.03em] text-fg sm:text-4xl">
               Code → Analyze → Diagnose → Explain → Fix → Compile → Verify
             </h2>
           </div>
         </div>
-        <ol className="mt-8 grid gap-6 md:grid-cols-2">
+        <ol className="mt-10 grid gap-5 md:grid-cols-2">
           {STEPS.map((s, i) => (
-            <li key={s.key} className="rounded-lg border border-line bg-surface p-4">
+            <li key={s.key} className="rounded-2xl border border-line bg-surface p-5">
               <p className="font-mono text-[11px] font-bold tracking-[0.16em] text-brand-fg">
                 {String(i + 1).padStart(2, "0")} / {s.key}
               </p>
-              <p className="mt-1 text-lg font-semibold text-fg">{s.title}</p>
+              <p className="mt-1 text-xl font-medium tracking-[-0.02em] text-fg">{s.title}</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
               <p className="mt-2 text-[13px] leading-snug text-ai-fg">Saarthi: "{s.say}"</p>
-              <div className="mt-3 rounded-md border border-line bg-raised p-3" aria-hidden>
+              <div className="mt-3 rounded-xl border border-line bg-raised p-3" aria-hidden>
                 {s.art}
               </div>
             </li>
@@ -264,7 +278,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
       data-testid="pipeline-tour"
       data-step={current.key}
     >
-      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col justify-evenly overflow-hidden py-4">
+      <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pb-4">
         {/* The step's number, huge and outlined, behind everything. */}
         <span
           key={`g${step}`}
@@ -273,26 +287,34 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
         >
           {String(step + 1).padStart(2, "0")}
         </span>
-        <div className="mx-auto grid w-full max-w-[1320px] items-center gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)_minmax(0,1fr)] lg:gap-8">
-          <div className="min-w-0">
-            <p className="k-label">How KAIRO works</p>
-            <h2 id="tour-title" className="sr-only">
-              Code, Analyze, Diagnose, Explain, Fix, Compile, Verify
-            </h2>
-            <p key={`n${step}`} className="k-tour-step mt-4 font-mono text-[12px] font-bold tracking-[0.2em] text-brand-fg" aria-hidden>
-              {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")} · {current.key}
-            </p>
-            <SplitText
-              key={`t${step}`}
-              as="p"
-              parts={[current.title]}
-              stagger={45}
-              className="mt-2 text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-fg sm:text-5xl xl:text-[3.4rem]"
-            />
-            <p key={`b${step}`} className="k-tour-step mt-4 max-w-lg text-[15px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
-              {current.body}
-            </p>
-          </div>
+        <div className="mx-auto w-full max-w-[1320px] px-4 pt-5 sm:px-6">
+          {head}
+          <h2 id="tour-title" className="sr-only">
+            Code, Analyze, Diagnose, Explain, Fix, Compile, Verify
+          </h2>
+        </div>
+        <div className="mx-auto grid w-full max-w-[1320px] flex-1 content-center items-center gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)_minmax(0,1fr)] lg:gap-10">
+          {/* The stepper: the seven steps, the line fills with the scroll. */}
+          <nav aria-label="Pipeline steps" className="max-lg:hidden">
+            <ol ref={steps} className="k-steps">
+              {STEPS.map((s, i) => (
+                <li key={s.key}>
+                  <button
+                    type="button"
+                    onClick={() => jump(i)}
+                    aria-current={i === step ? "step" : undefined}
+                    data-state={i < step ? "done" : i === step ? "now" : "next"}
+                    data-cursor={i === step ? undefined : "GO"}
+                    className="k-step"
+                  >
+                    <span className="k-step-dot" aria-hidden />
+                    <span className="k-step-key">{s.key}</span>
+                    <span className="k-step-title">{s.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
           {/* Saarthi, in the middle: the guide of the tour. */}
           <div aria-hidden className="max-lg:hidden">
             <Guide step={current} size={196} onSaarthi={onSaarthi} />
@@ -304,19 +326,35 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
             </p>
           </div>
           <div className="relative min-w-0" aria-hidden>
-            <div className="k-tour-glow" />
-            <div key={`a${step}`} className="k-tour-art k-hud relative rounded-lg border border-line-strong bg-surface p-5 shadow-[var(--cd-shadow)]">
-              <p className="k-label mb-3 flex items-center justify-between !text-[9.5px]">
-                <span>{current.key}</span>
-                <span className="text-faint">step {step + 1}</span>
-              </p>
-              {current.art}
+            <p key={`n${step}`} className="k-tour-step font-mono text-[12px] font-bold tracking-[0.2em] text-brand-fg">
+              {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")} · {current.key}
+            </p>
+            <SplitText
+              key={`t${step}`}
+              as="p"
+              by="letter"
+              parts={[current.title]}
+              stagger={16}
+              className="mt-2 text-[clamp(1.9rem,3.3vw,3.3rem)] font-medium leading-[1.02] tracking-[-0.045em] text-fg"
+            />
+            <p key={`b${step}`} className="k-tour-step mt-3 max-w-lg text-[14.5px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
+              {current.body}
+            </p>
+            <div className="relative mt-5">
+              <div className="k-tour-glow" />
+              <div key={`a${step}`} className="k-tour-art k-hud relative rounded-2xl border border-line-strong bg-surface p-5 shadow-[var(--cd-shadow)]">
+                <p className="k-label mb-3 flex items-center justify-between !text-[9.5px]">
+                  <span>{current.key}</span>
+                  <span className="text-faint">step {step + 1}</span>
+                </p>
+                {current.art}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* The track: seven nodes; the fill follows the scroll. */}
-        <nav aria-label="Pipeline steps" className="mx-auto w-full max-w-[1320px] px-4 sm:px-6">
+        {/* On a narrow screen, the track: seven nodes; the fill follows the scroll. */}
+        <nav aria-label="Pipeline steps" className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:hidden">
           <ol className="relative grid grid-cols-7">
             <span className="absolute left-[7%] right-[7%] top-[9px] h-px bg-line-strong" aria-hidden />
             <span ref={fill} className="k-tour-fill absolute left-[7%] right-[7%] top-[9px] h-[2px] bg-brand" aria-hidden />
@@ -326,7 +364,6 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
                   type="button"
                   onClick={() => jump(i)}
                   aria-current={i === step ? "step" : undefined}
-                  data-cursor={i === step ? undefined : "GO"}
                   className="group flex flex-col items-center gap-2"
                 >
                   <span
@@ -334,7 +371,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
                       i < step ? "border-brand bg-brand" : i === step ? "scale-125 border-brand bg-surface shadow-[0_0_0_5px_color-mix(in_oklab,var(--cd-brand)_22%,transparent)]" : "border-line-strong bg-surface group-hover:border-brand/60"
                     }`}
                   />
-                  <span className={`font-mono text-[9.5px] font-bold tracking-[0.14em] max-sm:hidden ${i <= step ? "text-brand-fg" : "text-faint"}`}>{s.key}</span>
+                  <span className={`font-mono text-[9.5px] font-bold tracking-[0.14em] max-sm:sr-only ${i <= step ? "text-brand-fg" : "text-faint"}`}>{s.key}</span>
                 </button>
               </li>
             ))}

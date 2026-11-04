@@ -44,6 +44,10 @@ font CDN. Labels use the `k-label` class: 10.5 px mono, 0.14 em tracking.
 * `k-chip`: status chips in the system bar ("BUILD · PASSED").
 * `k-hud`: green corner brackets for highlighted frames (boot card, the
   sign-in card, the concept card, tour cards).
+* The entry page's editorial layer (`styles/entry.css`, see "The entry
+  page's design language" below): `k-display` and `k-title` type,
+  `k-sechead` section heads, `k-pill` and `k-arrowlink` buttons with a
+  rolling label (`Roll` in `auth/EntrySections.tsx`), `k-tick` figures.
 * `Button` variants: `primary` (green, dark text), `ai` (cyan outline),
   `secondary`, `ghost`, `danger`.
 * The build pipeline stations (`cd-station`), the editor's signal line
@@ -71,13 +75,21 @@ a code chevron (`|<`) and a green cursor. The wordmark draws KAIRO with the
   (`fx/AstraField.tsx`, one canvas; the card is drawn in the dark palette over
   the night sky in either theme), and the boot stays up at least 2.1 s so the
   mark can form.
-* **Entry page** (`auth/LoginPage.tsx`, `auth/HeroStage.tsx`,
-  `auth/PipelineTour.tsx`, `auth/Playground.tsx`): the headline, Saarthi
-  floating over its holo-platform with three cards (a live diagnostic, a
-  quick fix, a verified run), the session card (guest profile, or accounts
-  when Supabase is configured), a languages band, KAIRO in numbers, the
-  pipeline tour, three feature cards, the analyzer playground and the demo
-  terminal. See "The interaction layer" below.
+* **Entry page** (`auth/LoginPage.tsx`, `auth/EntryHero.tsx`,
+  `auth/EntrySections.tsx`, `auth/Screens.tsx`, `auth/HeroStage.tsx`,
+  `auth/PipelineTour.tsx`, `auth/Playground.tsx`): the first screen (the
+  headline in giant type, a short statement with Start coding and Try the
+  live analyzer, Saarthi floating over its holo-platform with three cards: a
+  live diagnostic, a quick fix, a verified run), then numbered sections:
+  (01) Start, the session card (guest profile, or accounts when Supabase is
+  configured) beside a statement and the (Guest) / (+Account) / (=Ready)
+  notes; (02) the languages band; (03) KAIRO in numbers; (04) the pipeline
+  tour; (05) what KAIRO does, in numbered rows; (06) a rail of the
+  workspace's tools; (07) the analyzer playground; (08) Saarthi's
+  explanations; (09) the questions; and the end: a band with the demo
+  terminal and the footer with the KAIRO wordmark. Every "Start coding"
+  button leads to the session card with the name field focused. See "The
+  entry page's design language" and "The interaction layer" below.
 
   The page changes with the scroll: each section is a *chapter* with a tone
   (dark or light) and a background scene drawn on one canvas
@@ -122,6 +134,31 @@ a code chevron (`|<`) and a green cursor. The wordmark draws KAIRO with the
   1024 px the workspace stacks: the editor, then one tabbed panel
   (Diagnostics, Saarthi, Terminal, Input, Build log, Details).
 
+## The entry page's design language
+
+The entry page (and the welcome screen that follows it) is laid out like an
+editorial studio site, in KAIRO's own colours: the same tokens, the green
+brand, Saarthi's cyan, the graphite and signal themes. Nothing new is
+coloured outside them; the green-to-cyan card and the glows mix the brand and
+ai tokens.
+
+| Element | What it looks like | Where |
+|---|---|---|
+| Display type | The headline in giant Geist (up to about 10 rem, -0.058 em tracking) rising letter by letter; section titles (`k-title`) the same way when they scroll into view | `SplitText` with `by="letter"` in `fx/text.tsx` |
+| Section heads | A hairline, the section's index and name on the left ("(02) Languages"), a note on the right | `SectionHead`, `.k-sechead` |
+| Statements | Large text with an indented first line and a dimmer second half; the words light up one after another as the statement is read | `ScrubText` in `fx/scroll.tsx` (one CSS variable per frame, only while on screen) |
+| Buttons | Pills with a dot and an arrow in a circle (green for the way in, ink for the top bar, outlined for the rest); links on a hairline with an arrow whose line leaves and draws back in; square arrow buttons for the sliders. Labels roll up on hover and a copy rolls in | `.k-pill`, `.k-arrowlink`, `.k-square`, `Roll` |
+| The first screen | A frame that starts full screen and, on a wide screen with motion on, zooms out as the page scrolls over a wall of KAIRO's own screens (editors, the terminal, the notebook, the pipeline, Saarthi's cards, a badge, the preview) drifting in opposite directions | `auth/EntryHero.tsx`, `auth/Screens.tsx`; one variable (`--hero`) on the pinned box |
+| Figures | Big numbers on a hairline with a corner tick; numbered rows (01 to 04) with a small screen beside each | `Numbers`, `Services`, `.k-tick`, `.k-service` |
+| Cards | A rail of rounded cards that scrolls sideways (the first in the brand gradient), with arrows and a counter | `ToolRail`, `.k-rail`, `.k-toolcard` |
+| Questions | An accordion with round plus and minus buttons; one answer open at a time | `Faq`, `.k-faq-item` |
+| The end | A band with the demo terminal under giant moving words, then the footer on a slanted edge, the section list with numbers and the KAIRO wordmark (the I in green) over a green glow | `CtaBand`, `EntryFooter`, `.k-footer`, `.k-wordmark` |
+
+On a phone the first screen is a plain hero (the headline first) and the
+session card comes straight after its statement. With motion off nothing
+moves: the frame stays full size, statements are fully lit, the tour is a
+list.
+
 ## The interaction layer
 
 Inspired by experimental studio sites (the brief named ilabsolutions.it),
@@ -133,11 +170,12 @@ keyboard. The components are in `src/fx`, the styles in
 |---|---|---|
 | Entry page | Custom cursor: a dot and a trailing ring that grows over controls and shows a label ("LAUNCH", "FIX", "RESUME") | `fx/CustomCursor.tsx`; mouse only; the system cursor is hidden only inside `.k-cursor-zone`, never over text fields |
 | Entry page | Code glyphs drifting behind the hero, pushed aside by the pointer and wired to their neighbours near it | `fx/CodeField.tsx`: one 2D canvas, drawn only while on screen and the tab is visible, colours from the theme tokens |
-| Entry page | Headline words rise into place; the eyebrow decodes itself like a terminal; below-the-fold headings wait until they scroll into view | `SplitText` and `Scramble` in `fx/text.tsx`; screen readers get the text once |
+| Entry page | Headlines rise into place letter by letter; the eyebrow decodes itself like a terminal; below-the-fold headings wait until they scroll into view; statements light up word by word as they are read | `SplitText` and `Scramble` in `fx/text.tsx`, `ScrubText` in `fx/scroll.tsx`; screen readers get the text once |
 | Entry page | Hero layers drift with the pointer at different depths; the cards tilt towards it with a glare | `useParallax` (`data-depth` wrappers) and `Tilt` in `fx/pointer.tsx` |
-| Entry page | Two endless bands (languages in outline type, features) that speed up and turn with the scroll | `Marquee` in `fx/scroll.tsx` |
+| Entry page | The first screen zooms out over a wall of KAIRO screens as the page scrolls | `auth/EntryHero.tsx` (wide screens with motion on) |
+| Entry page | Endless bands (the languages as tiles, the closing words) that speed up and turn with the scroll | `Marquee` in `fx/scroll.tsx` |
 | Entry page | Numbers that count up, sections that slide in, a scroll progress line under the navigation | `Counter`, `Reveal`, `useScrollProgress` |
-| Entry page | The pipeline tour: the panel stays pinned while CODE → ANALYZE → DIAGNOSE → EXPLAIN → FIX → COMPILE → VERIFY take turns, with Saarthi in the middle as the guide (a face and a line for each step: waving, thinking, concerned, explaining, suggesting, happy); the track fills with the scroll; a node jumps to its step | `auth/PipelineTour.tsx` (a plain list of the seven steps, with Saarthi's lines, when motion is off) |
+| Entry page | The pipeline tour: the panel stays pinned while CODE → ANALYZE → DIAGNOSE → EXPLAIN → FIX → COMPILE → VERIFY take turns, with Saarthi in the middle as the guide (a face and a line for each step: waving, thinking, concerned, explaining, suggesting, happy); a stepper on the left (a track below, on narrow screens) fills with the scroll; a step jumps there | `auth/PipelineTour.tsx` (a plain list of the seven steps, with Saarthi's lines, when motion is off) |
 | Entry page | The playground: three programs with one slip each, checked by the real live analyzer, with the same quick fix | `auth/Playground.tsx`; the analyzer loads only when it scrolls into view |
 | Boot | Stars drift in from everywhere and settle into the KAIRO mark (the K and its cursor), which then twinkles over a slowly turning nebula | `fx/AstraField.tsx` (`gather`): one canvas, additive blending, paused while the tab is hidden; motion off draws the finished picture once |
 | Entry → console | A short flight through the stars: every star rushes outwards and stretches into a streak while "Launching workspace" grows and fades, then the console's panels rise in one after another | `StarFlight` in `fx/Curtain.tsx` (`AstraField` in `flight` mode), `.k-in` |
@@ -216,7 +254,9 @@ never restyles the whole page.
 
 CSS animations move only `transform` and `opacity`; the panel spotlight
 repaints one empty element's background; the code-glyph canvas draws only
-while it is on screen and the tab is visible; the star field exists only
+while it is on screen and the tab is visible; the entry page's zoom and its
+statements each write one CSS variable per frame, only while they move (the
+wall of screens exists only while the first screen can be pinned); the star field exists only
 during the boot and the launch; the chat's typed example questions hold still
 while the student types; panel dividers redraw once per animation frame while
 dragged; the command palette builds its list only while it is open. Keystroke-to-markers latency
@@ -240,8 +280,10 @@ the companion's reactions and the mood. Unit tests: `live/analyze.test.ts`
 (quick fixes on the real grammars), `live/concepts.test.ts`,
 `lib/edits.test.ts`, `lib/fuzzy.test.ts` (the palette's matching),
 `profile/achievements.test.ts`, `cosmos/mood.test.ts`.
-`e2e/entry.spec.ts` covers the chapters' tones and scenes, the header links
-and Saarthi's hello and welcome; `e2e/notebook.spec.ts` the notebook (runs,
+`e2e/entry.spec.ts` covers the chapters' tones and scenes, the header links,
+Saarthi's hello and welcome, the "Start coding" buttons (they lead to the
+session card with the name field focused) and the questions (one answer open
+at a time); `e2e/notebook.spec.ts` the notebook (runs,
 shared variables, errors, the live typo check, the terminal and its console,
 the time limit, `.ipynb` export and import, reloads);
 `e2e/extensions.spec.ts` Prettier, clang-format and Black, Format on Save,
