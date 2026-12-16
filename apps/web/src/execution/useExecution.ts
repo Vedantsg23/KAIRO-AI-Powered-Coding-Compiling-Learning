@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError, interrupted } from "../api/client";
+import { api, ApiError, interrupted, stoppedRun } from "../api/client";
 import type { Execution } from "../api/types";
 
 /**
@@ -58,7 +58,10 @@ export function useExecution() {
 
   /**
    * Stop the current run (the Stop button). The server ends it as CANCELLED and
-   * the run's own stream delivers that last snapshot, so nothing else changes here.
+   * the run's own stream delivers that last snapshot. If the stop request cannot
+   * reach the server that runs it (another serverless instance answered, or the
+   * connection dropped), stop following instead: closing the stream stops the
+   * run on its server too, and the screen shows it as stopped.
    */
   const stop = useCallback(async () => {
     const running = current.current;
@@ -66,7 +69,11 @@ export function useExecution() {
     try {
       await api.cancelExecution(running.id);
     } catch {
-      // Already finished, or the server is unreachable: the stream reports the outcome.
+      const latest = current.current;
+      if (!latest || latest.id !== running.id || latest.terminal) return;
+      following.current?.abort();
+      setSubmitting(false);
+      setExecution(stoppedRun(latest));
     }
   }, []);
 

@@ -124,8 +124,9 @@ OUTPUT_LIMIT, INTERNAL_ERROR`.
 
 Stops a run that is waiting or running (the **Stop** button). The run ends as `CANCELLED`, its stream delivers that
 last snapshot, the runner kills its containers, and steps that never started are `SKIPPED`. A finished run is
-returned unchanged. `404` for an unknown id. Leaving the streamed `/run` request (closing the tab) also stops the
-work on the runner.
+returned unchanged. `404` for an unknown id. Closing the streamed `/run` response before the end (a new run, a
+closed tab, or Stop on a serverless host where `/cancel` may reach another instance) stops the run too, on the
+instance that runs it.
 
 ### `GET /api/v1/metrics`
 

@@ -390,3 +390,50 @@ def test_runs_and_steps_reported_by_a_runner_still_work(make_client):
 def test_the_event_loop_helpers_are_importable():
     # asyncio is used by the service for retries; keep the import honest.
     assert asyncio.iscoroutinefunction(_no_sleep)
+
+
+def test_leaving_the_stream_early_stops_the_run(make_client):
+    """Closing POST /executions/run before the end (Stop on a serverless host, a new run,
+    a closed tab) stops the run on the instance that runs it."""
+    from app.api.v1.executions import follow
+
+    runner = BlockingRunner()
+    client = make_client(runner=runner)
+    service = client.app.state.executions
+    execution = client.post("/api/v1/executions", json={"languageId": "c", "source": HELLO}).json()
+    deadline = time.monotonic() + 5
+    while client.get(f"/api/v1/executions/{execution['id']}").json()["state"] in ("QUEUED", "STARTING"):
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+
+    async def read_one_then_leave() -> str:
+        stream = follow(service, client.app.state.evidence, execution["id"], service.subscribe(execution["id"]))
+        first = await stream.__anext__()
+        await stream.aclose()
+        return first
+
+    first = client.portal.call(read_one_then_leave)
+    assert '"state": "COMPILING"' in first or '"state":"COMPILING"' in first or "RUNNING" in first
+    assert client.get(f"/api/v1/executions/{execution['id']}").json()["state"] == "CANCELLED"
+    deadline = time.monotonic() + 5
+    while not runner.disconnected.is_set():  # and the runner was told to stop
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    runner.release.set()
+
+
+def test_a_stream_that_ends_normally_leaves_the_result_alone(make_client):
+    from app.api.v1.executions import follow
+
+    client = make_client(FakeRunner())
+    service = client.app.state.executions
+    execution = client.post("/api/v1/executions", json={"languageId": "c", "source": HELLO}).json()
+    done = wait_until_terminal(client, execution["id"])
+
+    async def read_all() -> list[str]:
+        return [line async for line in follow(service, client.app.state.evidence, execution["id"],
+                                              service.subscribe(execution["id"]))]
+
+    lines = client.portal.call(read_all)
+    assert len(lines) == 1 and done["state"] in lines[0]
+    assert client.get(f"/api/v1/executions/{execution['id']}").json()["state"] == done["state"]

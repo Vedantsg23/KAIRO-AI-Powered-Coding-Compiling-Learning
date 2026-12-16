@@ -123,6 +123,24 @@ export function interrupted(last: Execution, message: string): Execution {
   };
 }
 
+/**
+ * A run the student stopped when the stop request could not reach the server
+ * that runs it (a serverless host may answer from another instance): the app
+ * stops following the stream, which stops the run there too, and shows this.
+ */
+export function stoppedRun(last: Execution): Execution {
+  const message = "Stopped before it finished.";
+  return {
+    ...last,
+    terminal: true,
+    state: "CANCELLED",
+    summary: message,
+    error: message,
+    evidence: null,
+    steps: last.steps.map((s) => (s.status === "RUNNING" || s.status === "PENDING" ? { ...s, status: "SKIPPED" } : s)),
+  };
+}
+
 export interface RunRequest {
   languageId: string;
   source: string;

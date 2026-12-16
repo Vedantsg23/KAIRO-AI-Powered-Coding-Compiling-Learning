@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Execution } from "./types";
-import { interrupted, ndjson } from "./client";
+import { interrupted, ndjson, stoppedRun } from "./client";
 
 function body(chunks: string[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
@@ -59,6 +59,33 @@ describe("interrupted", () => {
     expect(ended.terminal).toBe(true);
     expect(ended.state).toBe("INTERNAL_ERROR");
     expect(ended.summary).toBe("Lost the connection");
+    expect(ended.evidence).toBeNull();
+    expect(ended.steps.map((s) => s.status)).toEqual(["SUCCEEDED", "SKIPPED"]);
+  });
+});
+
+describe("stoppedRun", () => {
+  it("shows a run the student stopped as stopped, never as a result of the code", () => {
+    const running = {
+      id: "e2",
+      languageId: "c",
+      state: "RUNNING",
+      terminal: false,
+      summary: "Running",
+      sourceHash: "sha256:x",
+      sourceBytes: 1,
+      createdAt: "2026-12-16T00:00:00Z",
+      steps: [
+        { name: "compile", kind: "compile", status: "SUCCEEDED" },
+        { name: "run", kind: "run", status: "RUNNING" },
+      ],
+      diagnostics: [],
+      evidence: "sealed",
+    } as unknown as Execution;
+    const ended = stoppedRun(running);
+    expect(ended.terminal).toBe(true);
+    expect(ended.state).toBe("CANCELLED");
+    expect(ended.summary).toBe("Stopped before it finished.");
     expect(ended.evidence).toBeNull();
     expect(ended.steps.map((s) => s.status)).toEqual(["SUCCEEDED", "SKIPPED"]);
   });

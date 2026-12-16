@@ -3,7 +3,8 @@
 POST /api/v1/executions              202 + execution (QUEUED), or 409/413/422/503
 POST /api/v1/executions/run          the same, then streams every snapshot (NDJSON,
                                      one JSON object per line) until the terminal one;
-                                     works where WebSockets do not (Vercel Functions)
+                                     works where WebSockets do not (Vercel Functions);
+                                     closing it early stops the run (CANCELLED)
 GET  /api/v1/executions/{id}         current snapshot
 POST /api/v1/executions/{id}/cancel  stop a waiting or running execution (CANCELLED);
                                      a finished one is returned unchanged
@@ -21,6 +22,7 @@ and progress; the API needs no identity to compile and run a snapshot.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect, status
@@ -100,32 +102,44 @@ async def run_execution(body: ExecutionCreate, request: Request):
     execution = await _admit(service, body)
     if isinstance(execution, JSONResponse):
         return execution
-    execution_id = execution.id
-    signal = service.subscribe(execution_id)
-
-    async def snapshots():
-        try:
-            last_sent: tuple | None = None
-            while True:
-                current = service.get(execution_id)
-                if current is None:
-                    yield json.dumps({"detail": "execution expired"}) + "\n"
-                    return
-                key = (current.version, service.queue_position(execution_id))
-                if key != last_sent:
-                    yield json.dumps(_snapshot(service, current, seal).to_json_dict()) + "\n"
-                    last_sent = key
-                if current.terminal:
-                    return
-                try:
-                    await asyncio.wait_for(signal.get(), timeout=KEEPALIVE_S)
-                except TimeoutError:
-                    yield "\n"
-        finally:
-            service.unsubscribe(execution_id, signal)
-
-    return StreamingResponse(snapshots(), media_type="application/x-ndjson",
+    signal = service.subscribe(execution.id)
+    return StreamingResponse(follow(service, seal, execution.id, signal), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+async def follow(service: ExecutionService, seal, execution_id: str, signal: asyncio.Queue[None]):
+    """The streamed run: one snapshot per change, ending with the terminal one.
+
+    If the caller leaves before the end (the Stop button, a new run, a closed tab),
+    the run is stopped too. This instance is the one running it, which matters on
+    serverless hosts, where a separate /cancel request may reach another instance."""
+    finished = False
+    try:
+        last_sent: tuple | None = None
+        while True:
+            current = service.get(execution_id)
+            if current is None:
+                finished = True
+                yield json.dumps({"detail": "execution expired"}) + "\n"
+                return
+            key = (current.version, service.queue_position(execution_id))
+            if key != last_sent:
+                yield json.dumps(_snapshot(service, current, seal).to_json_dict()) + "\n"
+                last_sent = key
+            if current.terminal:
+                finished = True
+                return
+            try:
+                await asyncio.wait_for(signal.get(), timeout=KEEPALIVE_S)
+            except TimeoutError:
+                yield "\n"
+    finally:
+        service.unsubscribe(execution_id, signal)
+        if not finished:
+            current = service.get(execution_id)
+            if current is not None and not current.terminal:
+                with contextlib.suppress(NotFound):
+                    service.cancel(execution_id)
 
 
 @router.get("/executions/{execution_id}", response_model=ExecutionOut, responses={404: {"model": ErrorOut}})
