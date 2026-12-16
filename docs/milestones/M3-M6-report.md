@@ -241,7 +241,9 @@ Update, 17 Dec 2026: the CI workflow now runs on GitHub. In run #15 ten
 sandbox images were built from the real Docker Hub base images and passed
 their languages' end-to-end tests, Swift's image was built and its 13 tests
 passed, and the Docker Compose smoke test passed. The GCC image's own job hit
-an Ubuntu mirror that was mid-sync (the Compose job built that image).
+an Ubuntu mirror that was mid-sync (the Compose job built that image); the
+next run, #16, passed all 17 jobs. KAIRO also ran in a GitHub Codespace on
+17 Dec 2026, after a fix to the dev container ([codespaces.md](../codespaces.md)).
 
 ## 9. Known limitations
 

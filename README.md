@@ -992,14 +992,25 @@ To run your own copy, pick one way. A, B, C and E need a Linux Docker engine (on
 only Vercel and Supabase accounts.
 
 <details open>
-<summary><b>A. GitHub Codespaces (no Docker on your computer)</b></summary>
+<summary><b>A. GitHub Codespaces (no Docker or WSL on your computer)</b></summary>
 <br>
 
-1. On the repository page: **Code → Codespaces → Create codespace**. Setup runs by itself.
-2. Build the sandbox images: `make image-gcc` (C and C++) or `make images` (all languages).
-3. In three terminals: `make runner`, `make api`, `make web`, then open the forwarded port 5173.
+The whole stack on a Linux machine in the cloud, opened in your browser; the way to go when Docker Desktop cannot
+start on your Windows PC. Tested on 17 Dec 2026: C, C++ and Python ran there about three minutes after the
+codespace was ready.
 
-Full guide: [docs/codespaces.md](docs/codespaces.md).
+1. On the repository page: **Code → Codespaces → Create codespace** (4-core). Setup runs by itself.
+2. In the terminal:
+
+   ```bash
+   cp .env.example .env && sed -i "s/^RUNNER_TOKEN=change-me$/RUNNER_TOKEN=$(openssl rand -hex 32)/" .env
+   docker compose build sandbox-gcc sandbox-python runner api
+   docker compose up -d
+   ```
+
+3. Open port **8080** from the **Ports** tab.
+
+All languages, Saarthi, development mode and costs: [docs/codespaces.md](docs/codespaces.md).
 
 </details>
 
@@ -1018,7 +1029,9 @@ languages).
 
 **On Windows**, Docker Desktop needs WSL 2. If it says *"Virtual Machine Platform is not enabled"* or *"WSL is
 unresponsive"*, follow [docs/windows.md](docs/windows.md) (a few commands in an administrator PowerShell and a
-restart); `scripts\windows\check.ps1` checks every requirement and says what to do next.
+restart); `scripts\windows\check.ps1` checks every requirement and says what to do next. If WSL itself is broken,
+as it is on some recent Windows 11 builds, use A (Codespaces) or the live site instead
+([why and what else works](docs/windows.md#4-when-docker-cannot-run-on-this-pc)).
 
 </details>
 
@@ -1162,6 +1175,7 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 | Web unit tests | `vitest run` | **194 passed** (17 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files |
 | Browser tests | `make e2e` | **109 passed** (Chromium, 17 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
 | Docker Compose | `docker compose up` | Builds, starts and runs C, Python and Java programs, an endless loop stopped by the time limit (Linux, 16 Dec 2026) |
+| GitHub Codespaces | the steps in [docs/codespaces.md](docs/codespaces.md) | 4-core codespace, 17 Dec 2026: Compose built and started KAIRO in about three minutes; C, C++ and Python programs, a compile error, input and the time limit, through the forwarded port |
 | Load and accuracy | `scripts/loadtest.py`, `scripts/eval_saarthi.py` | 50 students at once: every run finished correctly; 21 of 21 seeded mistakes detected and named ([docs/scaling.md](docs/scaling.md), [docs/evaluation.md](docs/evaluation.md)) |
 | Lint and types | `make lint` | `ruff` and `tsc -b`: clean. `npm audit`: 0 vulnerabilities (DOMPurify pinned to 3.5.1 under Monaco) |
 
@@ -1174,16 +1188,17 @@ make e2e              # browser tests; start `make runner`, `make mock-ai`, `mak
 ```
 
 The CI workflow (`.github/workflows/ci.yml`) runs all of these on every push, builds every sandbox image from its
-Dockerfile, and tries Swift in a separate job that may fail. On GitHub (run #15, 16–17 Dec 2026), ten sandbox images
-were built from the real Docker Hub base images and every language in them passed its end-to-end tests; Swift's
-image was built and its 13 tests passed; the Docker Compose smoke test, the web app and the dependency audit passed.
-That run failed on the lint (two scripts, fixed since) and on two jobs that could not build the GCC image because
-Ubuntu's package mirror was mid-sync (`404 Not Found`, `Mirror sync in progress?`); when that happens, use
-**Re-run failed jobs** a little later. The Compose job in the same run built that image without trouble.
+Dockerfile, and tries Swift in a separate job that may fail. On GitHub, run #16 (17 Dec 2026) passed all 17 jobs:
+lint and the API and runner tests, all eleven sandbox images built from the real Docker Hub base images with every
+language's end-to-end tests, Swift's image and its 13 tests, the web app, the browser tests, the Docker Compose
+smoke test and the dependency audit. The run before it failed on the lint (two scripts, fixed in #16) and on two
+jobs that could not build the GCC image because Ubuntu's package mirror was mid-sync (`404 Not Found`, `Mirror sync
+in progress?`); when that happens, use **Re-run failed jobs** a little later.
 
 > [!WARNING]
-> **Not verified yet, stated plainly:** GitHub Codespaces, the Docker setup on Windows and macOS (including `scripts/windows/check.ps1`, which was never executed, and `scripts/wsl/setup.sh`,
-> tested on Ubuntu 24.04 but not inside WSL), gVisor (`RUNNER_DOCKER_RUNTIME=runsc`), Saarthi's fix accuracy with the
+> **Not verified yet, stated plainly:** the Docker setup on Windows and macOS (on the project's Windows 11 PC Docker
+> Desktop could not start because of a WSL bug in that Windows build, see [docs/windows.md](docs/windows.md); also
+> `scripts/windows/check.ps1`, which was never executed, and `scripts/wsl/setup.sh`, tested on Ubuntu 24.04 but not inside WSL), gVisor (`RUNNER_DOCKER_RUNTIME=runsc`), Saarthi's fix accuracy with the
 > real model on the mutation corpus, the classroom study, AI autocomplete
 > with a real model, sign-in with Google, GitHub, Microsoft or a phone code, password reset, installing the app, and
 > browsers other than Chromium. Details in the

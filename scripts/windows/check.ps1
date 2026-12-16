@@ -110,8 +110,17 @@ if (Get-Command wsl.exe -ErrorAction SilentlyContinue) {
     $wsl = Invoke-WslWithTimeout '--status' 30
     if ($wsl.TimedOut) {
         Say-Todo "WSL does not answer: 'wsl --status' gave no reply in 30 seconds (Docker calls this 'WSL is unresponsive')"
+        $next.Add("If 'wsl --status' asks you to repair WSL, run it yourself in an administrator PowerShell and press a key")
         $next.Add("Restart Windows (Start > Power > Restart, not Shut down), then run this check again")
         $next.Add("Still no answer? In an administrator PowerShell: taskkill /f /im wslservice.exe   then   wsl --update   then restart Windows (docs\windows.md: 'If Docker Desktop then says WSL is unresponsive')")
+        $next.Add("If WSL stays broken, run KAIRO online or in a GitHub Codespace (docs\windows.md: 'When Docker cannot run on this PC')")
+    } elseif ($wsl.Text -match 'REGDB_E_CLASSNOTREG|E_ACCESSDENIED|corrupted') {
+        Say-Todo "WSL's installation is broken:"
+        foreach ($line in ($wsl.Text -split "`r?`n")) {
+            if ($line.Trim()) { Say-Info $line.Trim() }
+        }
+        $next.Add("In an administrator PowerShell run: wsl --shutdown   and press a key when WSL offers to repair itself, then restart Windows")
+        $next.Add("If it comes back, see docs\windows.md: 'When WSL itself is broken'; meanwhile run KAIRO online or in a GitHub Codespace")
     } elseif ($wsl.ExitCode -eq 0) {
         Say-Ok "WSL answers (wsl --status):"
         foreach ($line in ($wsl.Text -split "`r?`n")) {
