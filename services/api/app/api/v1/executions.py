@@ -4,7 +4,8 @@ POST /api/v1/executions              202 + execution (QUEUED), or 409/413/422/50
 POST /api/v1/executions/run          the same, then streams every snapshot (NDJSON,
                                      one JSON object per line) until the terminal one;
                                      works where WebSockets do not (Vercel Functions);
-                                     closing it early stops the run (CANCELLED)
+                                     closing it early stops the run where the server
+                                     sees the client leave (CANCELLED)
 GET  /api/v1/executions/{id}         current snapshot
 POST /api/v1/executions/{id}/cancel  stop a waiting or running execution (CANCELLED);
                                      a finished one is returned unchanged
@@ -110,9 +111,10 @@ async def run_execution(body: ExecutionCreate, request: Request):
 async def follow(service: ExecutionService, seal, execution_id: str, signal: asyncio.Queue[None]):
     """The streamed run: one snapshot per change, ending with the terminal one.
 
-    If the caller leaves before the end (the Stop button, a new run, a closed tab),
-    the run is stopped too. This instance is the one running it, which matters on
-    serverless hosts, where a separate /cancel request may reach another instance."""
+    If the caller leaves before the end (a new run, a closed tab, Stop when /cancel
+    reached another instance) and the server notices, the run is stopped too, here on
+    the instance that runs it. Uvicorn notices at once; Vercel keeps the connection
+    open, so there such a run ends at its time limit instead."""
     finished = False
     try:
         last_sent: tuple | None = None

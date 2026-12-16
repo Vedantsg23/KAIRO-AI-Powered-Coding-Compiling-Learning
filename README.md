@@ -1194,6 +1194,9 @@ Dockerfile, and tries Swift in a separate job that may fail.
 > streamed chat answers, explanations and fixes from Google's Gemini API (`gemini-3.5-flash-lite`) and, before the
 > Gemini key was added, from AI Gateway (`google/gemini-2.5-flash-lite`); the long-cached built files and the service
 > worker. The team created an email-and-password account on the live site and saw its work sync.
+> **After the December update** (16 Dec 2026): the health report with its circuit breakers, Saarthi's status with the
+> help level, a C run with compile errors in the Vercel Sandbox, the Tests tab running a test there, and Stop on an
+> endless loop (it ended as CANCELLED 3.4 s after Run, compile included).
 
 <p align="right"><a href="#readme-top">back to top</a></p>
 

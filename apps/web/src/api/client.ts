@@ -126,7 +126,8 @@ export function interrupted(last: Execution, message: string): Execution {
 /**
  * A run the student stopped when the stop request could not reach the server
  * that runs it (a serverless host may answer from another instance): the app
- * stops following the stream, which stops the run there too, and shows this.
+ * stops following the stream and shows this. Where the server notices the
+ * stream closing it stops the run; otherwise the run ends at its time limit.
  */
 export function stoppedRun(last: Execution): Execution {
   const message = "Stopped before it finished.";

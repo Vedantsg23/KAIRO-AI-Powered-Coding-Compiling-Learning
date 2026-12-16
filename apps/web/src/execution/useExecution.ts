@@ -60,8 +60,9 @@ export function useExecution() {
    * Stop the current run (the Stop button). The server ends it as CANCELLED and
    * the run's own stream delivers that last snapshot. If the stop request cannot
    * reach the server that runs it (another serverless instance answered, or the
-   * connection dropped), stop following instead: closing the stream stops the
-   * run on its server too, and the screen shows it as stopped.
+   * connection dropped), stop following instead and show the run as stopped:
+   * where the server notices the stream closing it stops the run, otherwise the
+   * run ends at its time limit.
    */
   const stop = useCallback(async () => {
     const running = current.current;

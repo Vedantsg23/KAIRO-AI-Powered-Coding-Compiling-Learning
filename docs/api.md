@@ -124,9 +124,11 @@ OUTPUT_LIMIT, INTERNAL_ERROR`.
 
 Stops a run that is waiting or running (the **Stop** button). The run ends as `CANCELLED`, its stream delivers that
 last snapshot, the runner kills its containers, and steps that never started are `SKIPPED`. A finished run is
-returned unchanged. `404` for an unknown id. Closing the streamed `/run` response before the end (a new run, a
-closed tab, or Stop on a serverless host where `/cancel` may reach another instance) stops the run too, on the
-instance that runs it.
+returned unchanged. `404` for an unknown id (on Vercel, a run is known only to the instance that runs it, so a
+`/cancel` that reaches another instance gets `404`; the web app then stops following the run and shows it as
+stopped). Where the server sees the client leave (Uvicorn in Docker or WSL), closing the streamed `/run` response
+before the end also stops the run; on Vercel the platform keeps that connection open, so such a run ends at its
+time limit instead (checked on the live site, 16 Dec 2026).
 
 ### `GET /api/v1/metrics`
 
