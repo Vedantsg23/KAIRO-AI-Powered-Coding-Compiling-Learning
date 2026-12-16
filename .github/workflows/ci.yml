@@ -120,6 +120,55 @@ jobs:
             apps/web/test-results
             /tmp/*.log
 
+  compose:
+    # The one-command setup students and teachers use (docker compose): the
+    # API and runner images build, start, and run a program end to end. This
+    # catches problems that only appear inside the containers (an API that
+    # crashed at start-up there once slipped past the other jobs).
+    name: Docker Compose smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the C sandbox, the runner and the API
+        run: |
+          printf 'RUNNER_TOKEN=ci-compose-token\n' > .env
+          docker compose build sandbox-gcc runner api
+      - name: Start and run a program
+        run: |
+          docker compose up -d
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8080/api/v1/health && break; sleep 2; done
+          curl -sf -X POST http://127.0.0.1:8080/api/v1/executions/run -H 'content-type: application/json' \
+            -d '{"languageId":"c","source":"#include <stdio.h>\nint main(void){puts(\"hi\");return 0;}\n","stdin":""}' \
+            | tail -n 1 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["state"]); assert d["state"] == "SUCCEEDED"'
+      - name: Logs of a failed run
+        if: failure()
+        run: docker compose logs --no-color api runner
+      - name: Stop
+        if: always()
+        run: docker compose down
+
+  audit:
+    # Known vulnerabilities in the dependencies. Reported, not blocking: a new
+    # advisory should not stop unrelated work, but it must be looked at.
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Web app (shipped dependencies)
+        working-directory: apps/web
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: API and runner (Python)
+        run: |
+          pip install -e services/api -e services/runner pip-audit
+          pip-audit --skip-editable
+
   swift:
     # Swift is experimental: its image could not be built where the project
     # was developed. This job is where it is verified; it may fail without
