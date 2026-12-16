@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Gauge, Keyboard, Loader2, ScrollText, Terminal, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Gauge, Keyboard, ListChecks, Loader2, ScrollText, Terminal, XCircle } from "lucide-react";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import type { Execution, ExecutionStep, Language, RawOutputReference } from "../api/types";
 import { useFx } from "../fx/context";
@@ -7,7 +7,7 @@ import { modKey } from "../lib/hooks";
 import { EmptyState, Tabs } from "../ui/primitives";
 import { formatMs, promptLine } from "./pipeline";
 
-export type OutputTab = "output" | "input" | "log" | "details";
+export type OutputTab = "output" | "input" | "tests" | "log" | "details";
 
 interface Props {
   execution: Execution | null;
@@ -30,6 +30,9 @@ interface Props {
   onExtraSelect?(id: string): void;
   /** Show only the extra tabs (HTML, CSS and React have a preview instead of a terminal). */
   onlyExtraTabs?: boolean;
+  /** The Tests tab (expected-output tests); no tab when absent. */
+  tests?: ReactNode;
+  testsBadge?: ReactNode;
 }
 
 const INPUT_HINT: Record<string, string> = {
@@ -56,6 +59,7 @@ export const OutputPanel = memo(function OutputPanel(props: Props) {
       tour: "input-tab",
       testId: "tab-input",
     },
+    ...(props.tests ? [{ id: "tests", label: <><ListChecks size={13} /> Tests</>, badge: props.testsBadge, testId: "tab-tests" }] : []),
     {
       id: "log",
       label: <><ScrollText size={13} /> {compileLabel === "Syntax check" ? "Check log" : "Build log"}</>,
@@ -91,6 +95,7 @@ export const OutputPanel = memo(function OutputPanel(props: Props) {
       <div id="deck-panel" role="tabpanel" className="cd-scroll min-h-0 flex-1 overflow-auto">
         {extraActive && props.extraContent}
         {!extraActive && tab === "input" && <InputTab stdin={stdin} onChange={props.onStdinChange} languageId={language?.id ?? ""} />}
+        {!extraActive && tab === "tests" && props.tests}
         {!extraActive && tab === "log" && <CompilerLog steps={compileSteps} plan={plan} highlight={highlight} language={language} />}
         {!extraActive && tab === "output" && (
           <div className="flex min-h-full flex-col">

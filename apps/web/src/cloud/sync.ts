@@ -38,6 +38,7 @@ export const SETTINGS_KEYS = [
   "k.split.diag",
   "k.nb.terminal",
   "cd.language",
+  "k.mode",
 ] as const;
 
 export const keysFor = (userId: string) => ({
@@ -381,4 +382,11 @@ export async function saveProfileRow(userId: string, profile: { name: string; av
 export function forgetAccount(userId: string): void {
   const keys = keysFor(userId);
   for (const key of [keys.drafts, keys.stdin, keys.progress, keys.notebook, keys.sync]) put(key, null);
+}
+
+/** Account deleted: remove everything this browser kept for it, including the emblem and level choices. */
+export function eraseAccountFromBrowser(userId: string): void {
+  forgetAccount(userId);
+  put(`cd.avatar.${userId}`, null);
+  put(`cd.experience.${userId}`, null);
 }

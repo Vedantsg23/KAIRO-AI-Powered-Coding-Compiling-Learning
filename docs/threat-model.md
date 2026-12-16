@@ -187,10 +187,10 @@ refused); the runner's ceilings were below the Kotlin compiler's needs.
 
 | Risk | Why it remains | Plan |
 |---|---|---|
-| Kernel shared with the host: a kernel exploit could escape the container | Containers are not VMs | Evaluate gVisor (`runsc`) as the sandbox runtime and measure the overhead; keep the host kernel patched |
+| Kernel shared with the host: a kernel exploit could escape the container | Containers are not VMs | `RUNNER_DOCKER_RUNTIME=runsc` runs every step under gVisor ([security.md](security.md)); its overhead is not measured yet; keep the host kernel patched |
 | The runner holds the Docker socket (root-equivalent on the host) | Needed to start containers | Keep it unpublished, token-protected and on the internal network; later a Docker socket proxy that allows only the needed endpoints, rootless Docker, or a dedicated VM |
-| The API does not check accounts: anyone who can reach it can run code and use Saarthi, and an execution id is enough to read its result | Accounts live between the browser and Supabase; the API is stateless | Verify Supabase session tokens in the API for per-user admission and rate limits; on a self-hosted server keep the API on a trusted network (`WEB_BIND=127.0.0.1` by default) |
-| Saarthi limits are per IP address | The API does not check accounts | A lab behind one NAT address shares one budget: raise `CC_AI_REQUESTS_PER_DAY` there, or add per-user limits |
+| Runs do not need an account: anyone who can reach the API can run code, and an execution id is enough to read its result | Guests are a feature (no sign-up for a first program); the API is stateless | Saarthi now verifies Supabase session tokens and limits each signed-in account; runs stay open, bounded by the queue. On a self-hosted server keep the API on a trusted network (`WEB_BIND=127.0.0.1` by default) |
+| Guests' Saarthi limits are per IP address | Guests have no account to count | Signed-in students get their own limits (`CC_AI_USER_REQUESTS_PER_MINUTE` / `_PER_DAY`); a lab of guests behind one NAT address shares one budget, so ask them to sign in or raise `CC_AI_REQUESTS_PER_DAY` |
 | On Vercel, concurrent runs share one runner VM (separate namespaces and cgroups, one kernel) | One VM per run would add seconds to every run | A kernel exploit inside the VM could reach other runs in the same session, not Vercel's hosts or the API; sessions are short (minutes) and start from the clean snapshot |
 | Student code goes to the AI provider when Saarthi is used | That is how a hosted model works | Tell students; use a local model (Ollama) where code must not leave the network |
 | One user can fill the shared run queue | Only a global bound exists | Per-user in-flight cap and fair-share queue |

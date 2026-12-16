@@ -12,6 +12,8 @@ export function useExecution() {
   const [execution, setExecution] = useState<Execution | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const following = useRef<AbortController | null>(null);
+  const current = useRef<Execution | null>(null);
+  current.current = execution;
 
   const run = useCallback(
     (languageId: string, source: string, stdin: string) =>
@@ -54,6 +56,20 @@ export function useExecution() {
 
   useEffect(() => () => following.current?.abort(), []);
 
+  /**
+   * Stop the current run (the Stop button). The server ends it as CANCELLED and
+   * the run's own stream delivers that last snapshot, so nothing else changes here.
+   */
+  const stop = useCallback(async () => {
+    const running = current.current;
+    if (!running || running.terminal) return;
+    try {
+      await api.cancelExecution(running.id);
+    } catch {
+      // Already finished, or the server is unreachable: the stream reports the outcome.
+    }
+  }, []);
+
   const busy = submitting || (execution !== null && !execution.terminal);
-  return { execution, busy, run };
+  return { execution, busy, run, stop };
 }

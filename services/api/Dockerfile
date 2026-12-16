@@ -14,6 +14,7 @@ COPY apps/web ./
 # empty for guest-only sign-in.
 ARG VITE_SUPABASE_URL=""
 ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
+ARG VITE_AUTH_PROVIDERS=""
 RUN npm run build
 
 # ---- 2. API runtime --------------------------------------------------------

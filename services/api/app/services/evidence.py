@@ -43,8 +43,13 @@ def _unb64(text: str) -> bytes:
 
 
 class EvidenceSeal:
-    def __init__(self, secret: str | None) -> None:
+    """Seals with the current secret; opens with it or with any previous one, so a
+    secret can be rotated without breaking the evidence browsers still hold
+    (CC_EVIDENCE_SECRET_PREVIOUS, for at most the 7 days evidence lives)."""
+
+    def __init__(self, secret: str | None, previous: list[str] | None = None) -> None:
         self._key = hashlib.sha256((secret or secrets.token_hex(32)).encode("utf-8")).digest()
+        self._keys = [self._key] + [hashlib.sha256(old.encode("utf-8")).digest() for old in previous or [] if old]
 
     def seal(self, kind: str, payload: dict) -> str:
         plain = json.dumps({"k": kind, "t": int(time.time()), "p": payload}, separators=(",", ":"),
@@ -59,8 +64,12 @@ class EvidenceSeal:
             return None
         body, tag = token.split(".")
         try:
-            expected = hmac.new(self._key, body.encode("ascii"), hashlib.sha256).digest()[:24]
-            if not hmac.compare_digest(expected, _unb64(tag)):
+            given = _unb64(tag)
+            valid = False
+            for key in self._keys:  # every key is checked: no early exit that would time which one matched
+                expected = hmac.new(key, body.encode("ascii"), hashlib.sha256).digest()[:24]
+                valid = hmac.compare_digest(expected, given) or valid
+            if not valid:
                 return None
             inflater = zlib.decompressobj()
             plain = inflater.decompress(_unb64(body), MAX_PLAIN_BYTES)

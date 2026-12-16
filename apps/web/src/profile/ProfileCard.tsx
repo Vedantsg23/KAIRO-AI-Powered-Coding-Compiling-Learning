@@ -1,5 +1,5 @@
-import { Flame, LogOut, Moon, Sparkles, Sun, Trophy, UserRound, Volume2, VolumeX, Zap } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { Flame, LogOut, Moon, Sparkles, Sun, Trash2, Trophy, UserRound, Volume2, VolumeX, Zap } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { LANGUAGE_BADGE, VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
 import type { Theme } from "../lib/hooks";
 import { Button, Dialog } from "../ui/primitives";
@@ -66,6 +66,89 @@ function Toggle({ on, onClick, label, icon }: { on: boolean; onClick(): void; la
   );
 }
 
+const CONFIRM_WORD = "DELETE";
+
+/**
+ * Permanently deletes a signed-in account. Two deliberate steps: open the
+ * panel, then type DELETE; the button stays disabled until then.
+ */
+function DeleteAccount({ email, onDelete }: { email?: string; onDelete(): Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const confirmed = typed.trim().toUpperCase() === CONFIRM_WORD;
+
+  const close = () => {
+    setOpen(false);
+    setTyped("");
+    setError(null);
+  };
+
+  const remove = async () => {
+    if (!confirmed || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onDelete();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The account could not be deleted. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-danger-fg hover:underline"
+        data-testid="delete-account-open"
+      >
+        <Trash2 size={14} /> Delete account
+      </button>
+    );
+  }
+
+  return (
+    <div role="group" aria-labelledby="delete-account-title" className="rounded-md border border-danger/40 bg-danger/[0.06] p-3" data-testid="delete-account">
+      <h4 id="delete-account-title" className="text-sm font-semibold text-fg">
+        Delete your account?
+      </h4>
+      <p className="mt-1 text-[12px] leading-snug text-muted">
+        This permanently deletes {email ? <span className="font-semibold text-fg">{email}</span> : "your account"} and everything saved in
+        it: your code, progress, badges, settings, notebook and run history. This cannot be undone.
+      </p>
+      <label htmlFor="delete-account-word" className="mt-3 block text-[12px] text-fg">
+        Type <span className="font-mono font-bold">{CONFIRM_WORD}</span> to confirm
+      </label>
+      <input
+        id="delete-account-word"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        disabled={busy}
+        autoComplete="off"
+        spellCheck={false}
+        className="mt-1 h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 font-mono text-sm text-fg outline-none focus:border-danger disabled:opacity-60"
+        data-testid="delete-account-word"
+      />
+      {error && (
+        <p role="alert" className="mt-2 text-[12px] leading-snug text-danger-fg" data-testid="delete-account-error">
+          {error}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button onClick={close} disabled={busy}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={() => void remove()} disabled={!confirmed || busy} data-testid="delete-account-confirm">
+          <Trash2 size={15} /> {busy ? "Deleting..." : "Delete my account forever"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function ProfileCard({
   open,
   onClose,
@@ -78,6 +161,7 @@ export function ProfileCard({
   sound,
   onToggleSound,
   onSignOut,
+  onDeleteAccount,
 }: {
   open: boolean;
   onClose(): void;
@@ -90,6 +174,8 @@ export function ProfileCard({
   sound: boolean;
   onToggleSound(): void;
   onSignOut(): void;
+  /** Signed-in accounts only. */
+  onDeleteAccount?(): Promise<void>;
 }) {
   const level = levelFor(progress.xp);
   const streak = currentDayStreak(progress);
@@ -182,6 +268,11 @@ export function ProfileCard({
               <LogOut size={15} /> {profile.kind === "guest" ? "Switch profile" : "Sign out"}
             </Button>
           </div>
+          {profile.kind === "account" && onDeleteAccount && (
+            <div className="mt-4 border-t border-line pt-4">
+              <DeleteAccount email={profile.email} onDelete={onDeleteAccount} />
+            </div>
+          )}
         </section>
       </div>
     </Dialog>

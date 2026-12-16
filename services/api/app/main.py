@@ -20,13 +20,17 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .accounts import AccountVerifier
 from .adapters.registry import LanguageRegistry
 from .ai.providers import choose_provider
+from .ai.reliability import harden
 from .ai.service import AssistantService
 from .api.v1 import router as v1_router
 from .config import PUBLIC_ENV_FILE, REPO_ROOT, ApiSettings, on_vercel, read_key_file
+from .metrics import Metrics
+from .observability import RequestLog, configure_logging
 from .persistence.memory import InMemoryExecutionStore
-from .queue.runner_client import RunnerClient
+from .queue.runner_client import RunnerClient, RunnerPool
 from .queue.vercel_sandbox import OIDC, VercelSandboxRunner
 from .services.evidence import EvidenceSeal
 from .services.executions import ExecutionService
@@ -40,7 +44,9 @@ def create_app(settings: ApiSettings | None = None,
     # On Vercel the live site's public settings (apps/web/.env.vercel, written by the
     # build from infra/vercel/public-settings.json) fill in what the environment does not set.
     settings = settings or ApiSettings(_env_file=PUBLIC_ENV_FILE if on_vercel() else None)
+    configure_logging(settings.log_format)
     registry = LanguageRegistry.from_directory()  # fails fast on a broken profile
+    metrics = Metrics()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -48,13 +54,20 @@ def create_app(settings: ApiSettings | None = None,
             runner = VercelSandboxRunner(settings.vercel_sandbox_name, settings.vercel_sandbox_images,
                                          settings.vercel_executor, transport=runner_transport)
         else:
-            runner = RunnerClient(settings.runner_url, settings.runner_token, transport=runner_transport)
+            urls = [u.strip() for u in settings.runner_urls.split(",") if u.strip()]
+            if len(urls) > 1:
+                runner = RunnerPool(urls, settings.runner_token, transport=runner_transport)
+            else:
+                runner = RunnerClient(urls[0] if urls else settings.runner_url, settings.runner_token,
+                                      transport=runner_transport)
         service = ExecutionService(registry, InMemoryExecutionStore(settings.max_stored_executions),
-                                   runner, settings)
+                                   runner, settings, metrics)
         # Saarthi's HTTP client talks only to the configured AI provider.
         ai_http = httpx.AsyncClient(transport=ai_transport, timeout=httpx.Timeout(settings.ai_timeout_s,
                                                                                   connect=10.0))
         choice = choose_provider(settings, ai_http, oidc_token=OIDC.token if on_vercel() else None)
+        provider, ai_breakers = harden(choice.provider, settings.ai_retries, settings.ai_breaker_threshold,
+                                       settings.ai_breaker_cooldown_s)
         if choice.provider is None:
             logging.getLogger("saarthi").info("Saarthi is off: %s", choice.reason)
         else:
@@ -65,10 +78,15 @@ def create_app(settings: ApiSettings | None = None,
             log.warning("No evidence key (CC_EVIDENCE_SECRET or the build's key): Saarthi can only "
                         "answer about runs this instance executed.")
         app.state.settings = settings
+        app.state.metrics = metrics
+        app.state.ai_breakers = ai_breakers
+        app.state.accounts = AccountVerifier(
+            settings.supabase_url, settings.supabase_key.get_secret_value().strip() if settings.supabase_key else "")
         app.state.registry = registry
         app.state.executions = service
-        app.state.evidence = EvidenceSeal(secret or None)
-        app.state.assistant = AssistantService(settings, registry, service, choice.provider, choice.reason,
+        previous = settings.evidence_secret_previous.get_secret_value() if settings.evidence_secret_previous else ""
+        app.state.evidence = EvidenceSeal(secret or None, [p.strip() for p in previous.split(",") if p.strip()])
+        app.state.assistant = AssistantService(settings, registry, service, provider, choice.reason,
                                                app.state.evidence)
         await service.start()
         try:
@@ -77,6 +95,7 @@ def create_app(settings: ApiSettings | None = None,
             await service.stop()
             await runner.aclose()
             await ai_http.aclose()
+            await app.state.accounts.aclose()
 
     app = FastAPI(
         title="KAIRO API",
@@ -85,6 +104,7 @@ def create_app(settings: ApiSettings | None = None,
         lifespan=lifespan,
     )
     app.include_router(v1_router)
+    app.add_middleware(RequestLog, metrics=metrics)
 
     dist = settings.web_dist
     if dist is None and on_vercel():
@@ -179,5 +199,4 @@ class WebAppCaching:
         return send_current
 
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 app = create_app()

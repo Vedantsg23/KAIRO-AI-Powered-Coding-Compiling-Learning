@@ -73,6 +73,18 @@ sandbox so its snapshot never expires. On Vercel the cron request carries
 `CRON_SECRET`; without the secret the endpoint still works but does the work
 at most once every ten minutes per server instance.
 
+## Deleting an account
+
+**Profile → Delete account**, then type `DELETE` to confirm. This removes the account and everything saved with it
+(code, input, progress, settings, notebook, run history) from the cloud, then from this browser, and signs out. It
+cannot be undone. Guests have no account, so they see no such button (their work lives only in the browser).
+
+How it works: the button calls `public.delete_my_account()` (migration
+`supabase/migrations/20261216090000_delete_account.sql`). The function runs with the owner's rights but can only
+delete the caller (`auth.uid()`); the user's rows go with it through the tables' `on delete cascade`. Anonymous
+callers cannot run it. If the migration has not been applied, the button says so and nothing is deleted. Apply it
+with the Supabase dashboard (SQL editor) or `supabase db push`.
+
 ## Turning on accounts
 
 1. Create a project at [supabase.com](https://supabase.com) (the free plan is

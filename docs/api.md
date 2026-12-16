@@ -120,6 +120,25 @@ INTERNAL_ERROR`. Step `status` is `PENDING, RUNNING, SUCCEEDED, FAILED,
 SKIPPED`; `termination` is `EXITED, SIGNALED, TIMEOUT, MEMORY_LIMIT,
 OUTPUT_LIMIT, INTERNAL_ERROR`.
 
+### `POST /api/v1/executions/{id}/cancel`
+
+Stops a run that is waiting or running (the **Stop** button). The run ends as `CANCELLED`, its stream delivers that
+last snapshot, the runner kills its containers, and steps that never started are `SKIPPED`. A finished run is
+returned unchanged. `404` for an unknown id. Leaving the streamed `/run` request (closing the tab) also stops the
+work on the runner.
+
+### `GET /api/v1/metrics`
+
+Prometheus text: runs by language and state, run durations, Saarthi requests by action and outcome, retries,
+queue depth, runs in progress and circuit breakers. Counts only, never code, input or addresses. When
+`CC_METRICS_TOKEN` is set, send `Authorization: Bearer <token>`.
+
+### `POST /api/v1/admin/languages/reload`, `GET /api/v1/admin/languages`
+
+Only when `CC_ADMIN_TOKEN` is set (otherwise `404`), with `Authorization: Bearer <token>`. Reload re-reads every TOML
+profile and answers `{languages, added[], removed[]}`, or `422` with the reason (nothing changes) when a profile is
+broken. See [adding-a-language.md](adding-a-language.md#7-changing-languages-without-a-redeploy).
+
 ### `WS /api/v1/executions/{id}/events`
 Sends the full execution snapshot (same JSON as `GET`) immediately and again
 after every change, then closes with code `1000` after the terminal snapshot.
@@ -215,7 +234,7 @@ AI provider (rate-limited per client); verify never does. Errors use the same
 
 | Endpoint | Request | Response |
 |---|---|---|
-| `GET /status` | — | `{enabled, provider, model, reason, requestsPerMinute, requestsPerDay}` (never a key) |
+| `GET /status` | — | `{enabled, provider, model, reason, requestsPerMinute, requestsPerDay, helpLevel}` (never a key); `helpLevel` is `full`, `explain` or `hints` (`CC_SAARTHI_HELP`) |
 | `POST /explain` | `{executionId, sourceHash, diagnosticId?, question?, evidence?}` | `{problem, whatHappened, why, location: {line} \| null, suggestedFix, relatedConcepts[], confidence, diagnosticIds[], focusDiagnosticId, sourceHash, verified: false, provider, model, cached}` |
 | `POST /fix` | `{executionId, sourceHash, diagnosticId?, evidence?}` | `{fixId, fixToken, baseSourceHash, patchedSource, patchedSourceHash, summary, edits: [{startLine, endLine, replacement}], targetCodes[], confidence, verified: false, ...}` |
 | `POST /verify` | `{fixId, executionId, fixToken?, evidence?}` (the run of the patched code) | `{verdict: "fixed" \| "improved" \| "not_fixed" \| "different_code", verified, message, beforeState, afterState, beforeErrors, afterErrors}` |
@@ -225,6 +244,7 @@ AI provider (rate-limited per client); verify never does. Errors use the same
 | Status | Meaning |
 |---|---|
 | `404` | Unknown or expired run, diagnostic or fix, or evidence / a fix token that does not check out |
+| `403` | The teacher's setting (`CC_SAARTHI_HELP` = `explain` or `hints`) does not allow ready-made fixes or completions |
 | `409` | The code changed since the run (`sourceHash` differs), or the run has not finished |
 | `422` | Nothing to explain or fix (a clean run), or no small safe fix exists |
 | `429` | A rate limit or the daily budget was reached (`Retry-After`) |

@@ -987,8 +987,8 @@ it.
 
 **Use it online:** <https://kairo-ai-phi.vercel.app>, nothing to install (or install it as an app from there).
 
-To run your own copy, pick one way. The first three need a Linux Docker daemon; the fourth needs only Vercel and
-Supabase accounts.
+To run your own copy, pick one way. A, B, C and E need a Linux Docker engine (on Windows it runs in WSL 2); D needs
+only Vercel and Supabase accounts.
 
 <details open>
 <summary><b>A. GitHub Codespaces (no Docker on your computer)</b></summary>
@@ -1014,6 +1014,10 @@ docker compose up -d
 
 Open <http://localhost:8080>. The first build downloads base images and packages (about 11 GB for all
 languages).
+
+**On Windows**, Docker Desktop needs WSL 2. If it says *"Virtual Machine Platform is not enabled"*, follow
+[docs/windows.md](docs/windows.md) (two commands in an administrator PowerShell and a restart);
+`scripts\windows\check.ps1` checks every requirement and says what to do next.
 
 </details>
 
@@ -1050,6 +1054,22 @@ Step by step: [infra/vercel/README.md](infra/vercel/README.md) and [docs/account
 
 </details>
 
+<details>
+<summary><b>E. Windows without Docker Desktop (Ubuntu in WSL 2)</b></summary>
+<br>
+
+Ubuntu runs inside Windows, the compilers are installed there (inside KAIRO's sandbox images), and code runs with the
+same limits as on the server:
+
+```bash
+bash scripts/wsl/setup.sh           # once: the Docker engine from Ubuntu's packages
+bash scripts/wsl/setup.sh --start   # C, C++ and Python sandboxes, then http://localhost:8080 (--all: every language)
+```
+
+Step by step, including the Windows features WSL 2 needs: [docs/windows.md](docs/windows.md).
+
+</details>
+
 **First things to try:** press **Run** on the starter program; open **Examples → Missing semicolon → Run**, then
 **Explain**, **Fix** and **Apply and verify**; switch to Python and type `if x > 1` without the colon; press
 **Ctrl+K** and type a few letters of anything (a language, an example, "fold", ":12"); press **Shift+Alt+F** to
@@ -1076,9 +1096,17 @@ format messy code; open the **notebook** from the left bar and press **Shift+Ent
 | `CC_AI_MODEL` | `claude-haiku-4-5-20251001` (`google/gemini-2.5-flash-lite` with `gateway`, `gemini-3.5-flash-lite` with `gemini`) | Model id |
 | `CC_AI_BASE_URL` | empty | For `openai`: e.g. `http://127.0.0.1:11434/v1` (Ollama) |
 | `CC_AI_API_KEY` or `OPENAI_API_KEY` | empty | For `openai` servers that need a key (Ollama does not) |
-| `CC_AI_REQUESTS_PER_MINUTE` / `_PER_DAY` | `10` / `150` | Saarthi limits per client (IP address) |
+| `CC_AI_REQUESTS_PER_MINUTE` / `_PER_DAY` | `10` / `150` | Saarthi limits per client (IP address) for guests |
+| `CC_AI_USER_REQUESTS_PER_MINUTE` / `_PER_DAY` | `10` / `300` | Saarthi limits per signed-in account (needs `CC_SUPABASE_URL` and `CC_SUPABASE_KEY`, which Compose fills from the `VITE_` values) |
 | `CC_AI_DAILY_BUDGET` | `3000` | Saarthi requests per day for the whole server |
+| `CC_SAARTHI_HELP` | `full` | Teacher control: `full` (explain, hints and fixes), `explain` (no ready-made fixes) or `hints` (hints only, no fixes or full solutions) |
+| `CC_AI_RETRIES`, `CC_AI_BREAKER_THRESHOLD`, `CC_AI_BREAKER_COOLDOWN_S` | `1`, `5`, `60` | Retries and circuit breaker for the AI provider |
+| `CC_RUNNER_RETRIES`, `CC_RUNNER_BREAKER_THRESHOLD`, `CC_RUNNER_BREAKER_COOLDOWN_S` | `2`, `5`, `20` | Retries and circuit breaker for the runner (a run is retried only before it started) |
+| `CC_RUNNER_URLS` | empty | Several runner machines, comma-separated; each run goes to the least busy one that is up ([docs/scaling.md](docs/scaling.md)) |
+| `CC_DISPATCH_WORKERS` | `4` | Runs the API hands to runners at once (raise it with more runners) |
 | `CC_MAX_QUEUE` | `20` | Runs that may wait; beyond that the API answers 503 with Retry-After |
+| `CC_LOG_FORMAT` | `text` | `json` writes one JSON object per log line, with the request id |
+| `CC_METRICS_TOKEN` | empty | When set, `GET /api/v1/metrics` (Prometheus text) needs `Authorization: Bearer <token>` |
 | `CC_MAX_SOURCE_BYTES` / `CC_MAX_STDIN_BYTES` | 64 KB / 16 KB | Size limits of a run |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | empty | Turn on accounts (public values, used at build time) |
 | `VITE_AUTH_PROVIDERS` | empty | Extra sign-in buttons: `google`, `github`, `azure`, `phone` |
@@ -1094,16 +1122,20 @@ settings (all optional) are listed in [infra/vercel/README.md](infra/vercel/READ
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/languages` | The 16 language profiles, their commands and limits, and whether each image is installed |
+| `GET` | `/api/v1/languages` | Every language profile, its commands and limits, and whether its image is installed |
 | `GET` | `/api/v1/health` | API status plus what the runner reports |
 | `POST` | `/api/v1/executions` | Queue a compile-and-run of `{languageId, source, stdin}`: `202`, or `409` / `413` / `422` / `503` |
+| `POST` | `/api/v1/executions/run` | The same, followed over one streamed response (NDJSON snapshots); what the web app uses |
 | `GET` | `/api/v1/executions/{id}` | The current snapshot of a run |
+| `POST` | `/api/v1/executions/{id}/cancel` | Stop a waiting or running program (the Stop button); it ends as `CANCELLED` |
 | `WS` | `/api/v1/executions/{id}/events` | A full snapshot on every change; closes after the final state |
 | `GET` | `/api/v1/assistant/status` | Whether Saarthi is enabled, the provider, model and limits (never the key) |
 | `POST` | `/api/v1/assistant/explain` | Explain a diagnostic of a finished run |
 | `POST` | `/api/v1/assistant/fix` | Propose the smallest patch for a diagnostic |
 | `POST` | `/api/v1/assistant/verify` | Decide from a real run of the patched code whether the fix worked |
 | `POST` | `/api/v1/assistant/ask` | Answer a question about the code, a concept or a run |
+| `GET` | `/api/v1/metrics` | Prometheus counters and gauges (optionally behind `CC_METRICS_TOKEN`) |
+| `POST` | `/api/v1/admin/languages/reload` | Re-read the language profiles without a redeploy (only with `CC_ADMIN_TOKEN`) |
 
 ```bash
 # Run a Python program and read the result
@@ -1120,15 +1152,17 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 
 ## Testing and quality
 
-| Suite | Command | Result (15 Oct 2026) |
+| Suite | Command | Result |
 |---|---|---|
-| API | `pytest services/api` | **378 passed**: golden tests for every toolchain's real output, all 41 profiles (32 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness |
-| Runner | `pytest services/runner` | **49 passed**: policy, HTTP layer and the containment corpus against real Docker |
-| Every language end to end | `make test-languages` | **459 passed, 15 skipped** (Swift, and Verilog's process and network programs; 6 Oct 2026): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
+| API | `pytest services/api` | **426 passed** (16 Dec 2026): golden tests for every toolchain's real output, all 41 profiles (32 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness; and since December: cancelling runs, retries and circuit breakers, per-account limits, help levels, the runner pool, metrics, language reload, secret rotation, the API's start-up inside its container |
+| Runner | `pytest services/runner` | **60 passed** (16 Dec 2026): policy, HTTP layer, token rotation and the containment corpus against real Docker, including stopping a run and the container runtime setting |
+| Every language end to end | `make test-languages` | **459 passed, 15 skipped** (Swift, and Verilog's process and network programs; again on 16 Dec 2026 with the December runner changes): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
 | The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs |
-| Web unit tests | `vitest run` | **176 passed**: live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets |
-| Browser tests | `make e2e` | **93 passed** (Chromium): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods |
-| Lint and types | `make lint` | `ruff` and `tsc -b`: clean. `npm audit --omit=dev`: 0 vulnerabilities (DOMPurify pinned to 3.4.16 under Monaco) |
+| Web unit tests | `vitest run` | **190 passed** (16 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets, cloud sync and account erasure, expected-output tests and tests files |
+| Browser tests | `make e2e` | **109 passed** (Chromium, 16 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
+| Docker Compose | `docker compose up` | Builds, starts and runs C, Python and Java programs, an endless loop stopped by the time limit (Linux, 16 Dec 2026) |
+| Load and accuracy | `scripts/loadtest.py`, `scripts/eval_saarthi.py` | 50 students at once: every run finished correctly; 21 of 21 seeded mistakes detected and named ([docs/scaling.md](docs/scaling.md), [docs/evaluation.md](docs/evaluation.md)) |
+| Lint and types | `make lint` | `ruff` and `tsc -b`: clean. `npm audit`: 0 vulnerabilities (DOMPurify pinned to 3.5.1 under Monaco) |
 
 ```bash
 make lint             # ruff + TypeScript type-check
@@ -1144,7 +1178,10 @@ Dockerfile, and tries Swift in a separate job that may fail.
 > [!WARNING]
 > **Not verified yet, stated plainly:** building the images from the real Docker Hub base images (Docker Hub was
 > blocked where this was built, so a local `ubuntu:24.04` made with `debootstrap` was used), Swift, GitHub
-> Codespaces, the CI workflow on GitHub (linted, never run), the Docker setup on Windows and macOS, AI autocomplete
+> Codespaces, the CI workflow on GitHub (linted, never run; this includes the new Compose and audit jobs), the Docker
+> setup on Windows and macOS (including `scripts/windows/check.ps1`, which was never executed, and `scripts/wsl/setup.sh`,
+> tested on Ubuntu 24.04 but not inside WSL), gVisor (`RUNNER_DOCKER_RUNTIME=runsc`), Saarthi's fix accuracy with the
+> real model on the mutation corpus, the classroom study, AI autocomplete
 > with a real model, sign-in with Google, GitHub, Microsoft or a phone code, password reset, installing the app, and
 > browsers other than Chromium. Details in the
 > [milestone report](docs/milestones/M3-M6-report.md#8-not-verified-stated-plainly).
@@ -1239,10 +1276,11 @@ timeline
 | UI: the KAIRO console, boot sequence, Saarthi avatar, command palette, interactive entry page, badges | Done |
 | 17 more languages, HTML/CSS/React preview, Python notebook, extensions and formatters, AI autocomplete, sign-in options | Done |
 | Live site on Vercel without Docker ([kairo-ai-phi.vercel.app](https://kairo-ai-phi.vercel.app)): Vercel Sandbox runner, Saarthi on the Gemini API with AI Gateway as the backup, Supabase accounts with saved code, progress, badges and settings, daily keep-alive, streamed Saarthi chat, VS Code-style workspace, installable app | Done: [infra/vercel/README.md](infra/vercel/README.md) |
-| M7 Evaluation | Next |
+| Hardening and teaching tools: Stop button, retries and circuit breakers, Saarthi limits per signed-in account, request logs and metrics, several runners with a load test, expected-output tests that teachers can share as files, teacher help levels, Delete account, the simple view, Windows and WSL setup, a security review | Done in the code (December 2026); goes live with the next deployment: [docs/scaling.md](docs/scaling.md), [docs/security.md](docs/security.md), [docs/windows.md](docs/windows.md) |
+| M7 Evaluation | In progress: the tools are ready ([docs/evaluation.md](docs/evaluation.md): mutation corpus, load test, study plan); Saarthi's fix accuracy with the real model and the classroom study are still to be run |
 
-**M7** is an evaluation with students (task completion, time to fix an error, usefulness of explanations), and
-per-user limits in the API for signed-in accounts.
+**M7** is an evaluation with students (task completion, time to fix an error, usefulness of explanations) and a
+measurement of Saarthi's fixes on the mutation corpus with the real model.
 
 <p align="right"><a href="#readme-top">back to top</a></p>
 

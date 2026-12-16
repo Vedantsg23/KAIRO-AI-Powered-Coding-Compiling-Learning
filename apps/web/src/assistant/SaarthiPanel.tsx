@@ -6,6 +6,7 @@ import {
   CircleSlash,
   Copy,
   Crosshair,
+  ListChecks,
   Loader2,
   MessageSquarePlus,
   Play,
@@ -44,7 +45,19 @@ export interface LiveFixResult {
   remaining: number;
 }
 
+export interface FixTests {
+  total: number;
+  passed: number;
+  /** The results belong to the code in the editor now. */
+  fresh: boolean;
+  running: boolean;
+  onRun(): void;
+  onOpen(): void;
+}
+
 interface Props {
+  /** Simple view: fewer cards for beginners (see ui/mode.ts). */
+  simple?: boolean;
   saarthi: SaarthiApi;
   execution: Execution | null;
   language: Language | null;
@@ -73,6 +86,8 @@ interface Props {
   /** The program's input (to remind about it). */
   stdin?: string;
   onOpenInput?(): void;
+  /** The student's expected-output tests, so a verified fix can also be checked for the right answers. */
+  fixTests?: FixTests;
 }
 
 const CONFIDENCE_STYLE = {
@@ -202,7 +217,7 @@ export function SaarthiPanel(props: Props) {
                         {saarthi.pending === "explain" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
                         Explain this problem
                       </Button>
-                      {focus.severity !== "info" && (
+                      {focus.severity !== "info" && (saarthi.status?.helpLevel ?? "full") === "full" && (
                         <Button size="sm" onClick={suggest} disabled={!canUseRun || saarthi.pending !== null} data-testid="saarthi-fix">
                           {saarthi.pending === "fix" ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
                           Suggest a fix
@@ -328,7 +343,7 @@ export function SaarthiPanel(props: Props) {
 
         {saarthi.fix && <FixCard {...props} />}
 
-        {!props.liveProblem && !focus && !saarthi.explanation && !saarthi.fix && saarthi.chat.length === 0 && <Capabilities enabled={saarthi.enabled} />}
+        {!props.liveProblem && !focus && !saarthi.explanation && !saarthi.fix && saarthi.chat.length === 0 && (props.simple ? <FirstSteps /> : <Capabilities enabled={saarthi.enabled} />)}
 
         <ChatThread saarthi={saarthi} />
       </div>
@@ -484,6 +499,27 @@ const CAPABILITIES: [string, string][] = [
   ["Recompile", "a real run in the sandbox"],
   ["Verify", "checks that the fix worked"],
 ];
+
+/** Simple view: three steps a beginner can follow, instead of the full list. */
+function FirstSteps() {
+  return (
+    <div className="mb-3 rounded-lg border border-line bg-surface px-3 py-2.5" data-testid="saarthi-first-steps">
+      <p className="text-sm font-semibold text-fg">How Saarthi helps</p>
+      <ol className="mt-1.5 flex flex-col gap-1 text-[13px] leading-snug text-muted">
+        <li>
+          <span className="font-semibold text-fg">1. Run</span> your program with the Run button.
+        </li>
+        <li>
+          <span className="font-semibold text-fg">2. Explain:</span> if there is an error, Saarthi tells you what went wrong and why.
+        </li>
+        <li>
+          <span className="font-semibold text-fg">3. Fix:</span> see a small change, apply it, and KAIRO runs it again to check.
+        </li>
+      </ol>
+      <p className="mt-2 text-[12px] text-faint">You can also ask a question below at any time.</p>
+    </div>
+  );
+}
 
 /** What Saarthi does, shown while there is nothing to analyse yet. */
 function Capabilities({ enabled }: { enabled: boolean }) {
@@ -866,6 +902,8 @@ function FixCard(props: Props) {
         </div>
       )}
 
+      {verdict?.verified && props.fixTests && <FixTestsLine tests={props.fixTests} />}
+
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {!applied ? (
           <>
@@ -908,6 +946,65 @@ function FixCard(props: Props) {
       </div>
       <p className="mt-2 text-[10.5px] text-faint">Nothing changes in your code until you apply it; {modKey}+Z in the editor also undoes it.</p>
     </article>
+  );
+}
+
+/** After a verified fix: "fixed" (it compiles and runs) is not yet "correct" (right answers). The student's tests tell. */
+function FixTestsLine({ tests }: { tests: FixTests }) {
+  if (tests.total === 0) {
+    return (
+      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted" data-testid="fix-tests">
+        <ListChecks size={13} className="shrink-0 text-brand-fg" />
+        It runs now. To be sure it prints the right answer, add a test.
+        <button type="button" onClick={tests.onOpen} className="font-semibold text-brand-fg underline-offset-2 hover:underline">
+          Open Tests
+        </button>
+      </p>
+    );
+  }
+  if (tests.running) {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-muted" data-testid="fix-tests">
+        <Loader2 size={13} className="animate-spin text-brand-fg" /> Checking your {tests.total === 1 ? "test" : `${tests.total} tests`}...
+      </p>
+    );
+  }
+  if (!tests.fresh) {
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="fix-tests">
+        <span>Fixed means it runs. Check the answers too:</span>
+        <button
+          type="button"
+          onClick={tests.onRun}
+          className="flex items-center gap-1 rounded border border-brand/40 px-2 py-0.5 font-semibold text-brand-fg hover:bg-brand/10"
+          data-testid="fix-tests-run"
+        >
+          <ListChecks size={12} /> Run my {tests.total === 1 ? "test" : `${tests.total} tests`}
+        </button>
+      </div>
+    );
+  }
+  const all = tests.passed === tests.total;
+  return (
+    <button
+      type="button"
+      onClick={tests.onOpen}
+      className={`mt-2 flex w-full items-start gap-2 rounded-md border p-2.5 text-left text-xs ${all ? "border-brand/35 bg-brand/10 text-fg" : "border-warn/35 bg-warn/10 text-fg"}`}
+      data-testid="fix-tests"
+    >
+      <ListChecks size={15} className={`mt-px shrink-0 ${all ? "text-brand-fg" : "text-warn-fg"}`} />
+      <span>
+        {all ? (
+          <>
+            <b>Correct too:</b> {tests.total === 1 ? "your test passes" : `all ${tests.total} tests pass`}.
+          </>
+        ) : (
+          <>
+            <b>Fixed, but not correct yet:</b> {tests.passed} of {tests.total} tests passed. It runs, but some answers are different. Open Tests to see where.
+          </>
+        )}
+      </span>
+    </button>
   );
 }
 

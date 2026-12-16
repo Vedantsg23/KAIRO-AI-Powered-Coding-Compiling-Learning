@@ -45,6 +45,13 @@ function supabase(): Promise<SupabaseClient> {
 /** The signed-in Supabase client (for the account's cloud saves, see cloud/sync.ts). */
 export const getClient = supabase;
 
+/** The signed-in account's current access token (refreshed by Supabase as needed), or null. */
+export async function accessToken(): Promise<string | null> {
+  if (!authConfigured) return null;
+  const { data } = await (await supabase()).auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
 /** Google, GitHub and Microsoft (Supabase calls it "azure"); each must be enabled in the Supabase project. */
 export type OAuthProvider = "google" | "github" | "azure";
 
@@ -103,6 +110,28 @@ export async function signUpWithEmail(email: string, password: string, name: str
 export async function signOut(): Promise<void> {
   if (!authConfigured) return;
   await (await supabase()).auth.signOut();
+}
+
+/**
+ * Permanently deletes the signed-in account and everything saved in it.
+ * The database function delete_my_account() (supabase/migrations/
+ * 20261216090000_delete_account.sql) deletes the caller's own user, and
+ * on-delete-cascade removes the profile, code, progress, settings, notebook
+ * and run history. The session is then cleared in this browser only, because
+ * the user no longer exists on the server.
+ */
+export async function deleteMyAccount(): Promise<void> {
+  const sb = await supabase();
+  const { error } = await sb.rpc("delete_my_account");
+  if (error) {
+    const missing = error.code === "PGRST202" || /could not find the function/i.test(error.message ?? "");
+    throw new Error(
+      missing
+        ? "Deleting accounts is not set up on this server yet (the delete_my_account database function is missing)."
+        : error.message || "The account could not be deleted. Please try again.",
+    );
+  }
+  await sb.auth.signOut({ scope: "local" });
 }
 
 /**

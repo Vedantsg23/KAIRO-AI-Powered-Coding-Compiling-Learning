@@ -88,3 +88,12 @@ def test_health_reports_images(client):
     assert body["docker"] is True
     assert body["images"] == {name: "sha256:fake" for name in RunnerSettings().allowed_images}
     assert body["images"]["compiler-copilot/sandbox-gcc:13"] == "sha256:fake"
+
+
+def test_previous_token_is_accepted_during_a_rotation():
+    settings = RunnerSettings(token="new-secret", token_previous="old-secret", workers=1, queue_limit=0)
+    with TestClient(create_app(settings, runtime_factory=FakeRuntime)) as rotating:
+        assert post(rotating, c_job("int main(void){return 0;}"), token="new-secret").status_code == 200
+        assert post(rotating, c_job("int main(void){return 0;}"), token="old-secret").status_code == 200
+        assert post(rotating, c_job("x"), token="nope").status_code == 401
+        assert post(rotating, c_job("x"), token="").status_code == 401

@@ -56,6 +56,10 @@ class Runtime:
     def run_job(self, job: JobSpec, on_event: Callable[[JobEvent], None]) -> JobResult:
         return self.sandbox.run_job(job, on_event)
 
+    def cancel_job(self, job_id: str) -> None:
+        killed = self.sandbox.cancel(job_id)
+        log.info("job %s cancelled by the caller (%d container(s) stopped)", job_id, killed)
+
     def probe(self) -> tuple[bool, dict[str, str | None]]:
         images: dict[str, str | None] = {}
         try:
@@ -102,7 +106,7 @@ def create_app(settings: RunnerSettings | None = None,
     @app.post("/v1/jobs", response_model=None)
     async def run_job(job: JobSpec, request: Request,
                       x_runner_token: str | None = Header(default=None)) -> StreamingResponse | JSONResponse:
-        if settings.token and not secrets.compare_digest(x_runner_token or "", settings.token):
+        if settings.token and not _token_ok(x_runner_token or "", settings.token, settings.token_previous):
             raise HTTPException(status_code=401, detail="invalid runner token")
         try:
             check_job(job, settings)
@@ -127,7 +131,13 @@ def create_app(settings: RunnerSettings | None = None,
             rt.in_flight -= 1
 
         future.add_done_callback(release)
-        return StreamingResponse(_stream(job, events, future), media_type="application/x-ndjson")
+
+        def on_abandoned() -> None:
+            # The API closed the stream before the job finished (the student
+            # stopped the run): stop the job instead of letting it run to its limits.
+            loop.run_in_executor(None, rt.cancel_job, job.job_id)
+
+        return StreamingResponse(_stream(job, events, future, on_abandoned), media_type="application/x-ndjson")
 
     @app.get("/v1/health")
     async def health(request: Request) -> dict:
@@ -145,9 +155,28 @@ def create_app(settings: RunnerSettings | None = None,
     return app
 
 
-async def _stream(job: JobSpec, events: asyncio.Queue[JobEvent],
-                  future: asyncio.Future[JobResult]) -> AsyncIterator[bytes]:
-    """Relay progress events, then finish with job_finished."""
+def _token_ok(given: str, current: str, previous: str) -> bool:
+    """The current token, or the previous one while a rotation is under way (both always compared)."""
+    ok = secrets.compare_digest(given.encode(), current.encode())
+    if previous:
+        ok = secrets.compare_digest(given.encode(), previous.encode()) or ok
+    return ok
+
+
+async def _stream(job: JobSpec, events: asyncio.Queue[JobEvent], future: asyncio.Future[JobResult],
+                  on_abandoned: Callable[[], None] | None = None) -> AsyncIterator[bytes]:
+    """Relay progress events, then finish with job_finished. If the caller goes
+    away before that (the stream is closed or cancelled), on_abandoned stops the job."""
+    try:
+        async for line in _relay(job, events, future):
+            yield line
+    finally:
+        if not future.done() and on_abandoned is not None:
+            on_abandoned()
+
+
+async def _relay(job: JobSpec, events: asyncio.Queue[JobEvent],
+                 future: asyncio.Future[JobResult]) -> AsyncIterator[bytes]:
     while True:
         getter = asyncio.ensure_future(events.get())
         done, _ = await asyncio.wait({getter, future}, return_when=asyncio.FIRST_COMPLETED)

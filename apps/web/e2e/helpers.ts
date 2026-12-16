@@ -11,7 +11,11 @@ export { expect };
 
 /** The boot sequence shows once per tab; mark it as seen. */
 export async function skipBoot(page: Page) {
-  await page.addInitScript(() => sessionStorage.setItem("kairo.booted", "1"));
+  await page.addInitScript(() => {
+    sessionStorage.setItem("kairo.booted", "1");
+    // These tests cover every tool, so they use "All tools"; simple.spec.ts covers the simple view.
+    if (localStorage.getItem("k.mode") === null) localStorage.setItem("k.mode", JSON.stringify("full"));
+  });
 }
 
 /** The fields of GET /api/v1/languages the tests use. */

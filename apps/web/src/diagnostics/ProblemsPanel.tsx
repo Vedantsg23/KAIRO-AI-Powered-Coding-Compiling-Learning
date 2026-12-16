@@ -24,6 +24,7 @@ interface Props {
   onOpenExamples(): void;
   onExplain(diagnosticId: string): void;
   onFix(diagnosticId: string): void;
+  canFix?: boolean;
   /** Apply a live problem's rule-based quick fix. */
   onApplyLiveFix?(problem: LiveProblem): void;
   /** Hide the panel header (on phones the tab already names it). */
@@ -193,6 +194,7 @@ export function ProblemsPanel(props: Props) {
                 onShowRaw={props.onShowRaw}
                 onExplain={() => props.onExplain(d.id)}
                 onFix={() => props.onFix(d.id)}
+                canFix={props.canFix}
               />
             ))}
           </ul>

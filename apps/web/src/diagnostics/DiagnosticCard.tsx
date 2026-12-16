@@ -32,6 +32,8 @@ interface Props {
   onShowRaw(ref: RawOutputReference): void;
   onExplain(): void;
   onFix(): void;
+  /** False when the server's teacher setting allows no patches (Saarthi help level). */
+  canFix?: boolean;
 }
 
 export function DiagnosticCard(props: Props) {
@@ -151,7 +153,7 @@ export function DiagnosticCard(props: Props) {
               >
                 <SaarthiMark size={14} /> Explain
               </Button>
-              {d.severity !== "info" && (
+              {d.severity !== "info" && props.canFix !== false && (
                 <Button
                   size="sm"
                   variant="ghost"

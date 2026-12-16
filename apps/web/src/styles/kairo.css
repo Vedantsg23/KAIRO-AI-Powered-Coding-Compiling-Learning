@@ -739,3 +739,6 @@
   transition-duration: 700ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* Simple view (ui/mode.ts): no section numbers; the panels speak for themselves. */
+[data-ui="simple"] .k-index { display: none; }

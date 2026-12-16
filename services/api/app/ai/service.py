@@ -68,6 +68,16 @@ class AssistantDisabled(AssistantError):
     status = 503
 
 
+class NotAllowed(AssistantError):
+    status = 403
+
+
+HINTS_ONLY = ("\nThe teacher has asked for hints only: do not write corrected code or a finished program. "
+              "Point to the line and the idea, and let the student make the change.")
+NO_PATCHES = ("Your teacher has turned off fix suggestions on this server. Saarthi can still explain the "
+              "error and answer your questions.")
+
+
 class RateLimited(AssistantError):
     status = 429
 
@@ -92,10 +102,17 @@ class BadAnswer(AssistantError):
 
 
 class RateLimiter:
-    """Sliding one-minute window and a daily count per client, plus a global daily budget."""
+    """Sliding one-minute window and a daily count per client, plus a global daily budget.
 
-    def __init__(self, per_minute: int, per_day: int, daily_budget: int) -> None:
+    Clients named "user:<id>" are signed-in accounts (verified by the API, see
+    app/accounts.py) and get their own limits; everyone else counts per address.
+    """
+
+    def __init__(self, per_minute: int, per_day: int, daily_budget: int,
+                 user_per_minute: int | None = None, user_per_day: int | None = None) -> None:
         self.per_minute, self.per_day, self.daily_budget = per_minute, per_day, daily_budget
+        self.user_per_minute = user_per_minute if user_per_minute is not None else per_minute
+        self.user_per_day = user_per_day if user_per_day is not None else per_day
         self._minute: dict[str, deque[float]] = {}
         self._day: dict[str, int] = {}
         self._day_key = ""
@@ -109,13 +126,16 @@ class RateLimiter:
         if self._total >= self.daily_budget:
             raise RateLimited("Saarthi has answered as many questions as this server allows today. "
                               "Please try again tomorrow.", retry_after_s=3600)
-        if self._day.get(client, 0) >= self.per_day:
+        account = client.startswith("user:")
+        per_day = self.user_per_day if account else self.per_day
+        per_minute = self.user_per_minute if account else self.per_minute
+        if self._day.get(client, 0) >= per_day:
             raise RateLimited("You have used today's Saarthi questions. Please try again tomorrow.",
                               retry_after_s=3600)
         window = self._minute.setdefault(client, deque())
         while window and now - window[0] >= 60:
             window.popleft()
-        if len(window) >= self.per_minute:
+        if len(window) >= per_minute:
             wait = int(60 - (now - window[0])) + 1
             raise RateLimited(f"Saarthi needs a short break: try again in {wait} seconds.", retry_after_s=wait)
         window.append(now)
@@ -313,11 +333,13 @@ class AssistantService:
         self.provider = provider
         self.disabled_reason = disabled_reason
         self.limiter = RateLimiter(settings.ai_requests_per_minute, settings.ai_requests_per_day,
-                                   settings.ai_daily_budget)
+                                   settings.ai_daily_budget, settings.ai_user_requests_per_minute,
+                                   settings.ai_user_requests_per_day)
         self.cache = TTLCache(settings.ai_cache_ttl_s)
         # Inline completions have their own, larger budget and cache.
         self.complete_limiter = RateLimiter(settings.ai_complete_per_minute, settings.ai_complete_per_day,
-                                            settings.ai_complete_daily_budget)
+                                            settings.ai_complete_daily_budget, settings.ai_complete_per_minute,
+                                            settings.ai_user_complete_per_day)
         self.completions = TTLCache(ttl_s=600, max_entries=2_000)
         self.fixes = TTLCache(ttl_s=FIX_TTL_S, max_entries=1_000)
         self._slots = asyncio.Semaphore(settings.ai_max_concurrency)
@@ -332,6 +354,7 @@ class AssistantService:
             reason=self.disabled_reason,
             requests_per_minute=self.settings.ai_requests_per_minute,
             requests_per_day=self.settings.ai_requests_per_day,
+            help_level=self.settings.saarthi_help,
         )
 
     # ------------------------------------------------------------- explain
@@ -353,7 +376,8 @@ class AssistantService:
         if isinstance(cached, ExplanationOut):
             return cached.model_copy(update={"cached": True})
 
-        data = await self._call(provider, client, prompts.EXPLAIN_TASK, evidence.text, prompts.EXPLAIN_TOOL,
+        task = prompts.EXPLAIN_TASK + (HINTS_ONLY if self.settings.saarthi_help == "hints" else "")
+        data = await self._call(provider, client, task, evidence.text, prompts.EXPLAIN_TOOL,
                                 max_tokens=min(self.settings.ai_max_output_tokens, 1_200))
         try:
             draft = _ExplainDraft.model_validate(data)
@@ -374,6 +398,8 @@ class AssistantService:
     # ----------------------------------------------------------------- fix
 
     async def fix(self, request: FixIn, client: str) -> FixOut:
+        if self.settings.saarthi_help != "full":
+            raise NotAllowed(NO_PATCHES)
         provider = self._require_provider()
         execution, profile = self._finished_execution(request.execution_id, request.source_hash, request.evidence)
         focus = pick_focus(execution, request.diagnostic_id)
@@ -487,7 +513,8 @@ class AssistantService:
             history.pop(0)  # the conversation must start with the student
         key = self._cache_key("ask", hash_ or "", execution_id or "", request.diagnostic_id or "", request.question,
                               json.dumps(history, sort_keys=True))
-        messages = [*_alternate(history), {"role": "user", "content": f"{prompts.ASK_TASK}\n\n{evidence}"}]
+        ask_task = prompts.ASK_TASK + (HINTS_ONLY if self.settings.saarthi_help == "hints" else "")
+        messages = [*_alternate(history), {"role": "user", "content": f"{ask_task}\n\n{evidence}"}]
         return _AskPlan(provider=provider, messages=messages, key=key, grounded=grounded,
                         execution_id=execution_id, source_hash=hash_)
 
@@ -575,6 +602,8 @@ class AssistantService:
         and the start of the text after it). The answer is cleaned (no fences,
         no text the student already has after the cursor) and cut to max_lines.
         """
+        if self.settings.saarthi_help != "full":
+            raise NotAllowed("Your teacher has turned off code suggestions on this server.")
         provider = self._require_provider()
         before = request.prefix[-4_000:]
         after = request.suffix[:1_500]

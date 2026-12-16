@@ -1,4 +1,4 @@
-import { BookOpenCheck, CircleHelp, Command, Flame, Keyboard, Loader2, Moon, NotebookPen, PanelBottom, PanelLeft, PanelRight, Play, Sun } from "lucide-react";
+import { BookOpenCheck, CircleHelp, Command, Flame, Keyboard, LayoutGrid, Loader2, Moon, NotebookPen, PanelBottom, PanelLeft, PanelRight, Play, Sparkles, Square, Sun } from "lucide-react";
 import { memo } from "react";
 import type { Execution, Language } from "../api/types";
 import { altKey, modKey, type Theme } from "../lib/hooks";
@@ -16,6 +16,11 @@ interface Props {
   busy: boolean;
   canRun: boolean;
   onRun(): void;
+  /** Present while a run can be stopped. */
+  onStop?(): void;
+  /** Simple view for beginners (fewer chips and tools; see ui/mode.ts). */
+  simple?: boolean;
+  onToggleMode?(): void;
   execution: Execution | null;
   stale: boolean;
   onExamples(): void;
@@ -62,6 +67,8 @@ export function buildState(execution: Execution | null, stale: boolean): { word:
       return { word: "MEMORY LIMIT", tone: "bad" };
     case "REJECTED":
       return { word: "BUSY", tone: "warn" };
+    case "CANCELLED":
+      return { word: "STOPPED", tone: "warn" };
     default:
       return { word: "ERROR", tone: "bad" };
   }
@@ -81,13 +88,13 @@ export const TopBar = memo(function TopBar(props: Props) {
   return (
     <header className="relative z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-2.5 backdrop-blur-md sm:gap-2.5 sm:px-3">
       <a href="/" className="flex items-center rounded-md pr-1" aria-label="KAIRO home">
-        <KairoLogo size={30} animated sub="COMPILER OS" compact />
+        <KairoLogo size={30} animated sub={props.simple ? undefined : "COMPILER OS"} compact />
       </a>
 
       <div className="mx-0.5 h-6 w-px bg-line max-sm:hidden" aria-hidden />
       <LanguagePicker languages={props.languages} value={props.languageId} onChange={props.onLanguageChange} />
 
-      <span className="k-chip max-xl:hidden" data-testid="build-status" title="State of the last build and run">
+      <span className={`k-chip max-xl:hidden ${props.simple ? "!hidden" : ""}`} data-testid="build-status" title="State of the last build and run">
         BUILD
         {build.tone === "busy" ? (
           <Loader2 size={11} className="animate-spin text-brand-fg" />
@@ -123,7 +130,7 @@ export const TopBar = memo(function TopBar(props: Props) {
           aria-label="Command palette"
           title={`Command palette (${modKey}+K)`}
           aria-keyshortcuts="Control+K Meta+K"
-          className="k-chip mr-1 transition-colors hover:border-brand/60 hover:bg-brand/6 max-lg:hidden"
+          className={`k-chip mr-1 transition-colors hover:border-brand/60 hover:bg-brand/6 max-lg:hidden ${props.simple ? "!hidden" : ""}`}
         >
           <Command size={13} className="text-brand-fg" />
           <span className="max-2xl:hidden">Commands</span>
@@ -131,7 +138,7 @@ export const TopBar = memo(function TopBar(props: Props) {
         </button>
         <Button variant="ghost" size="compact" onClick={props.onExamples} data-tour="examples" data-testid="open-examples">
           <BookOpenCheck size={16} />
-          <span className="hidden font-mono text-[11px] font-semibold uppercase tracking-wider 2xl:inline">Examples</span>
+          <span className={`font-mono text-[11px] font-semibold uppercase tracking-wider ${props.simple ? "max-sm:hidden" : "hidden 2xl:inline"}`}>Examples</span>
         </Button>
         {props.notebook && (
           <Button
@@ -150,7 +157,7 @@ export const TopBar = memo(function TopBar(props: Props) {
         <Button variant="ghost" size="icon" onClick={props.onTour} aria-label="Take the tour" title="Take the tour" className="max-sm:hidden">
           <CircleHelp size={16} />
         </Button>
-        <Button variant="ghost" size="icon" onClick={props.onShortcuts} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" className="max-lg:hidden">
+        <Button variant="ghost" size="icon" onClick={props.onShortcuts} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" className={`max-lg:hidden ${props.simple ? "!hidden" : ""}`}>
           <Keyboard size={16} />
         </Button>
         <Button
@@ -166,6 +173,20 @@ export const TopBar = memo(function TopBar(props: Props) {
         </Button>
         <InstallButton state={install} compact className="max-sm:hidden 2xl:hidden" />
         <InstallButton state={install} className="max-2xl:hidden" />
+        {props.onToggleMode && (
+          <Button
+            variant="ghost"
+            size="compact"
+            onClick={props.onToggleMode}
+            aria-pressed={!props.simple}
+            data-testid="ui-mode-toggle"
+            title={props.simple ? "Show every tool: build status, command palette, shortcuts and code metrics" : "Simple view: fewer buttons, every feature still there"}
+            className="max-lg:hidden"
+          >
+            {props.simple ? <LayoutGrid size={15} /> : <Sparkles size={15} />}
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider">{props.simple ? "All tools" : "Simple view"}</span>
+          </Button>
+        )}
         {(props.explorer || props.panel || props.dock) && (
           <span className="mx-0.5 flex items-center rounded-md border border-line bg-raised/60 p-0.5 max-lg:hidden" role="group" aria-label="Layout">
             {props.explorer && (
@@ -214,6 +235,18 @@ export const TopBar = memo(function TopBar(props: Props) {
           <span className="max-[380px]:sr-only">{props.busy ? "Running" : "Run"}</span>
           <span className="hidden rounded border border-on-brand/20 bg-on-brand/10 px-1 py-px text-[9.5px] font-bold xl:inline">{modKey} ↵</span>
         </Button>
+        {props.busy && props.onStop && (
+          <Button
+            onClick={props.onStop}
+            data-testid="stop-button"
+            className="ml-1 !rounded-full !px-3 font-mono uppercase tracking-wider"
+            title="Stop the program"
+            aria-label="Stop the program"
+          >
+            <Square size={12} fill="currentColor" />
+            <span className="max-sm:sr-only">Stop</span>
+          </Button>
+        )}
 
         <button
           type="button"

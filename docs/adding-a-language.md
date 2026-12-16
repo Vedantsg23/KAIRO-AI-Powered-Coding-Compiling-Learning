@@ -125,3 +125,26 @@ TypeScript).
 ## 6. Contracts
 
 Nothing changes unless a new field was needed; then `make contracts`.
+
+## 7. Changing languages without a redeploy
+
+For a running server (Docker Compose or WSL), profiles can be edited and reloaded while KAIRO keeps running:
+
+1. Copy the whole built-in folder `services/api/app/adapters/profiles/` somewhere the API can read (for Compose, a
+   mounted volume) and point `CC_PROFILES_DIR` at it. The folder must hold every profile, including the `fmt-*`
+   formatter profiles: what is not in it disappears on reload.
+2. Set `CC_ADMIN_TOKEN` to a long random secret and restart the API once.
+3. Edit or add a `.toml` file, then reload:
+
+   ```bash
+   curl -X POST -H "Authorization: Bearer $CC_ADMIN_TOKEN" http://localhost:8080/api/v1/admin/languages/reload
+   # {"languages": 42, "added": ["zig"], "removed": []}
+   curl -H "Authorization: Bearer $CC_ADMIN_TOKEN" http://localhost:8080/api/v1/admin/languages
+   ```
+
+Every profile is validated before anything changes: one broken file and the reload answers 422 with the reason,
+keeping the languages that were loaded. Runs already submitted keep the profile they started with. Students see the
+new list the next time the page loads. The reload does not build sandbox images: a new image still has to be built
+on each runner (`docker compose build`, or `make image-<name>`), and the admin listing shows `"available": false`
+until it is. Without `CC_ADMIN_TOKEN` these endpoints do not exist (404). There is no admin web page yet; these two
+endpoints are the whole admin interface.

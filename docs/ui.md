@@ -119,10 +119,10 @@ a code chevron (`|<`) and a green cursor. The wordmark draws KAIRO with the
 
   | Area | What it shows |
   |---|---|
-  | Top bar | KAIRO / COMPILER OS, the language runtime, BUILD and SAARTHI status, COMMANDS (Ctrl+K), examples, tour, keys, theme, the **Layout** buttons (show or hide the explorer, the terminal and Saarthi's panel, each labelled in words), **Install app** where the browser offers it, RUN, profile |
+  | Top bar | KAIRO / COMPILER OS, the language runtime, BUILD and SAARTHI status, COMMANDS (Ctrl+K), examples, tour, keys, theme, **All tools / Simple view**, the **Layout** buttons (show or hide the explorer, the terminal and Saarthi's panel, each labelled in words), **Install app** where the browser offers it, RUN (and **STOP** while a program runs), profile |
   | Activity bar and side bar (left) | the explorer (drafts as files, one per language; `stdin.txt`; the language's examples; SYSTEM status) or Extensions. Ctrl+B shows or hides it |
   | Editor | Monaco with the KAIRO themes, minimap, folding, bracket matching, autocomplete, gutter glyphs for problems; the analyzer strip (live check, concept at the cursor, whether results are current); Saarthi floating in the corner |
-  | Panel (bottom) | the terminal (the build pipeline over TERMINAL, INPUT, BUILD LOG and DETAILS) and, beside it, **Problems** (live syntax problems with quick fixes, then the run's errors, warnings and crashes; a location jumps to the line). Ctrl+\` or Ctrl+J shows or hides it, its maximize button gives it the whole height (restore brings the editor back), and Run opens it |
+  | Panel (bottom) | the terminal (the build pipeline over TERMINAL, INPUT, TESTS, BUILD LOG and DETAILS) and, beside it, **Problems** (live syntax problems with quick fixes, then the run's errors, warnings and crashes; a location jumps to the line). Ctrl+\` or Ctrl+J shows or hides it, its maximize button gives it the whole height (restore brings the editor back), and Run opens it |
   | Saarthi (right) | the chat: answers stream in word by word with a caret, three dots while Saarthi starts, suggestions ("Explain this error", "Give me a hint"), Stop, New chat, a copy button on each answer; plus the fix loop, the current concept, the live analysis and the AI explanations and fixes. Ctrl+Alt+B shows or hides it, Ctrl+Alt+I jumps to the question box |
   | Status bar | compiler core, sandbox, Saarthi, languages ready, queue, toolchain, cursor, draft saved, and for accounts **Synced**, **Syncing** or **Offline** |
 
@@ -132,7 +132,27 @@ a code chevron (`|<`) and a green cursor. The wordmark draws KAIRO with the
   Saarthi's panel below about half its smallest size hides it. The layout is
   remembered per browser and, for accounts, saved with the account. Below
   1024 px the workspace stacks: the editor, then one tabbed panel
-  (Diagnostics, Saarthi, Terminal, Input, Build log, Details).
+  (Diagnostics, Saarthi, Terminal, Input, Tests, Build log, Details).
+
+  **Simple view** (the default for new students, `ui/mode.ts`) keeps every
+  feature and only shows fewer buttons: the side panel starts closed (the
+  activity bar stays, one click opens it), and the BUILD chip, COMMANDS chip,
+  keyboard button and code metrics card wait in **All tools**. Problems with
+  **Explain** and **Fix**, Saarthi's panel and chip, the fix loop, the concept
+  card and the mascot are all there. Saarthi shows a three-step card (Run,
+  Explain, Fix) instead of the longer list. The choice is remembered.
+
+  **Stop** ends a running program at once (`POST /executions/{id}/cancel`); the
+  run is reported as STOPPED, never as a result of the code.
+
+  **Tests** (`execution/TestsTab.tsx`, `outputTests.ts`): expected-output tests
+  a beginner writes in plain text (the input, and what the program should
+  print). Each test is a normal sandboxed run; results remember the exact
+  code they ran and are hidden as soon as the code changes. "Use my last run
+  as a test" turns a successful run into a test; tests can be saved as a file
+  and opened by others (a teacher shares an assignment's tests). After Saarthi
+  verifies a fix, the student's tests run by themselves and the fix card says
+  whether the fixed program is also **correct**, not only compiling.
 
 ## The entry page's design language
 

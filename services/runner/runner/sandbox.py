@@ -78,6 +78,32 @@ class Sandbox:
         self.settings = settings
         self._toolchains: dict[str, ToolchainInfo | None] = {}
         self._toolchain_lock = threading.Lock()
+        # Jobs whose caller went away (the student pressed Stop): job id -> when.
+        self._cancelled: dict[str, float] = {}
+        self._cancel_lock = threading.Lock()
+
+    # --------------------------------------------------------------- cancel
+
+    def cancel(self, job_id: str) -> int:
+        """Stop a job: no further step starts, and its running container is killed.
+        Returns how many containers were killed."""
+        now = time.monotonic()
+        with self._cancel_lock:
+            self._cancelled[job_id] = now
+            for stale in [j for j, at in self._cancelled.items() if now - at > 600]:
+                del self._cancelled[stale]  # flags of jobs that had already finished
+        killed = 0
+        try:
+            for container in self.client.containers.list(filters={"label": [f"{LABEL_JOB}={job_id}"]}):
+                _kill_quietly(container)
+                killed += 1
+        except docker.errors.APIError as exc:
+            log.warning("could not list the containers of cancelled job %s: %s", job_id, exc)
+        return killed
+
+    def _is_cancelled(self, job_id: str) -> bool:
+        with self._cancel_lock:
+            return job_id in self._cancelled
 
     # ------------------------------------------------------------------ job
 
@@ -89,6 +115,9 @@ class Sandbox:
         image_id = ""
         volume = None
         try:
+            if self._is_cancelled(job.job_id):
+                return JobResult(job_id=job.job_id, image=job.image, image_id="", steps=[],
+                                 error="cancelled before it started")
             try:
                 image = self.client.images.get(job.image)
             except docker.errors.ImageNotFound:
@@ -103,6 +132,8 @@ class Sandbox:
             volume = self.client.volumes.create(name=f"cc-ws-{job.job_id}-{suffix}", labels=labels)
             toolchain = self._seed_workspace(image, volume.name, job, labels)
             for step in job.steps:
+                if self._is_cancelled(job.job_id):
+                    break  # stopped by the student: no further step starts
                 emit(JobEvent(type="step_started", job_id=job.job_id, step=step.name))
                 result = self._run_step(image, volume.name, step, labels, f"{job.job_id}-{suffix}")
                 steps.append(result)
@@ -119,6 +150,8 @@ class Sandbox:
         finally:
             if volume is not None:
                 _remove_volume(volume)
+            with self._cancel_lock:
+                self._cancelled.pop(job.job_id, None)
 
     # ------------------------------------------------------------ workspace
 
@@ -183,6 +216,7 @@ class Sandbox:
             tmpfs={"/tmp": f"rw,nosuid,nodev,noexec,size={lim.tmp_mb}m,mode=1777"},
             init=True,  # tini as PID 1: normal signal semantics, zombies reaped
             log_config=LogConfig(type=LogConfig.types.NONE),  # nothing written to disk
+            runtime=s.docker_runtime or None,  # e.g. "runsc" (gVisor); None: Docker's default
         )
         created = api.create_container(
             image.id,

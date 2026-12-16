@@ -5,6 +5,8 @@ POST /api/v1/executions/run          the same, then streams every snapshot (NDJS
                                      one JSON object per line) until the terminal one;
                                      works where WebSockets do not (Vercel Functions)
 GET  /api/v1/executions/{id}         current snapshot
+POST /api/v1/executions/{id}/cancel  stop a waiting or running execution (CANCELLED);
+                                     a finished one is returned unchanged
 WS   /api/v1/executions/{id}/events  pushes the full snapshot on every change
                                      and closes after the terminal state
 
@@ -26,7 +28,14 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from ...schemas.executions import ErrorOut, ExecutionCreate, ExecutionOut
 from ...services.evidence import execution_payload
-from ...services.executions import ExecutionService, PayloadTooLarge, QueueFull, UnknownLanguage
+from ...services.executions import (
+    ExecutionService,
+    NotFound,
+    PayloadTooLarge,
+    QueueFull,
+    RunnerDown,
+    UnknownLanguage,
+)
 from ...services.presenters import execution_out
 
 router = APIRouter(tags=["executions"])
@@ -56,6 +65,9 @@ async def _admit(service: ExecutionService, body: ExecutionCreate):
     except QueueFull as exc:
         return _error(503, "Too many programs are waiting to run. Please try again shortly.",
                       retry_after_s=exc.retry_after_s)
+    except RunnerDown as exc:
+        return _error(503, f"The code runner is not reachable right now. Please try again in "
+                           f"{exc.retry_after_s} seconds.", retry_after_s=exc.retry_after_s)
 
 
 @router.post(
@@ -121,6 +133,18 @@ async def get_execution(execution_id: str, request: Request):
     service: ExecutionService = request.app.state.executions
     execution = service.get(execution_id)
     if execution is None:
+        return _error(404, "execution not found")
+    return _snapshot(service, execution, request.app.state.evidence)
+
+
+@router.post("/executions/{execution_id}/cancel", response_model=ExecutionOut,
+             responses={404: {"model": ErrorOut}})
+async def cancel_execution(execution_id: str, request: Request):
+    """Stop a run. Knowing its id (96 random bits) is what allows it, as for reading it."""
+    service: ExecutionService = request.app.state.executions
+    try:
+        execution = service.cancel(execution_id)
+    except NotFound:
         return _error(404, "execution not found")
     return _snapshot(service, execution, request.app.state.evidence)
 

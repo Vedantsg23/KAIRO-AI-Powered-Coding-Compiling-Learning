@@ -78,7 +78,10 @@ services:
     build: services/runner
     environment:
       RUNNER_TOKEN: ${RUNNER_TOKEN:?Set RUNNER_TOKEN in .env (see .env.example)}
+      RUNNER_TOKEN_PREVIOUS: ${RUNNER_TOKEN_PREVIOUS:-}   # only while rotating the token
       RUNNER_WORKERS: ${RUNNER_WORKERS:-4}
+      # "runsc" runs every sandbox under gVisor (install it first; docs/security.md).
+      RUNNER_DOCKER_RUNTIME: ${RUNNER_DOCKER_RUNTIME:-}
       # The only images the runner will ever start (JSON list).
       RUNNER_ALLOWED_IMAGES: >-
         ["compiler-copilot/sandbox-gcc:13", "compiler-copilot/sandbox-java:21",
@@ -100,17 +103,35 @@ services:
         # Optional account sign-in (docs/accounts.md); empty = guests only.
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+        VITE_AUTH_PROVIDERS: ${VITE_AUTH_PROVIDERS:-}
     environment:
       CC_RUNNER_URL: http://runner:8081
       CC_RUNNER_TOKEN: ${RUNNER_TOKEN:?Set RUNNER_TOKEN in .env (see .env.example)}
       CC_DISPATCH_WORKERS: ${RUNNER_WORKERS:-4}
       # Saarthi, the AI assistant (optional). Without a key the rest of the
       # app works and Saarthi says it is not configured. Keys stay on the server.
-      CC_AI_PROVIDER: ${CC_AI_PROVIDER:-anthropic}
+      # Leave CC_AI_PROVIDER empty to choose automatically: Gemini when
+      # GEMINI_API_KEY is set, otherwise Claude (ANTHROPIC_API_KEY).
+      CC_AI_PROVIDER: ${CC_AI_PROVIDER:-}
       CC_AI_MODEL: ${CC_AI_MODEL:-}
       CC_AI_BASE_URL: ${CC_AI_BASE_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
       CC_AI_API_KEY: ${CC_AI_API_KEY:-}
+      # Signed-in students get Saarthi limits per account (needs the Supabase values below).
+      CC_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+      CC_SUPABASE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+      # Operations: "json" logs for a log collector; a token for GET /api/v1/metrics.
+      CC_LOG_FORMAT: ${CC_LOG_FORMAT:-text}
+      CC_METRICS_TOKEN: ${CC_METRICS_TOKEN:-}
+      # Teacher control of Saarthi: full, explain or hints.
+      CC_SAARTHI_HELP: ${CC_SAARTHI_HELP:-full}
+      # Language reload without a redeploy (off without a token; docs/adding-a-language.md).
+      CC_ADMIN_TOKEN: ${CC_ADMIN_TOKEN:-}
+      # Evidence keys: a fixed secret survives restarts; the previous one is accepted while rotating.
+      CC_EVIDENCE_SECRET: ${CC_EVIDENCE_SECRET:-}
+      CC_EVIDENCE_SECRET_PREVIOUS: ${CC_EVIDENCE_SECRET_PREVIOUS:-}
     ports:
       # Only this computer can open the app by default. To let other machines
       # on a trusted lab network in, set WEB_BIND=0.0.0.0 in .env.

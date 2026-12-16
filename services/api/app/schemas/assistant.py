@@ -22,6 +22,8 @@ class AssistantStatusOut(ApiModel):
     reason: str | None = Field(default=None, description="Why Saarthi is unavailable, in plain words.")
     requests_per_minute: int
     requests_per_day: int
+    help_level: Literal["full", "explain", "hints"] = Field(
+        default="full", description="How much help Saarthi gives on this server: full, explain (no patches) or hints.")
 
 
 class ExplainIn(ApiModel):

@@ -34,8 +34,23 @@ VERCEL_SANDBOX_IMAGES = [
     "compiler-copilot/sandbox-extra:24.04",
 ]
 
+def find_repo_root(module_file: Path) -> Path:
+    """The repository root above this package: the folder that holds services/api.
+
+    In a checkout and on Vercel the code sits at <root>/services/api/app/. In the
+    Docker image it is copied to /app/app/ with no repository around it, so there
+    is nothing three levels up; the package's parent (/app) stands in. Only the
+    Vercel deployment reads files relative to the root, so nothing is missing there.
+    """
+    here = module_file.resolve()
+    for parent in here.parents:
+        if (parent / "services" / "api").is_dir():
+            return parent
+    return here.parents[1] if len(here.parents) > 1 else here.parent
+
+
 # The program that runs a job inside the runner VM (uploaded to each new VM session).
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = find_repo_root(Path(__file__))
 VERCEL_EXECUTOR = REPO_ROOT / "infra" / "vercel" / "runner" / "kairo_exec.py"
 
 # Written by the Vercel build (infra/vercel/build-keys.mjs) into the function's bundle
@@ -60,7 +75,10 @@ def read_key_file(path: Path) -> str:
 
 
 class ApiSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="CC_", extra="ignore", populate_by_name=True)
+    # env_ignore_empty: a variable set to "" (as Docker Compose does for an unset
+    # ${VAR:-}) counts as unset, so the default applies instead of failing validation.
+    model_config = SettingsConfigDict(env_prefix="CC_", extra="ignore", populate_by_name=True,
+                                      env_ignore_empty=True)
 
     # Where submitted code runs. "http": the runner service (Docker), at runner_url.
     # "vercel-sandbox": a Vercel Sandbox micro-VM started from the runner snapshot
@@ -72,6 +90,14 @@ class ApiSettings(BaseSettings):
     # Where the runner listens and the shared secret it expects.
     runner_url: str = "http://127.0.0.1:8081"
     runner_token: str = ""
+    # More runner machines: comma-separated URLs (all with the same token). When set, it
+    # replaces runner_url and each job goes to the least busy runner that is up.
+    runner_urls: str = ""
+
+    # Language administration: with a token, POST /api/v1/admin/languages/reload re-reads
+    # the TOML profiles (from profiles_dir, default: the built-in folder) without a redeploy.
+    admin_token: SecretStr | None = None
+    profiles_dir: Path | None = None
 
     # The named Vercel Sandbox that runs jobs, the images its snapshot holds, and the
     # executor the API installs in each new VM session (kept in this repository).
@@ -84,6 +110,8 @@ class ApiSettings(BaseSettings):
     # on every instance. Empty = the key the Vercel build generated (evidence_key_file),
     # else a random key per process (fine for one server).
     evidence_secret: SecretStr | None = None
+    # Rotation: the secret used before, still accepted for evidence it signed (comma-separated).
+    evidence_secret_previous: SecretStr | None = None
     evidence_key_file: Path = BUILD_EVIDENCE_KEY
 
     # Bounded admission: at most `dispatch_workers` executions are handed to
@@ -92,6 +120,16 @@ class ApiSettings(BaseSettings):
     dispatch_workers: int = 4
     max_queue: int = 20
     mean_service_time_s: float = 2.0  # used only for the Retry-After estimate
+
+    # Reliability of the runner connection: an unreachable or busy runner is
+    # asked again `runner_retries` times before the run fails (only before any
+    # step started, so a program never runs twice). After
+    # `runner_breaker_threshold` failed connections in a row, new runs are
+    # refused at once (503) for `runner_breaker_cooldown_s` seconds instead of
+    # each waiting for a timeout.
+    runner_retries: int = 2
+    runner_breaker_threshold: int = 5
+    runner_breaker_cooldown_s: float = 20.0
 
     # Request size caps (bytes of UTF-8).
     max_source_bytes: int = 64 * 1024
@@ -104,6 +142,12 @@ class ApiSettings(BaseSettings):
     # Optional: serve the built web app (apps/web/dist) from this directory. On Vercel
     # the repository's apps/web/dist is used when it exists (the build creates it).
     web_dist: Path | None = None
+
+    # Logs: "text" (default) or "json" (one JSON object per line, for log collectors).
+    log_format: Literal["text", "json"] = "text"
+    # GET /api/v1/metrics (Prometheus text). When set, callers must send
+    # "Authorization: Bearer <token>"; empty = open (it holds counts only).
+    metrics_token: SecretStr | None = None
 
     # Client addresses for rate limits: behind Vercel's proxy the socket address is the
     # proxy's, so the address Vercel puts in X-Real-IP / X-Forwarded-For is used there.
@@ -150,11 +194,27 @@ class ApiSettings(BaseSettings):
     # app/ai/providers.py: choose_provider). CC_AI_BACKUP=false turns that off.
     ai_backup: bool = True
     ai_timeout_s: float = 45.0
+    # Reliability: an outage (timeout, 5xx, 429) is asked again `ai_retries` times
+    # (only before any of the answer was sent); after `ai_breaker_threshold`
+    # outages in a row the provider rests for `ai_breaker_cooldown_s` seconds and
+    # the backup provider, if any, answers instead.
+    ai_retries: int = 1
+    # How much help Saarthi gives on this server (a teacher's choice for a class):
+    #   full     explain, fix (a patch the student can apply), ask, autocomplete
+    #   explain  explanations and answers, but no patches and no autocomplete
+    #   hints    like explain, and answers give hints instead of corrected code
+    saarthi_help: Literal["full", "explain", "hints"] = "full"
+    ai_breaker_threshold: int = 5
+    ai_breaker_cooldown_s: float = 60.0
     ai_max_output_tokens: int = 1500
     # Requests only happen when a student presses a Saarthi button; these
     # limits protect the key's budget from a runaway client.
     ai_requests_per_minute: int = 10   # per client address
     ai_requests_per_day: int = 150     # per client address
+    # Signed-in students (the browser sends the account's Supabase token, which the API
+    # verifies with Supabase) are counted per account with these limits instead.
+    ai_user_requests_per_minute: int = 10
+    ai_user_requests_per_day: int = 300
     ai_daily_budget: int = 3000        # all clients together
     ai_max_concurrency: int = 4
     ai_cache_ttl_s: int = 1800
@@ -163,6 +223,7 @@ class ApiSettings(BaseSettings):
     ai_complete_per_minute: int = 30
     ai_complete_per_day: int = 1500
     ai_complete_daily_budget: int = 20000
+    ai_user_complete_per_day: int = 3000
 
     @model_validator(mode="after")
     def _gemini_when_its_key_is_set(self) -> "ApiSettings":

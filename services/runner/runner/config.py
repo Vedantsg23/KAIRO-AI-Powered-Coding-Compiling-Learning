@@ -9,6 +9,13 @@ class RunnerSettings(BaseSettings):
     # Shared secret the API must send in the X-Runner-Token header.
     # Empty disables the check (local development only).
     token: str = ""
+    # Rotation: the token used before, still accepted until every API has the new one.
+    token_previous: str = ""
+
+    # Container runtime for student code. Empty: Docker's default (runc). "runsc"
+    # runs every step under gVisor, a user-space kernel, for stronger isolation;
+    # it must be installed and registered with Docker first (see docs/security.md).
+    docker_runtime: str = ""
     host: str = "127.0.0.1"
     port: int = 8081
 

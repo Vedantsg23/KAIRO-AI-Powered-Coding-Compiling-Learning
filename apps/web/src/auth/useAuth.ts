@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadProfile, saveProfile, type Profile } from "../profile/profile";
-import { authConfigured, profileFromSession, signOut as supabaseSignOut, watchSession } from "./supabase";
+import { setAccountTokenSource } from "../api/client";
+import { accessToken, authConfigured, profileFromSession, signOut as supabaseSignOut, watchSession } from "./supabase";
 
 export interface AuthState {
   /** False only while an account session is being restored. */
@@ -41,6 +42,13 @@ export function useAuth(): AuthState {
     if (account) await supabaseSignOut();
     setAccount(null);
   }, [account]);
+
+  // Saarthi's requests carry the account's token, so its limits count per account.
+  const signedIn = account !== null;
+  useEffect(() => {
+    setAccountTokenSource(signedIn ? accessToken : null);
+    return () => setAccountTokenSource(null);
+  }, [signedIn]);
 
   const endRecovery = useCallback(() => setRecovery(false), []);
 

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi.requests import HTTPConnection
 
 from ...queue.vercel_sandbox import OIDC
-from . import assistant, executions, health, languages, system
+from . import admin, assistant, executions, health, languages, metrics, system
 
 
 def _capture_oidc(connection: HTTPConnection) -> None:
@@ -17,3 +17,5 @@ router.include_router(languages.router)
 router.include_router(executions.router)
 router.include_router(assistant.router)
 router.include_router(system.router)
+router.include_router(metrics.router)
+router.include_router(admin.router)

@@ -13,7 +13,7 @@ import re
 import pytest
 
 from runner.jobspec import JobEvent, Termination
-from runner.sandbox import LABEL_JOB, LABEL_MANAGED, Sandbox
+from runner.sandbox import LABEL_JOB, LABEL_MANAGED, LABEL_STEP, Sandbox
 
 from .conftest import RUN_LIMITS, c_job, program
 
@@ -250,3 +250,66 @@ def test_output_flood_does_not_stall_the_runner(sandbox):
         steps, _ = run(sandbox, "hostile_stderr_flood.c")
         assert steps["run"].termination is Termination.OUTPUT_LIMIT
     assert time.monotonic() - started < 30
+
+
+# ------------------------------------------------------------- stopping
+
+
+def test_cancel_stops_a_running_program_and_later_steps(sandbox):
+    """Stop (the student pressed Stop, the API closed its stream): the running
+    container is killed at once instead of running to its time limit."""
+    import threading
+    import time
+
+    job = c_job("int main(void) { for (;;) {} }\n", run_limits={**RUN_LIMITS, "wallTimeMs": 10_000, "cpuTimeS": 10})
+    started = threading.Event()
+
+    def on_event(event: JobEvent) -> None:
+        if event.type == "step_started" and event.step == "run":
+            started.set()
+
+    def stop_soon() -> None:
+        started.wait(30)
+        time.sleep(0.5)
+        sandbox.cancel(job.job_id)
+
+    stopper = threading.Thread(target=stop_soon)
+    stopper.start()
+    begun = time.monotonic()
+    result = sandbox.run_job(job, on_event)
+    stopper.join()
+    assert time.monotonic() - begun < 9  # well before the 10-second limit
+    run_step = {s.name: s for s in result.steps}["run"]
+    assert not (run_step.termination is Termination.EXITED and run_step.exit_code == 0)
+
+
+def test_a_job_cancelled_before_it_starts_runs_nothing(sandbox):
+    job = c_job(program("ok_hello_stdin.c"), "x\n")
+    sandbox.cancel(job.job_id)
+    result = sandbox.run_job(job)
+    assert result.steps == []
+    assert result.error == "cancelled before it started"
+
+
+def test_a_named_container_runtime_is_used(docker_client):
+    """RUNNER_DOCKER_RUNTIME reaches Docker: "runc" is Docker's own default, so this
+    runs anywhere; with gVisor installed the same setting would be "runsc"."""
+    from runner.config import RunnerSettings
+
+    sandbox = Sandbox(docker_client, RunnerSettings(docker_runtime="runc"))
+    seen: list[tuple[str, str | None]] = []
+    original = docker_client.api.create_container
+
+    def spy(*args, **kwargs):
+        seen.append(((kwargs.get("labels") or {}).get(LABEL_STEP, ""), (kwargs.get("host_config") or {}).get("Runtime")))
+        return original(*args, **kwargs)
+
+    docker_client.api.create_container = spy
+    try:
+        result = sandbox.run_job(c_job(program("ok_hello_stdin.c"), "Ada\n"))
+    finally:
+        docker_client.api.create_container = original
+    assert result.error is None, result.error
+    # Every container that runs code (compile, run) uses it; the seed container only holds files and never starts.
+    assert [runtime for step, runtime in seen if step != "seed"] == ["runc", "runc"]
+    assert result.steps[-1].termination == Termination.EXITED

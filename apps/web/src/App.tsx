@@ -5,6 +5,7 @@ import type { Execution, Language, RawOutputReference } from "./api/types";
 import { SaarthiPanel, type LiveFixResult } from "./assistant/SaarthiPanel";
 import { LoginPage } from "./auth/LoginPage";
 import { useAuth } from "./auth/useAuth";
+import { useUiMode } from "./ui/mode";
 import { BootSequence, bootedThisSession } from "./boot/BootSequence";
 import { CelebrateProvider, useCelebrate } from "./cosmos/Celebrate";
 import { useMood, useMotion } from "./cosmos/mood";
@@ -15,6 +16,8 @@ import { setEmmet } from "./editor/emmet";
 import { formatCode, formatterFor } from "./editor/format";
 import { diagnosticsToMarkers, liveProblemsToMarkers } from "./editor/markers";
 import { OutputPanel, type OutputTab } from "./execution/OutputPanel";
+import { TestsTab } from "./execution/TestsTab";
+import { useOutputTests } from "./execution/useOutputTests";
 import { formatMs } from "./execution/pipeline";
 import { RunPipeline } from "./execution/RunPipeline";
 import { useExecution } from "./execution/useExecution";
@@ -65,7 +68,8 @@ import { setCompleter } from "./editor/intellisense/completer";
 import { SaarthiHelloProvider, useSaarthiHello } from "./mascot/SaarthiHello";
 import { doneWelcome, markWelcome, welcomeDue } from "./auth/welcome";
 import { NewPasswordDialog } from "./auth/NewPasswordDialog";
-import { CloudMirror, forgetAccount, hydrate, keysFor, recordRun, saveProfileRow, type SyncStatus } from "./cloud/sync";
+import { CloudMirror, eraseAccountFromBrowser, forgetAccount, hydrate, keysFor, recordRun, saveProfileRow, type SyncStatus } from "./cloud/sync";
+import { deleteMyAccount } from "./auth/supabase";
 
 migrateLegacyKeys();
 
@@ -113,6 +117,8 @@ interface WorkspaceProps {
   /** An account changed its name, emblem or level of experience. */
   onSaveProfile?(profile: Profile): void;
   onSignOut(): void;
+  /** Signed-in accounts only: permanently delete the account and its saved work. */
+  onDeleteAccount?(): Promise<void>;
   motion: boolean;
   onToggleMotion(): void;
   theme: Theme;
@@ -122,13 +128,16 @@ interface WorkspaceProps {
 // Saarthi greets each profile once per page load.
 const greeted = new Set<string>();
 
-function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, onToggleTheme }: WorkspaceProps) {
+function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggleMotion, theme, onToggleTheme }: WorkspaceProps) {
   const toast = useToast();
   const wide = useMediaQuery("(min-width: 1024px)");
   const roomy = useMediaQuery("(min-width: 1280px)");
   const health = useHealth();
   const editor = useRef<CodeEditorHandle>(null);
   const saarthi = useSaarthi();
+  // Simple view (default) or all tools: see ui/mode.ts.
+  const [uiMode, , toggleUiMode] = useUiMode();
+  const simple = uiMode === "simple";
 
   // ------------------------------------------------------------ languages
   const [languages, setLanguages] = useState<Language[] | null>(null);
@@ -208,7 +217,7 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   }, [inputs]);
 
   // ---------------------------------------------------------- execution
-  const { execution: latest, busy, run } = useExecution();
+  const { execution: latest, busy, run, stop } = useExecution();
   const [lastRuns, setLastRuns] = useState<Record<string, Execution>>({});
   useEffect(() => {
     if (latest) setLastRuns((all) => (all[latest.languageId] === latest ? all : { ...all, [latest.languageId]: latest }));
@@ -222,12 +231,13 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   const [mobileTab, setMobileTab] = useState<string>("problems");
   // Desktop panels: the explorer (open by default on large screens) and Saarthi's dock.
   const [explorerPref, setExplorerPref] = useState<boolean | null>(() => load<boolean | null>("k.explorer", null));
-  const explorerOpen = wide && (explorerPref ?? roomy);
+  // Simple view starts with the side panel closed (the rail stays, one click opens it); a student's own choice wins.
+  const explorerOpen = wide && (explorerPref ?? (simple ? false : roomy));
   const toggleExplorer = useCallback(() => {
-    const next = !(explorerPref ?? roomy);
+    const next = !(explorerPref ?? (simple ? false : roomy));
     setExplorerPref(next);
     save("k.explorer", next);
-  }, [explorerPref, roomy]);
+  }, [explorerPref, roomy, simple]);
   const [sideView, setSideView] = useState<SideView>(() => load<SideView>("k.sideView", "explorer"));
   useEffect(() => void save("k.sideView", sideView), [sideView]);
   // The rail: pick a view; clicking the open one hides the side panel.
@@ -426,6 +436,8 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
 
   // ---------------------------------------------------------------- runs
   const inputUsed = useRef(new Map<string, boolean>());
+  // The input of the latest accepted run, so the Tests tab can turn that run into a test.
+  const lastInput = useRef<{ id: string; input: string } | null>(null);
   const startRun = useCallback(
     async (text: string, input: string) => {
       if (!language || busy) return null;
@@ -441,7 +453,10 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
       setDeckTab((tab) => (tab === "input" ? "output" : tab));
       try {
         const accepted = await run(language.id, text, input);
-        if (accepted) inputUsed.current.set(accepted.id, input.trim() !== "");
+        if (accepted) {
+          inputUsed.current.set(accepted.id, input.trim() !== "");
+          lastInput.current = { id: accepted.id, input };
+        }
         return accepted;
       } catch (error) {
         const e = error instanceof ApiError ? error : new ApiError(String(error), -1);
@@ -468,6 +483,10 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   const runInput = useRef({ source, stdin });
   runInput.current = { source, stdin };
   const doRun = useCallback(() => void startRun(editor.current?.getValue() ?? runInput.current.source, runInput.current.stdin), [startRun]);
+
+  // ------------------------------------------------- expected-output tests
+  const readSource = useCallback(() => editor.current?.getValue() ?? runInput.current.source, []);
+  const outputTests = useOutputTests(profile.id, activeId, source, readSource);
 
   // When a run finishes with errors, pre-select the first one.
   const finishedId = execution?.terminal ? execution.id : null;
@@ -855,6 +874,37 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
   const openProfile = useCallback(() => setProfileOpen(true), []);
   const openInput = useCallback(() => setDeckTab("input"), []);
+  const openTests = useCallback(() => {
+    setPanelOpen(true);
+    setDeckTab("tests");
+    setMobileTab("tests");
+  }, []);
+  // A fix that Saarthi verified compiles and runs; if the student has tests, check right away that it is also correct.
+  const testedFix = useRef<string | null>(null);
+  const { tests: testList, running: testsRunning, runAll: runTests } = outputTests;
+  useEffect(() => {
+    const verdict = saarthi.verdict;
+    if (!verdict?.verified || testedFix.current === verdict.fixId) return;
+    testedFix.current = verdict.fixId;
+    if (testList.length > 0 && !testsRunning) void runTests();
+  }, [saarthi.verdict, testList.length, testsRunning, runTests]);
+  const runStepForTests = execution?.state === "SUCCEEDED" && !stale && lastInput.current?.id === execution.id ? execution.steps.find((s) => s.kind === "run") : undefined;
+  const lastRunForTests =
+    runStepForTests && !runStepForTests.stdoutTruncated && lastInput.current ? { input: lastInput.current.input, output: runStepForTests.stdout } : null;
+  const testsContent = browserLanguage ? undefined : <TestsTab api={outputTests} busy={busy} lastRun={lastRunForTests} languageId={activeId} />;
+  const testsBadge =
+    outputTests.tests.length === 0 ? undefined : outputTests.fresh && outputTests.summary.passed + outputTests.summary.failed + outputTests.summary.errors > 0 ? (
+      <span
+        className={`rounded px-1.5 font-mono text-[10px] ${outputTests.summary.passed === outputTests.summary.total ? "bg-brand/15 text-brand-fg" : "bg-danger/15 text-danger-fg"}`}
+        data-testid="tests-badge"
+      >
+        {outputTests.summary.passed}/{outputTests.summary.total}
+      </span>
+    ) : (
+      <span className="rounded bg-raised px-1.5 font-mono text-[10px] text-muted" data-testid="tests-badge">
+        {outputTests.tests.length}
+      </span>
+    );
   const openPaletteFromBar = useCallback(() => openPalette("app"), [openPalette]);
   const toggleDock = useCallback(() => setDockOpen((o) => !o), []);
   const explorerControl = useMemo(() => (wide ? { open: explorerOpen, toggle: toggleExplorer } : undefined), [wide, explorerOpen, toggleExplorer]);
@@ -903,6 +953,7 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
       onOpenExamples={() => setExamplesOpen(true)}
       onExplain={(id) => explain(id)}
       onFix={suggestFix}
+      canFix={(saarthi.status?.helpLevel ?? "full") === "full"}
       onApplyLiveFix={(problem) => applyLiveFix(problem, false)}
       bare={bare}
       actions={bare ? undefined : panelActions}
@@ -910,6 +961,7 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   );
   const saarthiPanel = (
     <SaarthiPanel
+      simple={simple}
       saarthi={saarthi}
       execution={execution}
       language={language}
@@ -929,9 +981,17 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
       liveFixResult={liveFix}
       mood={companion.mood}
       liveProblems={liveProblems}
-      metrics={insights?.metrics ?? null}
+      metrics={simple ? null : insights?.metrics ?? null}
       stdin={stdin}
       onOpenInput={openInput}
+      fixTests={{
+        total: outputTests.tests.length,
+        passed: outputTests.summary.passed,
+        fresh: outputTests.fresh,
+        running: outputTests.running,
+        onRun: () => void outputTests.runAll(),
+        onOpen: openTests,
+      }}
     />
   );
   const errorCount = execution && !stale ? execution.diagnostics.filter((d) => d.severity === "error").length : 0;
@@ -1054,6 +1114,8 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
           tab={deckTab}
           onTabChange={setDeckTab}
           highlight={highlight}
+          tests={testsContent}
+          testsBadge={testsBadge}
         />
       </div>
     </div>
@@ -1128,6 +1190,8 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
           setMobileTab(tab);
         }}
         highlight={highlight}
+        tests={testsContent}
+        testsBadge={testsBadge}
         extraTabs={[
           ...(browserLanguage ? [{ id: "preview", label: "Preview", testId: "side-tab-preview" }] : []),
           { id: "problems", label: "Diagnostics", badge: problemsBadge, testId: "side-tab-problems" },
@@ -1165,7 +1229,7 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
   const pickerLanguages = useMemo(() => withBrowserLanguages(languages ?? []), [languages]);
 
   return (
-    <div ref={root} className="relative z-10 flex h-full flex-col" data-testid="workspace">
+    <div ref={root} className="relative z-10 flex h-full flex-col" data-testid="workspace" data-ui={uiMode}>
       <TopBar
         languages={pickerLanguages}
         languageId={activeId}
@@ -1173,6 +1237,9 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
         busy={busy}
         canRun={language !== null && language.available !== false}
         onRun={doRun}
+        onStop={() => void stop()}
+        simple={simple}
+        onToggleMode={toggleUiMode}
         execution={execution}
         stale={stale}
         onExamples={openExamples}
@@ -1312,6 +1379,7 @@ function Workspace({ profile, cloud, onSignOut, motion, onToggleMotion, theme, o
           setProfileOpen(false);
           onSignOut();
         }}
+        onDeleteAccount={profile.kind === "account" ? onDeleteAccount : undefined}
       />
       )}
       <CommandPalette
@@ -1406,6 +1474,8 @@ function runReaction(
       return { text: "It used too much memory. Look for something that keeps growing.", tone: "error", explain: true };
     case "REJECTED":
       return { text: "The sandbox is busy right now. Try again in a moment.", tone: "info", explain: false };
+    case "CANCELLED":
+      return { text: "You stopped the program before it finished.", tone: "info", explain: false };
     default:
       return { text: "Something went wrong on the server's side, not in your code.", tone: "error", explain: false };
   }
@@ -1496,6 +1566,13 @@ function useAccountCloud(profile: Profile | null) {
     }
   }, [accountId]);
 
+  /** Delete the account in the cloud (and with it all saved work), then everything this browser kept for it. */
+  const remove = useCallback(async () => {
+    if (!accountId) return;
+    await deleteMyAccount();
+    eraseAccountFromBrowser(accountId);
+  }, [accountId]);
+
   const saveProfile = useCallback(
     (next: Profile) => {
       if (!accountId) return;
@@ -1507,7 +1584,7 @@ function useAccountCloud(profile: Profile | null) {
     [accountId],
   );
 
-  return { loading: !!accountId && ready !== accountId, profile: merged, controls, leave, saveProfile };
+  return { loading: !!accountId && ready !== accountId, profile: merged, controls, leave, remove, saveProfile };
 }
 
 /**
@@ -1550,6 +1627,10 @@ export function App() {
                 cloud={account.controls}
                 onSaveProfile={account.saveProfile}
                 onSignOut={() => void account.leave().finally(() => void auth.signOut())}
+                onDeleteAccount={async () => {
+                  await account.remove();
+                  await auth.signOut();
+                }}
                 motion={motion}
                 onToggleMotion={toggleMotion}
                 theme={theme}

@@ -17,5 +17,7 @@ async def health(request: Request) -> dict:
             "depth": service.queue_depth(),
             "capacity": service.settings.max_queue,
             "workers": service.settings.dispatch_workers,
+            "running": service.in_progress(),
         },
+        "circuits": {b.name: b.snapshot() for b in [service.breaker, *getattr(request.app.state, "ai_breakers", [])]},
     }

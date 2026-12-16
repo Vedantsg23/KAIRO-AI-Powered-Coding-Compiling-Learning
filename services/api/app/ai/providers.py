@@ -64,12 +64,18 @@ GATEWAY_REFUSED = ("Saarthi's AI service (Vercel AI Gateway) refused the request
 
 
 class ProviderError(Exception):
-    """The provider could not answer. `public` is safe to show to students."""
+    """The provider could not answer. `public` is safe to show to students.
 
-    def __init__(self, public: str, retry_after_s: int | None = None) -> None:
+    `retryable` marks an outage (unreachable, timed out, overloaded, rate-limited):
+    asking again a moment later may work, and the circuit breaker counts it.
+    A refusal that would repeat (bad key, unknown model, no credit) is not retryable.
+    """
+
+    def __init__(self, public: str, retry_after_s: int | None = None, retryable: bool = False) -> None:
         super().__init__(public)
         self.public = public
         self.retry_after_s = retry_after_s
+        self.retryable = retryable
 
 
 @dataclass(frozen=True)
@@ -243,9 +249,11 @@ def _raise_for_status(response: httpx.Response, provider: str) -> None:
     if status == 404:
         raise ProviderError("The AI provider does not know the configured model (check CC_AI_MODEL).")
     if status == 429:
-        raise ProviderError("The AI provider is rate-limiting this server. Try again in a minute.", retry_s or 30)
+        raise ProviderError("The AI provider is rate-limiting this server. Try again in a minute.", retry_s or 30,
+                            retryable=True)
     if status in (500, 502, 503, 504, 529):
-        raise ProviderError("The AI provider is overloaded or unavailable. Try again shortly.", retry_s or 15)
+        raise ProviderError("The AI provider is overloaded or unavailable. Try again shortly.", retry_s or 15,
+                            retryable=True)
     raise ProviderError(f"The AI provider refused the request (HTTP {status}).")
 
 
@@ -284,9 +292,9 @@ class AnthropicProvider:
                     elif event.get("type") == "error":
                         raise ProviderError("The AI provider stopped while answering. Try again.")
         except httpx.TimeoutException as exc:
-            raise ProviderError("The AI provider took too long to answer. Try again.") from exc
+            raise ProviderError("The AI provider took too long to answer. Try again.", retryable=True) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("The server could not reach the AI provider.") from exc
+            raise ProviderError("The server could not reach the AI provider.", retryable=True) from exc
 
     async def complete(self, *, system: str, messages: list[dict], max_tokens: int,
                        tool: ToolSpec | None = None) -> Completion:
@@ -301,9 +309,9 @@ class AnthropicProvider:
         try:
             response = await self._http.post(self._url, json=body, headers=headers)
         except httpx.TimeoutException as exc:
-            raise ProviderError("The AI provider took too long to answer. Try again.") from exc
+            raise ProviderError("The AI provider took too long to answer. Try again.", retryable=True) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("The server could not reach the AI provider.") from exc
+            raise ProviderError("The server could not reach the AI provider.", retryable=True) from exc
         _raise_for_status(response, self.name)
         try:
             payload = response.json()
@@ -373,17 +381,17 @@ class OpenAICompatibleProvider:
                     if piece:
                         yield piece
         except httpx.TimeoutException as exc:
-            raise ProviderError("The AI server took too long to answer. Try again.") from exc
+            raise ProviderError("The AI server took too long to answer. Try again.", retryable=True) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("The server could not reach the AI server.") from exc
+            raise ProviderError("The server could not reach the AI server.", retryable=True) from exc
 
     async def _post(self, body: dict, headers: dict[str, str]) -> httpx.Response:
         try:
             return await self._http.post(self._url, json=body, headers=headers)
         except httpx.TimeoutException as exc:
-            raise ProviderError("The AI server took too long to answer. Try again.") from exc
+            raise ProviderError("The AI server took too long to answer. Try again.", retryable=True) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("The server could not reach the AI server.") from exc
+            raise ProviderError("The server could not reach the AI server.", retryable=True) from exc
 
     async def complete(self, *, system: str, messages: list[dict], max_tokens: int,
                        tool: ToolSpec | None = None) -> Completion:

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { fingerprint, mergeItem, mergeProgress } from "./sync";
+import { afterEach, describe, expect, it } from "vitest";
+import { eraseAccountFromBrowser, fingerprint, forgetAccount, keysFor, mergeItem, mergeProgress } from "./sync";
 
 describe("fingerprint", () => {
   it("tells different texts apart and is stable", () => {
@@ -36,5 +36,39 @@ describe("mergeProgress", () => {
     expect(mergeProgress(p(40), p(80))).toEqual({ value: p(80), upload: false });
     expect(mergeProgress(undefined, p(80))).toEqual({ value: p(80), upload: false });
     expect(mergeProgress(p(10), undefined)).toEqual({ value: p(10), upload: true });
+  });
+});
+
+describe("removing an account from this browser", () => {
+  const store = new Map<string, string>();
+  const fake = {
+    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  const id = "user-1";
+  const seed = () => {
+    store.clear();
+    for (const key of Object.values(keysFor(id))) store.set(key, "x");
+    store.set(`cd.avatar.${id}`, '"comet"');
+    store.set(`cd.experience.${id}`, '"new"');
+    store.set("cd.drafts.user-2", "other account");
+  };
+  afterEach(() => {
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it("sign-out keeps the emblem and level choices", () => {
+    (globalThis as { localStorage?: unknown }).localStorage = fake;
+    seed();
+    forgetAccount(id);
+    expect([...store.keys()].sort()).toEqual([`cd.avatar.${id}`, "cd.drafts.user-2", `cd.experience.${id}`].sort());
+  });
+
+  it("deleting the account removes everything kept for it, and nothing of other accounts", () => {
+    (globalThis as { localStorage?: unknown }).localStorage = fake;
+    seed();
+    eraseAccountFromBrowser(id);
+    expect([...store.keys()]).toEqual(["cd.drafts.user-2"]);
   });
 });

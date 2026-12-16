@@ -39,12 +39,33 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(detail, response.status, retryAfter);
 }
 
+/**
+ * Where Saarthi requests get the signed-in account's access token, so the
+ * server counts Saarthi's limits per account instead of per address. Set by
+ * the app while an account is signed in; null for guests.
+ */
+let accountToken: (() => Promise<string | null>) | null = null;
+
+export function setAccountTokenSource(source: (() => Promise<string | null>) | null): void {
+  accountToken = source;
+}
+
+async function authorization(path: string): Promise<Record<string, string>> {
+  if (!accountToken || !path.startsWith("/api/v1/assistant/")) return {};
+  try {
+    const token = await accountToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {}; // no token: the request counts as a guest's
+  }
+}
+
 async function send(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(path, {
       ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      headers: { "Content-Type": "application/json", ...(await authorization(path)), ...(init?.headers ?? {}) },
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
@@ -133,6 +154,8 @@ export const api = {
   health: () => request<Health>("/api/v1/health"),
   getExecution: (id: string) => request<Execution>(`/api/v1/executions/${encodeURIComponent(id)}`),
   createExecution: (body: RunRequest) => post<Execution>("/api/v1/executions", body),
+  /** Stop a waiting or running run; the run's stream then ends with the CANCELLED snapshot. */
+  cancelExecution: (id: string) => post<Execution>(`/api/v1/executions/${encodeURIComponent(id)}/cancel`, {}),
 
   /**
    * Compile and run, following the run over the same request (NDJSON): one

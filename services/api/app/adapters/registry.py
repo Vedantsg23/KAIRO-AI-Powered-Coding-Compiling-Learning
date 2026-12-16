@@ -43,5 +43,10 @@ class LanguageRegistry:
     def get(self, language_id: str) -> LanguageProfile | None:
         return self._profiles.get(language_id)
 
+    def replace_with(self, fresh: LanguageRegistry) -> None:
+        """Take another registry's profiles (an admin reload). One reference swap, so a
+        request sees either the old set or the new one; runs already submitted keep theirs."""
+        self._profiles = fresh._profiles
+
     def all(self) -> list[LanguageProfile]:
         return list(self._profiles.values())
