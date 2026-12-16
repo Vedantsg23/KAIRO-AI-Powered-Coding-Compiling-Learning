@@ -237,6 +237,12 @@ failed on the old code and passes now).
 * **Browsers:** only headless Chromium. Not Firefox, Safari, a GPU-backed
   browser or a real phone. No screen-reader audit.
 
+Update, 17 Dec 2026: the CI workflow now runs on GitHub. In run #15 ten
+sandbox images were built from the real Docker Hub base images and passed
+their languages' end-to-end tests, Swift's image was built and its 13 tests
+passed, and the Docker Compose smoke test passed. The GCC image's own job hit
+an Ubuntu mirror that was mid-sync (the Compose job built that image).
+
 ## 9. Known limitations
 
 * The live check is syntax only, and SQL and Swift have none.

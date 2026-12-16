@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Load test: many students pressing Run at the same time.
 
 Each simulated student runs a small program several times through the same

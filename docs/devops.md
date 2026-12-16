@@ -43,7 +43,9 @@ Use a second, separate copy of the live setup, so changes are tried by people be
 4. If something is wrong: in Vercel, promote the previous production deployment (instant rollback), then fix forward.
    A migration that already ran stays; write migrations so the previous code still works with them.
 
-## Pending database change
+## Database change for Delete account
 
-`supabase/migrations/20261216090000_delete_account.sql` adds `delete_my_account()`, which the new **Delete account**
-button calls. Until it is applied, the button explains that the server is not set up for it yet and deletes nothing.
+`supabase/migrations/20261216090000_delete_account.sql` adds `delete_my_account()`, which the **Delete account**
+button calls. It was applied to the live project (`kairo`) on 16 Dec 2026. Apply it to any other Supabase project
+(staging, a fork) as well: until it is applied there, the button explains that the server is not set up for it yet
+and deletes nothing. Deleting a guest account needs no database change.

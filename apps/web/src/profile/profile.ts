@@ -80,6 +80,37 @@ function rememberGuest(profile: Profile): void {
   save(GUESTS_KEY, [profile, ...others].slice(0, 4));
 }
 
+/**
+ * Delete a guest: everything this browser keeps for that guest (progress,
+ * badges and streaks, notebook, tests, the welcome flag) and its place in the
+ * list of recent guests. Guests on one browser share the code drafts and the
+ * program input, so those go only with the last guest. Settings that belong to
+ * the browser (theme, layout, language) stay.
+ */
+export function eraseGuestFromBrowser(guestId: string): void {
+  const remaining = recentGuests().filter((g) => g.id !== guestId);
+  const remove = (key: string) => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // storage unavailable: nothing to remove
+    }
+  };
+  for (const key of [`cd.progress.${guestId}`, `k.notebook.${guestId}`, `k.tests.${guestId}`, `cd.welcomed.${guestId}`]) remove(key);
+  if (remaining.length > 0) save(GUESTS_KEY, remaining);
+  else {
+    remove(GUESTS_KEY);
+    remove("cd.drafts");
+    remove("cd.stdin");
+  }
+  if (loadProfile()?.id === guestId) saveProfile(null);
+}
+
+/** Other guests who share this browser (and so its code drafts) with this one. */
+export function otherGuests(guestId: string): number {
+  return recentGuests().filter((g) => g.id !== guestId).length;
+}
+
 /** A display name: trimmed, single spaces, at most 24 characters. */
 export function cleanName(raw: string): string {
   return raw.replace(/\s+/g, " ").trim().slice(0, 24).trim();

@@ -925,8 +925,9 @@ the [notebook](docs/languages.md#python-notebooks) and the [formatters](docs/lan
 the same document.
 
 > [!NOTE]
-> Swift is prepared but **not verified**: its base image could not be downloaded where the project was built.
-> It stays hidden until its image is built and its tests pass ([how to enable it](docs/languages.md#enabling-swift)).
+> Swift is prepared and **switched off by default**. Its base image could not be downloaded where the project was
+> built, but on GitHub Actions its image was built and its 13 end-to-end tests passed (16–17 Dec 2026). It stays
+> hidden until an administrator builds the image and allows it ([how to enable it](docs/languages.md#enabling-swift)).
 
 <p align="right"><a href="#readme-top">back to top</a></p>
 
@@ -1015,9 +1016,9 @@ docker compose up -d
 Open <http://localhost:8080>. The first build downloads base images and packages (about 11 GB for all
 languages).
 
-**On Windows**, Docker Desktop needs WSL 2. If it says *"Virtual Machine Platform is not enabled"*, follow
-[docs/windows.md](docs/windows.md) (two commands in an administrator PowerShell and a restart);
-`scripts\windows\check.ps1` checks every requirement and says what to do next.
+**On Windows**, Docker Desktop needs WSL 2. If it says *"Virtual Machine Platform is not enabled"* or *"WSL is
+unresponsive"*, follow [docs/windows.md](docs/windows.md) (a few commands in an administrator PowerShell and a
+restart); `scripts\windows\check.ps1` checks every requirement and says what to do next.
 
 </details>
 
@@ -1154,12 +1155,12 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 
 | Suite | Command | Result |
 |---|---|---|
-| API | `pytest services/api` | **428 passed** (16 Dec 2026): golden tests for every toolchain's real output, all 41 profiles (32 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness; and since December: cancelling runs, retries and circuit breakers, per-account limits, help levels, the runner pool, metrics, language reload, secret rotation, the API's start-up inside its container |
+| API | `pytest services/api` | **428 passed** (17 Dec 2026): golden tests for every toolchain's real output, all 41 profiles (32 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness; and since December: cancelling runs, retries and circuit breakers, per-account limits, help levels, the runner pool, metrics, language reload, secret rotation, the API's start-up inside its container |
 | Runner | `pytest services/runner` | **60 passed** (16 Dec 2026): policy, HTTP layer, token rotation and the containment corpus against real Docker, including stopping a run and the container runtime setting |
 | Every language end to end | `make test-languages` | **459 passed, 15 skipped** (Swift, and Verilog's process and network programs; again on 16 Dec 2026 with the December runner changes): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
 | The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs |
-| Web unit tests | `vitest run` | **191 passed** (16 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets, cloud sync and account erasure, expected-output tests and tests files |
-| Browser tests | `make e2e` | **109 passed** (Chromium, 16 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
+| Web unit tests | `vitest run` | **194 passed** (17 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files |
+| Browser tests | `make e2e` | **109 passed** (Chromium, 17 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
 | Docker Compose | `docker compose up` | Builds, starts and runs C, Python and Java programs, an endless loop stopped by the time limit (Linux, 16 Dec 2026) |
 | Load and accuracy | `scripts/loadtest.py`, `scripts/eval_saarthi.py` | 50 students at once: every run finished correctly; 21 of 21 seeded mistakes detected and named ([docs/scaling.md](docs/scaling.md), [docs/evaluation.md](docs/evaluation.md)) |
 | Lint and types | `make lint` | `ruff` and `tsc -b`: clean. `npm audit`: 0 vulnerabilities (DOMPurify pinned to 3.5.1 under Monaco) |
@@ -1173,13 +1174,15 @@ make e2e              # browser tests; start `make runner`, `make mock-ai`, `mak
 ```
 
 The CI workflow (`.github/workflows/ci.yml`) runs all of these on every push, builds every sandbox image from its
-Dockerfile, and tries Swift in a separate job that may fail.
+Dockerfile, and tries Swift in a separate job that may fail. On GitHub (run #15, 16–17 Dec 2026), ten sandbox images
+were built from the real Docker Hub base images and every language in them passed its end-to-end tests; Swift's
+image was built and its 13 tests passed; the Docker Compose smoke test, the web app and the dependency audit passed.
+That run failed on the lint (two scripts, fixed since) and on two jobs that could not build the GCC image because
+Ubuntu's package mirror was mid-sync (`404 Not Found`, `Mirror sync in progress?`); when that happens, use
+**Re-run failed jobs** a little later. The Compose job in the same run built that image without trouble.
 
 > [!WARNING]
-> **Not verified yet, stated plainly:** building the images from the real Docker Hub base images (Docker Hub was
-> blocked where this was built, so a local `ubuntu:24.04` made with `debootstrap` was used), Swift, GitHub
-> Codespaces, the CI workflow on GitHub (linted, never run; this includes the new Compose and audit jobs), the Docker
-> setup on Windows and macOS (including `scripts/windows/check.ps1`, which was never executed, and `scripts/wsl/setup.sh`,
+> **Not verified yet, stated plainly:** GitHub Codespaces, the Docker setup on Windows and macOS (including `scripts/windows/check.ps1`, which was never executed, and `scripts/wsl/setup.sh`,
 > tested on Ubuntu 24.04 but not inside WSL), gVisor (`RUNNER_DOCKER_RUNTIME=runsc`), Saarthi's fix accuracy with the
 > real model on the mutation corpus, the classroom study, AI autocomplete
 > with a real model, sign-in with Google, GitHub, Microsoft or a phone code, password reset, installing the app, and
@@ -1279,7 +1282,7 @@ timeline
 | UI: the KAIRO console, boot sequence, Saarthi avatar, command palette, interactive entry page, badges | Done |
 | 17 more languages, HTML/CSS/React preview, Python notebook, extensions and formatters, AI autocomplete, sign-in options | Done |
 | Live site on Vercel without Docker ([kairo-ai-phi.vercel.app](https://kairo-ai-phi.vercel.app)): Vercel Sandbox runner, Saarthi on the Gemini API with AI Gateway as the backup, Supabase accounts with saved code, progress, badges and settings, daily keep-alive, streamed Saarthi chat, VS Code-style workspace, installable app | Done: [infra/vercel/README.md](infra/vercel/README.md) |
-| Hardening and teaching tools: Stop button, retries and circuit breakers, Saarthi limits per signed-in account, request logs and metrics, several runners with a load test, expected-output tests that teachers can share as files, teacher help levels, Delete account, the simple view, Windows and WSL setup, a security review | Done in the code (December 2026); goes live with the next deployment: [docs/scaling.md](docs/scaling.md), [docs/security.md](docs/security.md), [docs/windows.md](docs/windows.md) |
+| Hardening and teaching tools: Stop button, retries and circuit breakers, Saarthi limits per signed-in account, request logs and metrics, several runners with a load test, expected-output tests that teachers can share as files, teacher help levels, Delete account (also for guests), the simple view, Windows and WSL setup, a security review | Done and deployed (16–17 Dec 2026): [docs/scaling.md](docs/scaling.md), [docs/security.md](docs/security.md), [docs/windows.md](docs/windows.md) |
 | M7 Evaluation | In progress: the tools are ready ([docs/evaluation.md](docs/evaluation.md): mutation corpus, load test, study plan); Saarthi's fix accuracy with the real model and the classroom study are still to be run |
 
 **M7** is an evaluation with students (task completion, time to fix an error, usefulness of explanations) and a

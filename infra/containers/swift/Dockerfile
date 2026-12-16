@@ -1,8 +1,9 @@
 # Sandbox image for Swift (EXPERIMENTAL).
 #
-# Status: prepared but NOT verified. The development environment could not
-# reach Docker Hub or swift.org, so this image has never been built or run
-# there. The language stays hidden until an administrator builds the image
+# Status: switched off by default. The development environment could not
+# reach Docker Hub or swift.org, so this image was never built there; on
+# GitHub Actions it was built and its 13 integration tests passed (CI run #15,
+# Dec 2026). The language stays hidden until an administrator builds the image
 # (docker compose --profile swift build, or the "swift" CI job), adds it to
 # RUNNER_ALLOWED_IMAGES and the Swift integration tests pass. See
 # docs/languages.md.

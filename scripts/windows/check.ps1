@@ -5,8 +5,10 @@
 .DESCRIPTION
   Read-only by default: it only looks and prints. With -Fix, started from PowerShell opened with
   "Run as administrator", it switches on the two Windows features WSL 2 needs, with the commands from
-  Microsoft's WSL guide (dism.exe ... Microsoft-Windows-Subsystem-Linux and VirtualMachinePlatform).
-  Windows must be restarted after that. See docs/windows.md.
+  Microsoft's WSL guide (dism.exe ... Microsoft-Windows-Subsystem-Linux and VirtualMachinePlatform), and if
+  the hypervisor is switched off at start-up it runs "bcdedit /set hypervisorlaunchtype auto" (from Docker's
+  troubleshooting guide). Windows must be restarted after that. WSL is asked with a 30-second time limit, so
+  the check also finishes when WSL hangs ("WSL is unresponsive" in Docker Desktop). See docs/windows.md.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\windows\check.ps1
@@ -22,6 +24,26 @@ $next = New-Object System.Collections.Generic.List[string]
 function Say-Ok([string]$Text) { Write-Host "  [ok]   $Text" -ForegroundColor Green }
 function Say-Todo([string]$Text) { Write-Host "  [todo] $Text" -ForegroundColor Yellow }
 function Say-Info([string]$Text) { Write-Host "         $Text" }
+
+# Runs wsl.exe with a time limit. When the WSL service hangs, wsl.exe never returns, and Docker Desktop shows
+# "WSL is unresponsive"; without a limit this check would hang the same way.
+function Invoke-WslWithTimeout([string]$Arguments, [int]$Seconds) {
+    $out = [System.IO.Path]::GetTempFileName()
+    $err = [System.IO.Path]::GetTempFileName()
+    try {
+        $process = Start-Process -FilePath 'wsl.exe' -ArgumentList $Arguments -NoNewWindow -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+        $null = $process.Handle   # keeps the exit code readable once the process has ended
+        if (-not $process.WaitForExit($Seconds * 1000)) {
+            try { $process.Kill() } catch { }
+            return [pscustomobject]@{ TimedOut = $true; ExitCode = -1; Text = '' }
+        }
+        $text = ((Get-Content -Raw $out) + (Get-Content -Raw $err)) -replace "`0", ''
+        return [pscustomobject]@{ TimedOut = $false; ExitCode = $process.ExitCode; Text = $text }
+    } finally {
+        Remove-Item -ErrorAction SilentlyContinue $out, $err
+    }
+}
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -70,18 +92,34 @@ if ($isAdmin) {
     Say-Info "To check the Windows features too, open PowerShell with 'Run as administrator' and run this again."
 }
 
-# 4. WSL itself.
+# 3b. The hypervisor has to start with Windows (Docker's troubleshooting guide). Reading it needs an administrator.
+$hypervisorOff = $false
+if ($isAdmin) {
+    $boot = (& bcdedit.exe /enum '{current}' 2>&1 | Out-String)
+    if ($boot -match '(?im)^\s*hypervisorlaunchtype\s+Off\s*$') {
+        Say-Todo "The hypervisor is switched off at start-up (hypervisorlaunchtype Off)"
+        $hypervisorOff = $true
+    } elseif ($boot -match '(?im)^\s*hypervisorlaunchtype\s+(\S+)') {
+        Say-Ok "The hypervisor starts with Windows (hypervisorlaunchtype $($Matches[1]))"
+    }
+}
+
+# 4. WSL itself, with a time limit.
 $env:WSL_UTF8 = '1'   # plain text output from wsl.exe
 if (Get-Command wsl.exe -ErrorAction SilentlyContinue) {
-    $status = (& wsl.exe --status 2>&1 | Out-String) -replace "`0", ''
-    if ($LASTEXITCODE -eq 0) {
+    $wsl = Invoke-WslWithTimeout '--status' 30
+    if ($wsl.TimedOut) {
+        Say-Todo "WSL does not answer: 'wsl --status' gave no reply in 30 seconds (Docker calls this 'WSL is unresponsive')"
+        $next.Add("Restart Windows (Start > Power > Restart, not Shut down), then run this check again")
+        $next.Add("Still no answer? In an administrator PowerShell: taskkill /f /im wslservice.exe   then   wsl --update   then restart Windows (docs\windows.md: 'If Docker Desktop then says WSL is unresponsive')")
+    } elseif ($wsl.ExitCode -eq 0) {
         Say-Ok "WSL answers (wsl --status):"
-        foreach ($line in ($status -split "`r?`n")) {
+        foreach ($line in ($wsl.Text -split "`r?`n")) {
             if ($line.Trim()) { Say-Info $line.Trim() }
         }
     } else {
         Say-Todo "WSL is not ready yet:"
-        foreach ($line in ($status -split "`r?`n")) {
+        foreach ($line in ($wsl.Text -split "`r?`n")) {
             if ($line.Trim()) { Say-Info $line.Trim() }
         }
         $next.Add("Run: wsl --update   (after the Windows features are on and Windows was restarted)")
@@ -104,17 +142,23 @@ if (Get-Command docker.exe -ErrorAction SilentlyContinue) {
     Say-Info "Docker Desktop is not installed (that is fine for Way B: Ubuntu in WSL, see docs/windows.md)"
 }
 
-# Optional fix: the two features, then a restart.
-if ($missing.Count -gt 0) {
+# Optional fix: the two features and the hypervisor at start-up, then a restart.
+if ($missing.Count -gt 0 -or $hypervisorOff) {
     if ($Fix) {
         Write-Host ""
-        Write-Host "Switching on: $($missing -join ', ')" -ForegroundColor Cyan
-        foreach ($name in $missing) {
-            & dism.exe /online /enable-feature /featurename:$name /all /norestart
+        if ($missing.Count -gt 0) {
+            Write-Host "Switching on: $($missing -join ', ')" -ForegroundColor Cyan
+            foreach ($name in $missing) {
+                & dism.exe /online /enable-feature /featurename:$name /all /norestart
+            }
+        }
+        if ($hypervisorOff) {
+            Write-Host "Starting the hypervisor with Windows: bcdedit /set hypervisorlaunchtype auto" -ForegroundColor Cyan
+            & bcdedit.exe /set hypervisorlaunchtype auto
         }
         $next.Insert(0, "Restart Windows now (Start > Power > Restart), then run: wsl --update")
     } else {
-        $next.Insert(0, "Run this script again with -Fix from an administrator PowerShell (or the two dism.exe lines in docs\windows.md), then restart Windows")
+        $next.Insert(0, "Run this script again with -Fix from an administrator PowerShell (or the commands in docs\windows.md), then restart Windows")
     }
 } elseif ($Fix -and -not $isAdmin) {
     Write-Host ""

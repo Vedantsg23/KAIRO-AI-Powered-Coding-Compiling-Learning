@@ -6,6 +6,12 @@
 # the output with --enable-source-maps, so runtime errors point at main.ts.
 # The Node.js type definitions (@types/node) are installed, so `fs`,
 # `process` and `readline` can be used.
+#
+# --singleThreaded: the compiler is written in Go, and in its parallel mode
+# it can start more threads than the step's process limit (64) when the disk
+# is slow (seen once under load: "failed to create new OS thread"). For one
+# small file the single-threaded mode is no slower (about 1.1 s against 1.4 s
+# with one CPU).
 
 schema_version = 2
 id = "typescript"
@@ -23,7 +29,7 @@ image = "compiler-copilot/sandbox-node:18"
 [[steps]]
 name = "compile"
 kind = "compile"
-argv = ["tsc", "--pretty", "false", "--strict", "--target", "es2022", "--module", "commonjs", "--sourceMap", "--noEmitOnError", "--typeRoots", "/opt/typescript-types/node_modules/@types", "--types", "node", "--outDir", "/workspace/out", "main.ts"]
+argv = ["tsc", "--pretty", "false", "--strict", "--target", "es2022", "--module", "commonjs", "--sourceMap", "--noEmitOnError", "--typeRoots", "/opt/typescript-types/node_modules/@types", "--types", "node", "--outDir", "/workspace/out", "--singleThreaded", "main.ts"]
 workdir = "/workspace"
 workspace_mode = "rw"
 grammar = "vs-style"

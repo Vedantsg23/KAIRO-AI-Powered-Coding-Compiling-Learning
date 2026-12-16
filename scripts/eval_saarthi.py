@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """How accurate are KAIRO's diagnoses and Saarthi's fixes? A mutation corpus.
 
 Correct seed programs (C, Python, Java) with known output get one typical

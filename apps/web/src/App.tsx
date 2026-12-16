@@ -49,7 +49,7 @@ import { Companion, useCompanion, type BubbleTone } from "./mascot/Companion";
 import { applyEvent, currentDayStreak, levelFor, loadProgress, saveProgress, type BadgeDef, type ProgressEvent } from "./profile/achievements";
 import { BadgeToast } from "./profile/BadgeToast";
 import { ProfileCard } from "./profile/ProfileCard";
-import { AVATARS, cleanName, EXPERIENCE, type Profile } from "./profile/profile";
+import { AVATARS, cleanName, eraseGuestFromBrowser, EXPERIENCE, otherGuests, type Profile } from "./profile/profile";
 import { Badge, Dot } from "./ui/primitives";
 import { SplitPane } from "./ui/SplitPane";
 import { useToast } from "./ui/Toast";
@@ -117,7 +117,7 @@ interface WorkspaceProps {
   /** An account changed its name, emblem or level of experience. */
   onSaveProfile?(profile: Profile): void;
   onSignOut(): void;
-  /** Signed-in accounts only: permanently delete the account and its saved work. */
+  /** Permanently delete the account (in the cloud) or the guest (in this browser) and its saved work. */
   onDeleteAccount?(): Promise<void>;
   motion: boolean;
   onToggleMotion(): void;
@@ -1379,7 +1379,8 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
           setProfileOpen(false);
           onSignOut();
         }}
-        onDeleteAccount={profile.kind === "account" ? onDeleteAccount : undefined}
+        onDeleteAccount={onDeleteAccount}
+        sharedDrafts={profile.kind === "guest" && otherGuests(profile.id) > 0}
       />
       )}
       <CommandPalette
@@ -1628,7 +1629,13 @@ export function App() {
                 onSaveProfile={account.saveProfile}
                 onSignOut={() => void account.leave().finally(() => void auth.signOut())}
                 onDeleteAccount={async () => {
-                  await account.remove();
+                  // An account is deleted in the cloud; a guest only exists in this browser.
+                  if (account.profile?.kind === "guest") {
+                    const id = account.profile.id;
+                    eraseGuestFromBrowser(id);
+                    // Once more after the workspace has closed, in case a last delayed save ran.
+                    window.setTimeout(() => eraseGuestFromBrowser(id), 1000);
+                  } else await account.remove();
                   await auth.signOut();
                 }}
                 motion={motion}

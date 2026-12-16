@@ -77,7 +77,13 @@ at most once every ten minutes per server instance.
 
 **Profile → Delete account**, then type `DELETE` to confirm. This removes the account and everything saved with it
 (code, input, progress, settings, notebook, run history) from the cloud, then from this browser, and signs out. It
-cannot be undone. Guests have no account, so they see no such button (their work lives only in the browser).
+cannot be undone.
+
+Guests get **Profile → Delete guest account**, with the same `DELETE` confirmation. A guest exists only in this
+browser, so nothing is sent to a server: KAIRO erases the guest's progress, badges, streaks, notebook and tests,
+removes it from the recent guests on the entry page, and returns to the entry page. The code and input in the editor
+are shared by all guests on one browser, so they are erased with the last guest only (the card says which case
+applies); the theme and other display settings stay.
 
 How it works: the button calls `public.delete_my_account()` (migration
 `supabase/migrations/20261216090000_delete_account.sql`). The function runs with the owner's rights but can only

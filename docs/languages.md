@@ -295,10 +295,12 @@ undo step, and only if the code did not change while it was being formatted.
 
 ## Enabling Swift
 
-Swift is prepared but **not verified**: its image (`FROM swift:6.1-noble`, the
+Swift is prepared and **switched off by default**: its image (`FROM swift:6.1-noble`, the
 Docker Official Image) could not be downloaded where the project was
-developed. Until it is enabled, the API lists Swift with `"status":
-"experimental", "available": false` and the web app does not offer it.
+developed. On GitHub Actions it has since been built and its 13 end-to-end
+tests passed (CI run #15, 16–17 Dec 2026). Until it is enabled, the API lists
+Swift with `"status": "experimental", "available": false` and the web app does
+not offer it. The live site does not have Swift.
 
 1. Build the image: `make image-swift` (or `docker compose --profile swift build`).
 2. Allow it in the runner, together with the other images, for example in `.env` for compose:

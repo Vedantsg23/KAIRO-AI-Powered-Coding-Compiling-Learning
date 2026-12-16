@@ -72,7 +72,7 @@ const CONFIRM_WORD = "DELETE";
  * Permanently deletes a signed-in account. Two deliberate steps: open the
  * panel, then type DELETE; the button stays disabled until then.
  */
-function DeleteAccount({ email, onDelete }: { email?: string; onDelete(): Promise<void> }) {
+function DeleteAccount({ email, onDelete, guest, sharedDrafts = false }: { email?: string; onDelete(): Promise<void>; guest?: boolean; sharedDrafts?: boolean }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,7 +105,7 @@ function DeleteAccount({ email, onDelete }: { email?: string; onDelete(): Promis
         className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-danger-fg hover:underline"
         data-testid="delete-account-open"
       >
-        <Trash2 size={14} /> Delete account
+        <Trash2 size={14} /> {guest ? "Delete guest account" : "Delete account"}
       </button>
     );
   }
@@ -113,12 +113,22 @@ function DeleteAccount({ email, onDelete }: { email?: string; onDelete(): Promis
   return (
     <div role="group" aria-labelledby="delete-account-title" className="rounded-md border border-danger/40 bg-danger/[0.06] p-3" data-testid="delete-account">
       <h4 id="delete-account-title" className="text-sm font-semibold text-fg">
-        Delete your account?
+        {guest ? "Delete this guest account?" : "Delete your account?"}
       </h4>
-      <p className="mt-1 text-[12px] leading-snug text-muted">
-        This permanently deletes {email ? <span className="font-semibold text-fg">{email}</span> : "your account"} and everything saved in
-        it: your code, progress, badges, settings, notebook and run history. This cannot be undone.
-      </p>
+      {guest ? (
+        <p className="mt-1 text-[12px] leading-snug text-muted">
+          This deletes this guest and everything this browser keeps for it: progress, badges, streaks, notebook and tests
+          {sharedDrafts
+            ? ". Your code stays, because another guest on this browser uses it too."
+            : ", and the code and input you saved here."}{" "}
+          This cannot be undone.
+        </p>
+      ) : (
+        <p className="mt-1 text-[12px] leading-snug text-muted">
+          This permanently deletes {email ? <span className="font-semibold text-fg">{email}</span> : "your account"} and everything saved in
+          it: your code, progress, badges, settings, notebook and run history. This cannot be undone.
+        </p>
+      )}
       <label htmlFor="delete-account-word" className="mt-3 block text-[12px] text-fg">
         Type <span className="font-mono font-bold">{CONFIRM_WORD}</span> to confirm
       </label>
@@ -142,7 +152,7 @@ function DeleteAccount({ email, onDelete }: { email?: string; onDelete(): Promis
           Cancel
         </Button>
         <Button variant="danger" onClick={() => void remove()} disabled={!confirmed || busy} data-testid="delete-account-confirm">
-          <Trash2 size={15} /> {busy ? "Deleting..." : "Delete my account forever"}
+          <Trash2 size={15} /> {busy ? "Deleting..." : guest ? "Delete guest account" : "Delete my account forever"}
         </Button>
       </div>
     </div>
@@ -162,6 +172,7 @@ export function ProfileCard({
   onToggleSound,
   onSignOut,
   onDeleteAccount,
+  sharedDrafts = false,
 }: {
   open: boolean;
   onClose(): void;
@@ -174,8 +185,10 @@ export function ProfileCard({
   sound: boolean;
   onToggleSound(): void;
   onSignOut(): void;
-  /** Signed-in accounts only. */
+  /** Deletes the account (signed in) or the guest (this browser's copy). */
   onDeleteAccount?(): Promise<void>;
+  /** Guests only: another guest on this browser shares the code drafts. */
+  sharedDrafts?: boolean;
 }) {
   const level = levelFor(progress.xp);
   const streak = currentDayStreak(progress);
@@ -268,9 +281,9 @@ export function ProfileCard({
               <LogOut size={15} /> {profile.kind === "guest" ? "Switch profile" : "Sign out"}
             </Button>
           </div>
-          {profile.kind === "account" && onDeleteAccount && (
+          {onDeleteAccount && (
             <div className="mt-4 border-t border-line pt-4">
-              <DeleteAccount email={profile.email} onDelete={onDeleteAccount} />
+              <DeleteAccount email={profile.email} onDelete={onDeleteAccount} guest={profile.kind === "guest"} sharedDrafts={sharedDrafts} />
             </div>
           )}
         </section>

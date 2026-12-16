@@ -45,6 +45,41 @@ feature that WSL 2 needs. Docker cannot start until it is on. It takes about two
 
 5. **Start Docker Desktop** again and wait until the bottom-left corner says **Engine running**.
 
+### If Docker Desktop then says "WSL is unresponsive"
+
+That message (error `DockerDesktop/Wsl/CommandTimedOut`) means Windows' WSL service stopped answering: Docker asked
+it for its list of Linux systems (`wsl -l -v`) and got no reply. Docker cannot start until WSL answers again, and
+Way B below needs the same WSL. Go through these steps in order and stop as soon as `wsl -l -v` replies within a
+few seconds:
+
+1. **Restart Windows** with Start → Power → **Restart**. (*Shut down* is not the same: Windows' fast start-up keeps
+   part of the old session, including a stuck WSL.)
+2. Open PowerShell with **Run as administrator** and run:
+
+   ```powershell
+   wsl --shutdown
+   wsl --update
+   wsl -l -v
+   ```
+
+   If a command shows nothing for a minute, press `Ctrl+C` and go on to step 3.
+3. **Stop the stuck WSL service**, still as administrator, then restart Windows:
+
+   ```powershell
+   taskkill /f /im wslservice.exe
+   wsl --update
+   ```
+
+   (A workaround from WSL's issue tracker; `Stop-Service WslService` then `Start-Service WslService` does the same
+   more gently. It does not help with every hang.)
+4. **Make sure the hypervisor starts with Windows** (from Docker's troubleshooting guide): as administrator run
+   `bcdedit /set hypervisorlaunchtype auto`, then restart Windows.
+5. When `wsl -l -v` answers, start Docker Desktop and wait for **Engine running**.
+
+If WSL still never answers, the problem is in Windows' WSL itself, not in KAIRO: recent Windows and WSL versions have
+open reports of this hang ([docker/desktop-feedback#936](https://github.com/docker/desktop-feedback/issues/936)).
+Keep Windows and WSL updated, and use the live site in the meantime.
+
 A script checks all of this and tells you the next step (it changes nothing unless you add `-Fix`):
 
 ```powershell
@@ -111,9 +146,11 @@ remove the protection the project is built on.
 | What you see | What to do |
 |---|---|
 | Virtual Machine Platform is not enabled | Step 1 above, then restart Windows. |
+| Docker Desktop - WSL is unresponsive (`DockerDesktop/Wsl/CommandTimedOut`) | [If Docker Desktop then says "WSL is unresponsive"](#if-docker-desktop-then-says-wsl-is-unresponsive). |
 | `WslRegisterDistribution failed with error: 0x80370102` | Virtualization is off in the BIOS/UEFI (step 1.1). |
 | `Set RUNNER_TOKEN in .env` | You have no `.env` yet: `Copy-Item .env.example .env`. |
 | The API keeps restarting (`docker compose ps`) | Update to this version: it fixes an API start-up crash inside the container. Then `docker compose up -d --build`. |
 | A language says it is not installed | Build its image, e.g. `docker compose build sandbox-java`. |
+| The build stops with `404 Not Found` or `Mirror sync in progress?` from ubuntu.com | Ubuntu's package servers were being updated. Wait a few minutes and run the same build command again; the steps that finished are kept. |
 | Port 8080 is busy | Set `WEB_PORT=8090` in `.env` and open <http://localhost:8090>. |
 | Docker Desktop and Way B both installed | Use one at a time; quit Docker Desktop before `docker compose` in Ubuntu. |

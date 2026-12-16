@@ -65,9 +65,20 @@ test("a running program can be stopped", async ({ page }) => {
   await expect(page.getByTestId("run-button")).toBeEnabled();
 });
 
-test("guests have no Delete account button", async ({ page }) => {
+test("a guest can delete their guest account, and nothing of it stays in the browser", async ({ page }) => {
   await openApp(page);
+  await page.getByTestId("tab-tests").click();
+  await page.getByTestId("tests-add").click(); // some saved guest data
   await page.getByTestId("profile-chip").click();
   await expect(page.getByTestId("profile-card")).toBeVisible();
-  await expect(page.getByTestId("delete-account-open")).toHaveCount(0);
+  await page.getByTestId("delete-account-open").click();
+  await expect(page.getByTestId("delete-account")).toContainText("Delete this guest account?");
+  const confirm = page.getByTestId("delete-account-confirm");
+  await expect(confirm).toBeDisabled();
+  await page.getByTestId("delete-account-word").fill("DELETE");
+  await confirm.click();
+  await expect(page.getByTestId("login-page")).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("guest-e2e") || k === "cd.profile" || k === "cd.drafts"));
+  expect(left).toEqual([]);
 });
