@@ -33,11 +33,14 @@ class RunnerSettings(BaseSettings):
         "compiler-copilot/sandbox-node:18",          # JavaScript and TypeScript
         "compiler-copilot/sandbox-go:1.23",          # Go
         "compiler-copilot/sandbox-rust:1.75",        # Rust
-        "compiler-copilot/sandbox-dotnet:8.0",       # C#
+        "compiler-copilot/sandbox-dotnet:8.0",       # C#, F#, Visual Basic
         "compiler-copilot/sandbox-kotlin:2.4",       # Kotlin
         "compiler-copilot/sandbox-scripting:24.04",  # PHP, Ruby, Lua, Bash, SQL (SQLite)
         "compiler-copilot/sandbox-native:24.04",     # Fortran, Assembly, Pascal, COBOL, Lex, Verilog, Nim, D, Ada
         "compiler-copilot/sandbox-extra:24.04",      # R, Perl, Prolog, Tcl, Scheme, Common Lisp, Erlang, Elixir
+        "compiler-copilot/sandbox-functional:24.04", # Haskell, OCaml, Standard ML, Racket, Clojure
+        "compiler-copilot/sandbox-science:24.04",    # Octave
+        "compiler-copilot/sandbox-systems:24.04",    # VHDL, Objective-C, Crystal, AWK
     ]
     # Swift is experimental: build infra/containers/swift and add
     # "compiler-copilot/sandbox-swift:6.1" here (or in the env var) to enable it.

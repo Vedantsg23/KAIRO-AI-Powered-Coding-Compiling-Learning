@@ -76,6 +76,8 @@ interface Props {
   liveProblem: LiveProblem | null;
   liveCount: number;
   onApplyLiveFix(problem: LiveProblem, runAfter: boolean): void;
+  /** Ask Saarthi (AI) for a fix of a live problem: the code does not need to be run first. */
+  onSaarthiLiveFix?(problem: LiveProblem): void;
   liveFixResult: LiveFixResult | null;
   /** Saarthi's face in the panel header. */
   mood: MascotMood;
@@ -137,7 +139,9 @@ function ConceptPath({ language, path }: { language: string; path: string[] }) {
 
 export function SaarthiPanel(props: Props) {
   const { saarthi, execution, stale, language } = props;
-  const problems = execution?.terminal ? execution.diagnostics.filter((d) => d.code !== "UNPARSED") : [];
+  const recognised = execution?.terminal ? execution.diagnostics.filter((d) => d.code !== "UNPARSED") : [];
+  // Output no grammar recognised (UNPARSED) is still a problem Saarthi can read and fix.
+  const problems = recognised.length > 0 ? recognised : (execution?.terminal ? execution.diagnostics : []);
   const focus = props.selectedDiagnostic ?? problems.find((d) => d.severity === "error") ?? problems[0] ?? null;
   const canUseRun = !!execution?.terminal && !stale && !!props.currentHash;
   const scroller = useRef<HTMLDivElement>(null);
@@ -177,6 +181,10 @@ export function SaarthiPanel(props: Props) {
           source={props.source}
           onReveal={props.onReveal}
           onApply={props.onApplyLiveFix}
+          onSaarthiFix={
+            saarthi.enabled && (saarthi.status?.helpLevel ?? "full") === "full" && props.onSaarthiLiveFix ? props.onSaarthiLiveFix : undefined
+          }
+          busy={saarthi.pending !== null}
         />
       )}
       {props.liveFixResult && <LiveFixStatus result={props.liveFixResult} />}
@@ -217,7 +225,7 @@ export function SaarthiPanel(props: Props) {
                         {saarthi.pending === "explain" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
                         Explain this problem
                       </Button>
-                      {focus.severity !== "info" && (saarthi.status?.helpLevel ?? "full") === "full" && (
+                      {(focus.severity !== "info" || focus.code === "UNPARSED") && (saarthi.status?.helpLevel ?? "full") === "full" && (
                         <Button size="sm" onClick={suggest} disabled={!canUseRun || saarthi.pending !== null} data-testid="saarthi-fix">
                           {saarthi.pending === "fix" ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
                           Suggest a fix
@@ -227,6 +235,27 @@ export function SaarthiPanel(props: Props) {
                   )
                 }
               />
+            ) : execution.state !== "SUCCEEDED" ? (
+              <div className="text-xs text-fg" data-testid="saarthi-run-failed">
+                <p>
+                  <AlertTriangle size={13} className="mr-1 inline text-warn-fg" />
+                  The run ended with <b>{execution.summary}</b>, but the tools reported no specific problem.
+                </p>
+                {saarthi.enabled && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button variant="ai" size="sm" onClick={explain} disabled={!canUseRun || saarthi.pending !== null} data-testid="saarthi-explain">
+                      {saarthi.pending === "explain" ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                      Explain this run
+                    </Button>
+                    {(saarthi.status?.helpLevel ?? "full") === "full" && (
+                      <Button size="sm" onClick={suggest} disabled={!canUseRun || saarthi.pending !== null} data-testid="saarthi-fix">
+                        {saarthi.pending === "fix" ? <Loader2 size={13} className="animate-spin" /> : <Wand2 size={13} />}
+                        Suggest a fix
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <p className="text-xs text-muted">
                 <BadgeCheck size={13} className="mr-1 inline text-brand-fg" />
@@ -585,6 +614,8 @@ function LiveAnalysis({
   source,
   onReveal,
   onApply,
+  onSaarthiFix,
+  busy,
 }: {
   problem: LiveProblem;
   count: number;
@@ -593,7 +624,22 @@ function LiveAnalysis({
   source: string;
   onReveal(line: number, column?: number): void;
   onApply(problem: LiveProblem, runAfter: boolean): void;
+  /** Present when Saarthi can propose a fix (AI, help level "full"). */
+  onSaarthiFix?(problem: LiveProblem): void;
+  busy?: boolean;
 }) {
+  const saarthiFix = onSaarthiFix && (
+    <Button
+      size="sm"
+      variant={problem.fix ? "ghost" : "ai"}
+      onClick={() => onSaarthiFix(problem)}
+      disabled={busy}
+      data-testid="saarthi-live-fix"
+      title="Saarthi (AI) proposes a small patch for this problem; nothing changes until you apply it"
+    >
+      {busy ? <Loader2 size={12} className="animate-spin" /> : <Wand2 size={12} />} {problem.fix ? "Ask Saarthi instead" : "Suggest a fix with Saarthi"}
+    </Button>
+  );
   const note = topicNote(problem.topic);
   const preview = problem.fix ? previewEdits(source, problem.fix.edits) : null;
   const kind = problem.kind === "tip" ? "tip" : problem.kind === "typo" || problem.topic === "typo" ? "typo" : "syntax";
@@ -665,7 +711,13 @@ function LiveAnalysis({
                 <Button size="sm" onClick={() => onApply(problem, true)} data-testid="apply-live-fix-run">
                   <Play size={12} /> Apply & run
                 </Button>
+                {saarthiFix}
               </div>
+            </div>
+          ) : saarthiFix ? (
+            <div className="flex flex-col items-start gap-1.5">
+              <span className="text-muted">No rule-based fix here: the right repair depends on what you meant. Saarthi can read the code and propose one.</span>
+              {saarthiFix}
             </div>
           ) : (
             <span className="text-muted">No automatic fix here: the right repair depends on what you meant. {note.title === "Indentation" ? "Line the code up with its block." : "Check the highlighted spot."}</span>
@@ -847,6 +899,9 @@ function FixCard(props: Props) {
   const matchesBase = props.currentHash === fix.baseSourceHash;
   const running = props.execution !== null && !props.execution.terminal;
   const verdict = saarthi.verdict?.fixId === fix.fixId ? saarthi.verdict : null;
+  // HTML, CSS and React run in the browser preview: the editor's checker re-reads the patched code instead of a run.
+  const inBrowser = props.language?.toolchain.name === "Browser";
+  const fromEditor = fix.basis === "editor";
   const step = verdict ? 4 : running || saarthi.pending === "verify" ? 2 : applied ? 1 : 0;
 
   return (
@@ -871,6 +926,11 @@ function FixCard(props: Props) {
           </li>
         ))}
       </ol>
+      {fromEditor && (
+        <p className="mt-2 font-mono text-[10px] text-faint" data-testid="fix-basis">
+          Based on what the editor's checker found{inBrowser ? "" : " (the code has not been run yet)"}.
+        </p>
+      )}
       <p className="mt-2 text-[13px] text-fg">{fix.summary}</p>
       <div className="mt-2 overflow-hidden rounded border border-line font-mono text-[12px]" data-testid="patch-diff">
         {lines.map((l, i) =>
@@ -892,12 +952,29 @@ function FixCard(props: Props) {
         <div
           data-testid="fix-verdict"
           className={`mt-2.5 flex items-start gap-2 rounded-md border p-2.5 text-xs ${
-            verdict.verified ? "border-brand/35 bg-brand/10 text-fg" : verdict.verdict === "improved" ? "border-warn/35 bg-warn/10 text-fg" : "border-danger/30 bg-danger/10 text-fg"
+            verdict.verified || verdict.verdict === "checked"
+              ? "border-brand/35 bg-brand/10 text-fg"
+              : verdict.verdict === "improved"
+                ? "border-warn/35 bg-warn/10 text-fg"
+                : "border-danger/30 bg-danger/10 text-fg"
           }`}
         >
-          {verdict.verified ? <BadgeCheck size={15} className="mt-px shrink-0 text-brand-fg" /> : <CircleSlash size={15} className="mt-px shrink-0 text-warn-fg" />}
+          {verdict.verified || verdict.verdict === "checked" ? (
+            <BadgeCheck size={15} className="mt-px shrink-0 text-brand-fg" />
+          ) : (
+            <CircleSlash size={15} className="mt-px shrink-0 text-warn-fg" />
+          )}
           <span>
-            <b>{verdict.verified ? "Verified by a real run." : verdict.verdict === "improved" ? "Partly fixed." : "Not verified."}</b> {verdict.message}
+            <b>
+              {verdict.verified
+                ? "Verified by a real run."
+                : verdict.verdict === "checked"
+                  ? "Checked by the editor."
+                  : verdict.verdict === "improved"
+                    ? "Partly fixed."
+                    : "Not verified."}
+            </b>{" "}
+            {verdict.message}
           </span>
         </div>
       )}
@@ -907,19 +984,34 @@ function FixCard(props: Props) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {!applied ? (
           <>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!matchesBase || running}
-              onClick={() => props.onApplyFix(true)}
-              data-testid="apply-and-verify"
-              title={matchesBase ? "Replace the lines, run the program and check the result" : "Your code changed since this suggestion"}
-            >
-              <Play size={12} fill="currentColor" /> Apply & verify
-            </Button>
-            <Button size="sm" disabled={!matchesBase} onClick={() => props.onApplyFix(false)} data-testid="apply-only">
-              Apply only
-            </Button>
+            {inBrowser ? (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!matchesBase}
+                onClick={() => props.onApplyFix(false)}
+                data-testid="apply-only"
+                title={matchesBase ? "Replace the lines; the preview and the checker update" : "Your code changed since this suggestion"}
+              >
+                <Wand2 size={12} /> Apply fix
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={!matchesBase || running}
+                  onClick={() => props.onApplyFix(true)}
+                  data-testid="apply-and-verify"
+                  title={matchesBase ? "Replace the lines, run the program and check the result" : "Your code changed since this suggestion"}
+                >
+                  <Play size={12} fill="currentColor" /> Apply & verify
+                </Button>
+                <Button size="sm" disabled={!matchesBase} onClick={() => props.onApplyFix(false)} data-testid="apply-only">
+                  Apply only
+                </Button>
+              </>
+            )}
             <Button size="sm" variant="ghost" onClick={saarthi.dismissFix}>
               Dismiss
             </Button>
@@ -930,8 +1022,14 @@ function FixCard(props: Props) {
               <span className="flex items-center gap-1.5 text-xs text-muted">
                 <Loader2 size={13} className="animate-spin text-brand-fg" /> Running the patched code...
               </span>
-            ) : (
+            ) : inBrowser ? (
               !verdict && (
+                <span className="flex items-center gap-1.5 text-xs text-muted">
+                  <Loader2 size={13} className="animate-spin text-brand-fg" /> The checker is reading the patched code...
+                </span>
+              )
+            ) : (
+              (!verdict || verdict.verdict === "checked") && (
                 <Button size="sm" variant="primary" onClick={props.onRun}>
                   <RotateCcw size={12} /> Run to verify
                 </Button>

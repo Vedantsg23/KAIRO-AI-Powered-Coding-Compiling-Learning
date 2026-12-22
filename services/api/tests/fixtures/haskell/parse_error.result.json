@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\nmain.hs:4:3: error:\n    parse error (possibly incorrect indentation or mismatched brackets)\n  |\n4 |   print x\n  |   ^\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

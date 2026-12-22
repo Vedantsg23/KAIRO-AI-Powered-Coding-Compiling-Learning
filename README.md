@@ -5,12 +5,12 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/hero-light.svg">
-  <img alt="KAIRO: Code. Compile. Learn with KAIRO. AI-Powered Coding. Compiling. Learning. Real compilers for 32 languages in locked sandboxes plus HTML, CSS and React in a live preview, a Jupyter-style Python notebook, a live analyzer that flags slips while you type, and Saarthi, an AI guide whose fixes are verified by a real run. Start coding at kairo-ai-phi.vercel.app." src="docs/images/readme/hero-dark.svg" width="100%">
+  <img alt="KAIRO: Code. Compile. Learn with KAIRO. AI-Powered Coding. Compiling. Learning. Real compilers for 44 languages in locked sandboxes plus HTML, CSS and React in a live preview, a Jupyter-style Python notebook, a live analyzer that flags slips while you type, and Saarthi, an AI guide whose fixes are verified by a real run. Start coding at kairo-ai-phi.vercel.app." src="docs/images/readme/hero-dark.svg" width="100%">
 </picture>
 
 <br>
 
-[![Languages](https://img.shields.io/badge/languages-32_+_web-22c55e?style=for-the-badge)](#languages)
+[![Languages](https://img.shields.io/badge/languages-44_+_web-22c55e?style=for-the-badge)](#languages)
 [![Live site](https://img.shields.io/badge/live-kairo--ai--phi.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://kairo-ai-phi.vercel.app)
 [![Sandbox](https://img.shields.io/badge/sandbox-Docker_or_Vercel_Sandbox-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#security-model)
 [![AI guide](https://img.shields.io/badge/AI_guide-Saarthi-06b6d4?style=for-the-badge)](#saarthi-the-ai-guide)
@@ -56,9 +56,9 @@ every device. Installable as an app on a computer or phone.
 </div>
 
 **KAIRO** (*AI-Powered Coding. Compiling. Learning.*) is an online compiler made for people who are learning to
-program, laid out like a developer command center. Write code in 32 languages that run with their real toolchains
+program, laid out like a developer command center. Write code in 44 languages that run with their real toolchains
 in a locked-down sandbox (plus HTML, CSS and React in a live preview, and Python in a Jupyter-style notebook with
-its own terminal), watch every run go through the build pipeline, catch syntax slips and typos while you type (with
+its own kernel in the browser, files and terminal), watch every run go through the build pipeline, catch syntax slips and typos while you type (with
 the concept you are working on and rule-based quick fixes), format code, switch on extensions such as Emmet, Vim
 keys and AI autocomplete, and understand each error with **Saarthi**, an AI guide that explains problems from your
 run's real evidence and proposes small fixes that a real run then checks.
@@ -109,7 +109,7 @@ and AI chat assistants explain it but guess: they invent fixes and call them cor
 
 | The gap | What students usually get | What KAIRO does |
 |---|---|---|
-| Cryptic errors | `expected ',' or ';' before 'printf'`, reported on the line *after* the mistake | One diagnostic format for 32 toolchains: exact range, a stable code (`C_MISSING_SEMICOLON`), a hint ("the missing `;` probably belongs at the end of line 4") and a plain-language note |
+| Cryptic errors | `expected ',' or ';' before 'printf'`, reported on the line *after* the mistake | One diagnostic format for 44 toolchains: exact range, a stable code (`C_MISSING_SEMICOLON`), a hint ("the missing `;` probably belongs at the end of line 4") and a plain-language note |
 | Feedback only after a run | Mistakes found only when you press Run | A syntax check in the browser 150 ms after you stop typing, with the concept behind each slip and a rule-based quick fix where the repair is unambiguous; a measured p95 of about 200 ms from keystroke to marker on 500-line files |
 | AI that guesses | Fixes that were never tried, presented as correct | Saarthi answers only from one stored run, proposes the smallest patch, changes nothing without your approval, and lets a real run decide whether the fix worked |
 | Unsafe execution | Untrusted code run with weak isolation | Every step in a fresh container: no network, read-only file system, non-root user, no capabilities, strict time, memory, process and output limits |
@@ -129,8 +129,8 @@ and AI chat assistants explain it but guess: they invent fixes and call them cor
 |---|---|---|
 | A1 incremental syntax analysis | **Done**: Tree-sitter in a Web Worker, 14 languages; rule-based quick fixes and concept detection on the same tree | `apps/web/src/live` |
 | A2 debounced two-speed scheduler | **Done**: 150 ms live check on every edit, full compile on Run; generation numbers drop stale answers | `apps/web/src/live/useLiveCheck.ts`, `App.tsx` |
-| A3 diagnostic normalization | **Done** for 32 languages (+ Swift, unverified) | `services/api/app/analysis/`, `adapters/grammars/` |
-| A4 fault classification | **Done** for 32 languages | `services/api/app/analysis/classify.py`, profiles |
+| A3 diagnostic normalization | **Done** for 44 languages (+ Swift, unverified) | `services/api/app/analysis/`, `adapters/grammars/` |
+| A4 fault classification | **Done** for 44 languages | `services/api/app/analysis/classify.py`, profiles |
 | A5 evidence selection | **Done** (first form): focus diagnostic, windows around relevant lines, bounded output | `services/api/app/ai/context.py` |
 | A6 binding-site backtracking | Partly: deterministic "missing `;` belongs on the line before" hints and related locations | grammars |
 | A7 response validation | **Done**: schema, lengths, line range, source hash, patch applies to the snapshot, patch size policy | `services/api/app/ai/service.py` |
@@ -151,9 +151,10 @@ and AI chat assistants explain it but guess: they invent fixes and call them cor
 <tr>
 <td width="50%" valign="top">
 
-**32 real toolchains, plus the web**<br>
+**44 real toolchains, plus the web**<br>
 C, C++, Java, Python, JavaScript, TypeScript, Go, Rust, C#, Kotlin, PHP, Ruby, Lua, Bash, SQL, R, Assembly (NASM),
-Lex, Verilog, Prolog, Fortran, Pascal, COBOL, Perl, Common Lisp, Scheme, Erlang, Elixir, Nim, D, Ada and Tcl, each
+Lex, Verilog, Prolog, Fortran, Pascal, COBOL, Perl, Common Lisp, Scheme, Erlang, Elixir, Nim, D, Ada, Tcl, Haskell,
+OCaml, Standard ML, Racket, Clojure, F#, Visual Basic .NET, Octave, Objective-C, Crystal, AWK and VHDL, each
 built and run by its real toolchain in a sandbox image. HTML, CSS and React run in a live preview in the browser.
 Swift is prepared as an experimental extra.
 
@@ -226,9 +227,11 @@ tablet and phone layouts.
 **Interactive, and fun to use**<br>
 The entry page reads like an editorial site: giant headings rise letter by letter, statements light up as you read
 them, the first screen zooms out over a wall of KAIRO's own screens, Saarthi stands in the middle of a scrolling
-tour of the pipeline and changes face at every step, and a playground runs the real analyzer. In the console, Ctrl+K opens a
-command palette for everything, Saarthi can be dragged anywhere, panels light up under the pointer, the terminal
-writes its output line by line and optional sounds mark a pass or a fail.
+tour of the pipeline and changes face at every step while your code rides a comic-book roller coaster from CODE to
+VERIFY (hills, a loop-the-loop, the sandbox tunnel and a comic "sound" at every stop), and a playground runs the
+real analyzer. Launching the workspace is a coaster drop. In the console, Ctrl+K opens a command palette for
+everything, Saarthi can be dragged anywhere, panels light up under the pointer, the terminal writes its output line
+by line, comic shouts mark a fix ("FIXED!", "VERIFIED!") and optional sounds mark a pass or a fail.
 
 </td>
 <td valign="top">
@@ -245,9 +248,10 @@ keystroke-to-marker latency.
 <td valign="top">
 
 **A Jupyter-style notebook**<br>
-Python cells and Markdown cells, `In [n]` and `Out[n]`, tracebacks and quick notes under the failing cell, live
-checks that know the names from the cells above, `.ipynb` import and export, and a terminal of its own with a run
-log, the program's input and a `>>>` console. Every run happens in the sandbox, from a fresh interpreter.
+Python cells and Markdown cells with a real kernel in the browser (Pyodide, Python 3.14): variables stay between
+cells, run one cell or all, Stop and Restart, numpy, pandas and Matplotlib figures, HTML tables, `%pip install`,
+uploaded files and files the cells write, a Variables tab, `.ipynb` import and export, Saarthi fixes for a failing
+cell, and a terminal with input and a `>>>` console. The server sandbox stays available as the second kernel.
 
 </td>
 <td valign="top">
@@ -293,7 +297,7 @@ awake. See [infra/vercel/README.md](infra/vercel/README.md).
 **Install it like an app**<br>
 Chrome and Edge on a computer or an Android phone offer **Install app**; on an iPhone or iPad, Add to Home
 Screen. KAIRO then opens in its own window with its own icon. While it starts, a field of stars gathers into the
-KAIRO mark, and launching the workspace is a short flight through them.
+KAIRO mark, and launching the workspace is a drop on the KAIRO coaster.
 
 </td>
 </tr>
@@ -304,9 +308,14 @@ KAIRO mark, and launching the workspace is a short flight through them.
 ## See it in action
 
 <p align="center">
-  <img src="docs/images/readme/entry-walkthrough.webp" alt="A walkthrough of the entry page: the headline Code. Compile. Learn with KAIRO. rises letter by letter beside Saarthi's stage; scrolling zooms the first screen out over a wall of KAIRO's own screens; the session card with the statement lighting up; the languages band and KAIRO in numbers; the pipeline tour with Saarthi in the middle and a stepper on the left; the numbered features; the rail of tools; the playground fixing a slip; Saarthi's explanations; the questions; the footer's giant wordmark; then a name, an emblem and Launch workspace, Saarthi's welcome and the welcome screen." width="880">
+  <img src="docs/images/readme/entry-walkthrough.webp" alt="A walkthrough of the entry page: the headline Code. Compile. Learn with KAIRO. rises letter by letter beside Saarthi's stage; scrolling zooms the first screen out over a wall of KAIRO's own screens; the session card with the statement lighting up; 44 languages and KAIRO in numbers; the pipeline tour with Saarthi in the middle while your code rides the KAIRO coaster from CODE to VERIFY below; the numbered features; the rail of tools; the playground; Saarthi's explanations; the questions; the footer's giant wordmark; then a name, an emblem and Launch workspace, the coaster drop into the workspace, Saarthi's welcome and the welcome screen." width="880">
 </p>
 <p align="center"><sub><b>The entry page.</b> Giant type that rises letter by letter, a first screen that zooms out over KAIRO's own screens, numbered sections on hairlines, all in KAIRO's green and graphite.</sub></p>
+
+<p align="center">
+  <img src="docs/images/readme/coaster.webp" alt="The KAIRO coaster, a comic-book roller coaster drawn in ink with halftone shading: a green cart with a little editor screen waits at 01 CODE with a TAP TAP! burst, climbs the lift hill to ANALYZE, plunges down the drop, stops at DIAGNOSE (BZZT!), rides upside down through the loop-the-loop to EXPLAIN (AHA!), climbs to FIX, dives into the SANDBOX tunnel at COMPILE (VROOM!) and climbs to the last stop, 07 VERIFY (DING!), the track turning green behind it, between an ALL ABOARD sign and a checkered flag" width="880">
+</p>
+<p align="center"><sub><b>The KAIRO coaster.</b> Scroll the pipeline tour and your code rides from CODE to VERIFY: slow over the crests, fast through the dips, upside down in the loop, with a comic sound at every stop. Launching the workspace is a drop on the same coaster.</sub></p>
 
 <table>
 <tr>
@@ -319,11 +328,11 @@ KAIRO mark, and launching the workspace is a short flight through them.
 </tr>
 <tr>
 <td><img src="docs/images/readme/start.png" alt="Section 01, Start: the statement Tell Saarthi who you are and your workspace opens in seconds, the notes (Guest), (+Account) and (=Ready), and the session card greeting Namaste, Asha! with an emblem, a level, Python as the start language and Launch workspace"></td>
-<td><img src="docs/images/readme/tour.png" alt="Section 04, How KAIRO works, at step 7 of 7, VERIFY: the stepper with the seven steps on the left, Saarthi in the middle with a happy face and a speech bubble, and Verified by a real run with its card on the right"></td>
+<td><img src="docs/images/readme/tour.png" alt="Section 04, How KAIRO works, at step 7 of 7, VERIFY: the stepper with the seven steps on the left, Saarthi in the middle with a happy face and a speech bubble, Verified by a real run with its card on the right, and along the bottom the KAIRO coaster: the cart parked at the VERIFY stop with a DING! burst, the whole track ridden in green, the loop, the SANDBOX tunnel and the finish flag"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>Start as a guest</b> or with an account: the statement lights up as you read it.</sub></td>
-<td align="center"><sub><b>The pipeline tour.</b> Scroll, and Saarthi walks you from CODE to VERIFY.</sub></td>
+<td align="center"><sub><b>The pipeline tour.</b> Scroll, and Saarthi walks you from CODE to VERIFY while your code rides the coaster.</sub></td>
 </tr>
 <tr>
 <td><img src="docs/images/readme/features.png" alt="Section 05, What KAIRO does: giant numbers 01, 02 and 03 beside small KAIRO screens, Real compilers, Live analyzer and Saarthi explains, each with a line and a short text"></td>
@@ -361,8 +370,8 @@ KAIRO mark, and launching the workspace is a short flight through them.
 <td align="center"><sub><b>The live analyzer.</b> A missing <code>:</code> in Python, flagged while typing, with a one-click quick fix.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/images/readme/boot.png" alt="The boot sequence: seven real checks (compiler kernel online, 32 of 33 language runtimes ready, 57 diagnostic notes, the sandbox ready, Saarthi online, 14 analyzer grammars, 32 language adapters), then SYSTEM READY"></td>
-<td><img src="docs/images/readme/languages.png" alt="The language selector: each runtime with its toolchain and a READY status, 35 of 36 ready, including HTML, CSS and React in the browser preview"></td>
+<td><img src="docs/images/readme/boot.png" alt="The boot sequence: seven real checks (compiler kernel online, 44 of 45 language runtimes ready, 124 diagnostic notes, the sandbox ready, Saarthi online, 14 analyzer grammars, 44 language adapters), then SYSTEM READY"></td>
+<td><img src="docs/images/readme/languages.png" alt="The language selector: each runtime with its toolchain and a READY status, 47 of 48 ready (Swift, the experimental one, has no image here), including HTML, CSS and React in the browser preview"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>The boot sequence.</b> Every line is a real check; any key skips it.</sub></td>
@@ -372,7 +381,7 @@ KAIRO mark, and launching the workspace is a short flight through them.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/readme/notebook.png" alt="The Python notebook: cells with In and Out numbers, a printed total, a NameError under the cell that failed with a quick note, the live typo check offering Change to average, and the notebook terminal with its run log, input and Python console"></td>
+<td width="50%"><img src="docs/images/readme/notebook.png" alt="The Python notebook with its kernel in the browser (Python 3.14.2, idle): a text cell, cells with In and Out numbers and a printed total, Run all, Restart and Restart & run all, Open and download .ipynb, and the Variables tab listing best and marks with their types and values"></td>
 <td width="50%"><img src="docs/images/readme/extensions.png" alt="The graphite theme with the Extensions view filtered to formatters (Prettier, the sandbox formatters, Format on Save), a C file just formatted by clang-format, and the Vim keymap's NORMAL mode line under the editor"></td>
 </tr>
 <tr>
@@ -671,7 +680,7 @@ Method and details: [docs/milestones/M3-M6-report.md](docs/milestones/M3-M6-repo
 ## Diagnostics: one format for every toolchain
 
 Every toolchain prints errors differently. The API reads each step's output and produces the same diagnostic
-shape for all 32 languages, so the editor, the problems panel and Saarthi work the same way everywhere.
+shape for all 44 languages, so the editor, the problems panel and Saarthi work the same way everywhere.
 
 ```mermaid
 flowchart TB
@@ -911,10 +920,22 @@ listed in [docs/threat-model.md](docs/threat-model.md).
 | D | GDC 13 | `sandbox-native:24.04` | compile, run | no | 4 |
 | Ada | GNAT 13 (`gnatmake`) | `sandbox-native:24.04` | compile, run | no | 4 |
 | Tcl | Tcl 8.6 (`tclsh`) | `sandbox-extra:24.04` | run | no | 3 |
+| Haskell | GHC 9.4 | `sandbox-functional:24.04` | compile, run | no | 3 |
+| OCaml | OCaml 4.14 (`ocamlopt`, backtraces on) | `sandbox-functional:24.04` | compile, run | no | 3 |
+| Standard ML | Poly/ML 5.7 | `sandbox-functional:24.04` | run | no | 3 |
+| Racket | Racket 8.10 (with `errortrace`) | `sandbox-functional:24.04` | run | no | 3 |
+| Clojure | Clojure 1.11 on a Java 21 runtime | `sandbox-functional:24.04` | run | no | 3 |
+| F# | .NET 8 (`fsc`) | `sandbox-dotnet:8.0` | compile, run | no | 3 |
+| Visual Basic .NET | .NET 8 (Roslyn `vbc`) | `sandbox-dotnet:8.0` | compile, run | no | 3 |
+| Octave | GNU Octave 8.4 (`octave-cli`) | `sandbox-science:24.04` | syntax check, run | no | 3 |
+| Objective-C | Clang 17 + GNUstep Base 1.29 | `sandbox-systems:24.04` | compile, run | no | 3 |
+| Crystal | Crystal 1.11 | `sandbox-systems:24.04` | compile, run | no | 3 |
+| AWK | GNU Awk 5.2 | `sandbox-systems:24.04` | syntax check, run | no | 3 |
+| VHDL | GHDL 4.1 (VHDL-2008) | `sandbox-systems:24.04` | analyse, simulate | no | 3 |
 | HTML | The browser (sandboxed preview frame) | none: runs in the browser | preview | language service | 3 |
 | CSS | The browser, on a sample page | none: runs in the browser | preview | language service | 3 |
 | React (JSX) | Sucrase + React 18 in the browser | none: runs in the browser | compile (JSX), preview | language service | 4 |
-| Python notebook | CPython 3.12, cells replayed in one namespace | `sandbox-python:3.12` | run cells | yes, per cell | starter notebook |
+| Python notebook | Python 3.14 in the browser (Pyodide 314), or CPython 3.12 in the sandbox (cells replayed in one namespace) | none: the browser / `sandbox-python:3.12` | run cells | yes, per cell | starter notebook |
 | Swift *(experimental)* | Swift 6.1 | `sandbox-swift:6.1` (opt-in) | compile, run | no | 3 |
 
 Every language is configuration, not code: a profile with trusted argument arrays and limits, error grammars, a
@@ -935,7 +956,8 @@ the same document.
 
 Everyone starts on the entry page: a first screen with the headline in giant type and Saarthi on its
 holo-platform (scroll, and it zooms out over a wall of KAIRO's screens), the session card in section 01, a
-scrolling tour of the pipeline guided by Saarthi, numbered features, and a live analyzer playground.
+scrolling tour of the pipeline guided by Saarthi (your code rides the KAIRO coaster along it), numbered
+features, and a live analyzer playground.
 **Guests** need only a name, an emblem, an experience level and a start language; their profile lives in the
 browser. **Accounts** (email and password with Create account and password reset; Google, GitHub, Microsoft and
 phone when set up) save the code, progress, badges and settings to Supabase, so they follow the student to any
@@ -975,7 +997,7 @@ it.
 | API | [FastAPI](https://fastapi.tiangolo.com) 0.141, [Pydantic](https://docs.pydantic.dev) 2.13, [Uvicorn](https://www.uvicorn.org), [HTTPX](https://www.python-httpx.org), Python 3.12 | Typed models become the contracts; async WebSocket events; OpenAPI docs at `/docs` |
 | Language adapters | TOML profiles and grammars | Adding a language is configuration: commands, limits, error rules |
 | Runner | FastAPI service using the [Docker SDK for Python](https://docker-py.readthedocs.io) 7.2 | The only component with Docker access; NDJSON progress events |
-| Sandboxes | Docker, 11 images built `FROM ubuntu:24.04`, tini | Real toolchains (and the formatters clang-format 18, Black, gofmt, shfmt) in hardened, throwaway containers |
+| Sandboxes | Docker, 14 images built `FROM ubuntu:24.04`, tini | Real toolchains (and the formatters clang-format 18, Black, gofmt, shfmt) in hardened, throwaway containers |
 | AI | Live site: [Google Gemini API](https://ai.google.dev) (`gemini-3.5-flash-lite`, free key) with [Vercel AI Gateway](https://vercel.com/ai-gateway) as the backup. Elsewhere: [Claude API](https://platform.claude.com) (default model `claude-haiku-4-5-20251001`) or any OpenAI-compatible server such as [Ollama](https://ollama.com) | Replaceable; keys stay on the server |
 | Accounts (optional) | [Supabase](https://supabase.com) Auth via `@supabase/supabase-js` | Google, GitHub, Microsoft, phone and email sign-in when configured |
 | Tests | [pytest](https://pytest.org), [Vitest](https://vitest.dev), [Playwright](https://playwright.dev) 1.56 | Unit, golden, end-to-end language and browser tests |
@@ -1024,7 +1046,7 @@ docker compose --profile images build   # the sandbox images, the API and the ru
 docker compose up -d
 ```
 
-Open <http://localhost:8080>. The first build downloads base images and packages (about 11 GB for all
+Open <http://localhost:8080>. The first build downloads base images and packages (about 16 GB for all
 languages).
 
 **On Windows**, Docker Desktop needs WSL 2. If it says *"Virtual Machine Platform is not enabled"* or *"WSL is
@@ -1168,12 +1190,12 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 
 | Suite | Command | Result |
 |---|---|---|
-| API | `pytest services/api` | **428 passed** (17 Dec 2026): golden tests for every toolchain's real output, all 41 profiles (32 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness; and since December: cancelling runs, retries and circuit breakers, per-account limits, help levels, the runner pool, metrics, language reload, secret rotation, the API's start-up inside its container |
-| Runner | `pytest services/runner` | **60 passed** (16 Dec 2026): policy, HTTP layer, token rotation and the containment corpus against real Docker, including stopping a run and the container runtime setting |
-| Every language end to end | `make test-languages` | **459 passed, 15 skipped** (Swift, and Verilog's process and network programs; again on 16 Dec 2026 with the December runner changes): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
-| The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs |
-| Web unit tests | `vitest run` | **194 passed** (17 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs and `.ipynb`, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files |
-| Browser tests | `make e2e` | **109 passed** (Chromium, 17 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language, HTML/CSS/React preview, the notebook, formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
+| API | `pytest services/api` | **517 passed** (22 Dec 2026): golden tests for every toolchain's real output, all 53 profiles (44 languages, Swift, 7 formatters, the notebook), endpoints, the state machine, Saarthi (explain, fix, verify, ask, streamed answers, autocomplete) against scripted fake models, the Vercel setup (streamed runs, signed evidence across instances, the Vercel Sandbox client against a fake Vercel API, OIDC tokens, the keep-alive, serving the web app), contract freshness; and since December: cancelling runs, retries and circuit breakers, per-account limits, help levels, the runner pool, metrics, language reload, secret rotation, the API's start-up inside its container |
+| Runner | `pytest services/runner` | **60 passed** (22 Dec 2026): policy, HTTP layer, token rotation and the containment corpus against real Docker, including stopping a run and the container runtime setting |
+| Every language end to end | `make test-languages` | **610 passed, 17 skipped** (December 2026, with the twelve new languages; the skipped ones are Swift and the hostile programs a language cannot write, such as Verilog's and VHDL's process and network programs): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
+| The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs. On 21 Dec 2026, after adding the functional, science and systems images, 116 runs of the twelve new languages (their integration programs, hostile ones included, and every example) gave the same results in the VM as in the local Docker sandboxes |
+| Web unit tests | `vitest run` | **207 passed** (22 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs, `.ipynb` and the notebook's rich outputs (sanitised HTML), the HTML checker, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files, the coaster's track and ride |
+| Browser tests | `make e2e` | **144 passed** (Chromium, against the production build, 22 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, the KAIRO coaster and the coaster drop, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language (all 44), HTML/CSS/React preview, Saarthi's fixes for HTML and CSS checker problems, the notebook and its browser kernel (variables kept, input, errors with Python's suggestion, sanitised HTML, files, Stop and Restart, Saarthi's cell fixes, its isolation), formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
 | Docker Compose | `docker compose up` | Builds, starts and runs C, Python and Java programs, an endless loop stopped by the time limit (Linux, 16 Dec 2026) |
 | GitHub Codespaces | the steps in [docs/codespaces.md](docs/codespaces.md) | 4-core codespace, 17 Dec 2026: Compose built and started KAIRO in about three minutes; C, C++ and Python programs, a compile error, input and the time limit, through the forwarded port |
 | Load and accuracy | `scripts/loadtest.py`, `scripts/eval_saarthi.py` | 50 students at once: every run finished correctly; 21 of 21 seeded mistakes detected and named ([docs/scaling.md](docs/scaling.md), [docs/evaluation.md](docs/evaluation.md)) |
@@ -1189,7 +1211,7 @@ make e2e              # browser tests; start `make runner`, `make mock-ai`, `mak
 
 The CI workflow (`.github/workflows/ci.yml`) runs all of these on every push, builds every sandbox image from its
 Dockerfile, and tries Swift in a separate job that may fail. On GitHub, run #16 (17 Dec 2026) passed all 17 jobs:
-lint and the API and runner tests, all eleven sandbox images built from the real Docker Hub base images with every
+lint and the API and runner tests, all eleven sandbox images of that time built from the real Docker Hub base images with every
 language's end-to-end tests, Swift's image and its 13 tests, the web app, the browser tests, the Docker Compose
 smoke test and the dependency audit. The run before it failed on the lint (two scripts, fixed in #16) and on two
 jobs that could not build the GCC image because Ubuntu's package mirror was mid-sync (`404 Not Found`, `Mirror sync
@@ -1225,15 +1247,17 @@ in progress?`); when that happens, use **Re-run failed jobs** a little later.
 
 ```text
 apps/web/                    React 18 + TypeScript + Vite + Tailwind + Monaco
-  src/auth/                  entry page (hero and its screen wall, sections, pipeline tour, playground), guest profiles, Supabase sign-in
+  src/auth/                  entry page (hero and its screen wall, sections, pipeline tour and its coaster, playground), guest profiles, Supabase sign-in
   src/cloud/                 an account's saved work: Supabase sync of drafts, progress, settings, notebook
   src/boot/                  the boot sequence (real system checks, the Astra star field)
   src/layout/                the VS Code-style workbench (resizable, hideable panels), top bar, status bar
   src/pwa/                   installing KAIRO as an app (the service worker is public/sw.js)
   src/workspace/             explorer, command palette and its commands
   src/fx/                    interaction layer: cursor, magnetic buttons, text, letter and scroll reveals, tilt,
-                             parallax, marquee, code-glyph canvas, star field and star flight, sounds
-  src/styles/                KAIRO components (kairo.css), motion (fx.css, astra.css), the entry page's editorial layer (entry.css)
+                             parallax, marquee, code-glyph canvas, star field, the coaster's geometry, the coaster drop,
+                             comic bursts, sounds
+  src/styles/                KAIRO components (kairo.css), motion (fx.css, astra.css), the entry page's editorial layer (entry.css),
+                             the comic layer: the coaster, the drop, the shouts (comic.css)
   src/cosmos/                moods, celebrations
   src/mascot/                Saarthi's avatar and the draggable companion
   src/profile/               XP, levels, badges, streaks, profile card
@@ -1296,6 +1320,8 @@ timeline
 | M6 Reviewable fixes and automatic re-verification | Done |
 | UI: the KAIRO console, boot sequence, Saarthi avatar, command palette, interactive entry page, badges | Done |
 | 17 more languages, HTML/CSS/React preview, Python notebook, extensions and formatters, AI autocomplete, sign-in options | Done |
+| 12 more languages (Haskell, OCaml, Standard ML, Racket, Clojure, F#, Visual Basic .NET, Octave, Objective-C, Crystal, AWK, VHDL), the notebook's browser kernel (Pyodide: variables kept, files, packages, figures, Stop/Restart), Saarthi fixes for problems found before a run (HTML and CSS checkers, live checks) and for notebook cells, the live runner rebuilt with the new images | Done (18–22 Dec 2026) |
+| The KAIRO coaster: a comic-book roller coaster along the pipeline tour, the coaster drop into the workspace, comic shouts for fixes ([docs/ui.md](docs/ui.md#the-kairo-coaster)) | Done (22 Dec 2026) |
 | Live site on Vercel without Docker ([kairo-ai-phi.vercel.app](https://kairo-ai-phi.vercel.app)): Vercel Sandbox runner, Saarthi on the Gemini API with AI Gateway as the backup, Supabase accounts with saved code, progress, badges and settings, daily keep-alive, streamed Saarthi chat, VS Code-style workspace, installable app | Done: [infra/vercel/README.md](infra/vercel/README.md) |
 | Hardening and teaching tools: Stop button, retries and circuit breakers, Saarthi limits per signed-in account, request logs and metrics, several runners with a load test, expected-output tests that teachers can share as files, teacher help levels, Delete account (also for guests), the simple view, Windows and WSL setup, a security review | Done and deployed (16–17 Dec 2026): [docs/scaling.md](docs/scaling.md), [docs/security.md](docs/security.md), [docs/windows.md](docs/windows.md) |
 | M7 Evaluation | In progress: the tools are ready ([docs/evaluation.md](docs/evaluation.md): mutation corpus, load test, study plan); Saarthi's fix accuracy with the real model and the classroom study are still to be run |

@@ -120,6 +120,8 @@ test("Saarthi's floating companion reacts to runs, and the workspace follows the
   await page.keyboard.type(";");
   await page.getByTestId("run-button").click();
   await expect(page.getByTestId("exit-line")).toContainText("exited with status 0");
+  // A clean run right after a failed one: a comic "FIXED!" pops up under the Run button.
+  await expect(page.getByTestId("shout")).toHaveAttribute("data-word", "FIXED!");
   await expect(bubble).toHaveAttribute("data-tone", "success");
   await expect(shell).toHaveAttribute("data-mood", /success|calm|typing/);
   await expect(page.getByTestId("badge-toast").first()).toBeVisible();

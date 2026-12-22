@@ -1,0 +1,21 @@
+#!/bin/bash
+# Run step of the VHDL profile: simulate the design that the "analyse" step
+# stored in /workspace (GHDL's work library, work-obj08.cf).
+#
+# A fixed script, never built from submitted text: it asks GHDL for the
+# top-level entity (the one no other unit instantiates) and passes that name,
+# as a single argument, to `ghdl -r`.
+#
+#   --stop-time=1ms                 a testbench with a free-running clock ends
+#                                   after 1 ms of simulated time instead of
+#                                   running until the wall-clock limit
+#   --ieee-asserts=disable-at-0     no "metavalue detected" warnings from
+#                                   numeric_std before the signals have values
+set -u
+work=/workspace
+if ! top=$(ghdl --find-top --std=08 --workdir="$work" 2>&1); then
+  # e.g. "ghdl:error: no top entity found"
+  printf '%s\n' "${top//\/usr\/bin\/ghdl-mcode/ghdl}" >&2
+  exit 1
+fi
+exec ghdl -r --std=08 --workdir="$work" "$top" --stop-time=1ms --ieee-asserts=disable-at-0

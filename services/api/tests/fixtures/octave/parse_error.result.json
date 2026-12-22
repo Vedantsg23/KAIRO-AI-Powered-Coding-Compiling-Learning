@@ -1,0 +1,20 @@
+{
+  "toolchain": "8.4.0",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "error: parse error near line 5 of file /workspace/main.m\n\n  syntax error\n\n>>> y = (x + 2;\n              ^\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

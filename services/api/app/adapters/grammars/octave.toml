@@ -1,0 +1,21 @@
+# GNU Octave 8 (octave-cli): parse errors (from the syntax check or the run)
+# and run-time errors with their call stack.
+#   error: parse error near line 4 of file /workspace/main.m
+#
+#     syntax error
+#
+#   >>> y = (x + 2;
+#                 ^
+#   error: 'totl' undefined
+#   error: called from
+#       main at line 4 column 1
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "octave.error"
+action = "block"
+parser = "octave-error"
+pattern = '''^(?:error|warning): .*$|^parse error:?$'''

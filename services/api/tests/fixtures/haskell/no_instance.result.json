@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\nmain.hs:3:15: error:\n    • No instance for (Num String) arising from the literal ‘1’\n    • In the first argument of ‘(+)’, namely ‘1’\n      In the expression: 1 + \"2\"\n      In an equation for ‘total’: total = 1 + \"2\"\n  |\n3 |   let total = 1 + \"2\"\n  |               ^\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

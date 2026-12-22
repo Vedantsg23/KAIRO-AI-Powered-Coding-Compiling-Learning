@@ -18,8 +18,14 @@ routes, the diagnostic format or the editor's code paths. Lua
 Then allow the image: add it to `allowed_images` in
 `services/runner/runner/config.py`, to `RUNNER_ALLOWED_IMAGES` and a
 `sandbox-<name>` build entry in `compose.yaml`, to `SANDBOX_IMAGES` in the
-`Makefile`, and to the `languages` matrix in `.github/workflows/ci.yml`. An
-image may serve several languages (the `scripting` image serves five).
+`Makefile`, and to the `languages` matrix in `.github/workflows/ci.yml`. For
+the live site on Vercel, also add it to `VERCEL_SANDBOX_IMAGES` in
+`services/api/app/config.py` and to `ALL_SPECS` in
+`infra/vercel/runner/build-snapshot.sh`, then rebuild the runner snapshot
+(`build-snapshot.sh <image>` in a VM started from the current snapshot adds
+just that image; see [infra/vercel/README.md](../infra/vercel/README.md)). An
+image may serve several languages (the `scripting` image serves five, the
+`functional` image five more).
 
 ## 2. Profile: `services/api/app/adapters/profiles/<id>.toml`
 

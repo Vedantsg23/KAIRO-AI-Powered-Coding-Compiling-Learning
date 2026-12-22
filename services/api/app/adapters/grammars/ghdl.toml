@@ -1,0 +1,25 @@
+# GHDL 4.1 analysis (ghdl -a --std=08 main.vhd).
+#   main.vhd:7:30:error: missing ";" at end of object declaration
+#     signal count : integer := 0
+#                                ^
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = true
+
+[[rules]]
+id = "ghdl.located"
+action = "diagnostic"
+caret = true
+pattern = '''^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+):\s?(?P<severity>error|warning|note):\s*(?P<message>.+)$'''
+
+[[rules]]
+id = "ghdl.compilation-error" # the summary after the errors above
+action = "ignore"
+pattern = '''^(?:/usr/bin/)?ghdl(?:-mcode)?:error: compilation error$'''
+
+[[rules]]
+id = "ghdl.unlocated"
+action = "diagnostic"
+severity = "error"
+pattern = '''^(?:/usr/bin/)?ghdl(?:-mcode)?:(?:error|fatal): (?P<message>.+)$'''

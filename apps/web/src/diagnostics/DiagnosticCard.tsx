@@ -140,7 +140,7 @@ export function DiagnosticCard(props: Props) {
               Raw output
             </button>
           )}
-          {props.saarthi && !stale && d.code !== "UNPARSED" && (
+          {props.saarthi && !stale && (
             <span className="ml-auto flex items-center gap-1.5">
               <Button
                 size="sm"
@@ -153,7 +153,7 @@ export function DiagnosticCard(props: Props) {
               >
                 <SaarthiMark size={14} /> Explain
               </Button>
-              {d.severity !== "info" && props.canFix !== false && (
+              {(d.severity !== "info" || d.code === "UNPARSED") && props.canFix !== false && (
                 <Button
                   size="sm"
                   variant="ghost"

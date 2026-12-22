@@ -20,6 +20,19 @@ const LANGUAGES: [string, string, string][] = [
   ["lua", "Lua", "main.lua"],
   ["bash", "Bash", "main.sh"],
   ["sql", "SQL", "main.sql"],
+  // Added in December 2026 (their images: functional, science, systems, dotnet).
+  ["haskell", "Haskell", "main.hs"],
+  ["ocaml", "OCaml", "main.ml"],
+  ["sml", "Standard ML", "main.sml"],
+  ["racket", "Racket", "main.rkt"],
+  ["clojure", "Clojure", "main.clj"],
+  ["fsharp", "F#", "main.fs"],
+  ["vbnet", "Visual Basic .NET", "main.vb"],
+  ["octave", "Octave", "main.m"],
+  ["objc", "Objective-C", "main.m"],
+  ["crystal", "Crystal", "main.cr"],
+  ["awk", "AWK", "main.awk"],
+  ["vhdl", "VHDL", "main.vhd"],
 ];
 
 type Entry = { id: string; outcome: string; expect: { stdout?: string; code?: string } };

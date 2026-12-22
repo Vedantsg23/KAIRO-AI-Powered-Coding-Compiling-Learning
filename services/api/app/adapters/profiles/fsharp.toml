@@ -1,0 +1,180 @@
+# Language profile: F# with the .NET 8 SDK (Ubuntu 24.04 package).
+#
+# main.fs is compiled with the SDK's F# compiler (fsc) directly: no project
+# file, no MSBuild and no NuGet (so no network). fsc copies FSharp.Core.dll
+# next to main.dll, where the runtime finds it. Top-level code runs from top
+# to bottom; a function marked [<EntryPoint>] works too. The program runs
+# like the C# one (dotnet exec, W^X double mapping off for the file-size
+# limit).
+
+schema_version = 2
+id = "fsharp"
+display_name = "F#"
+editor_mode = "fsharp"
+source_file = "main.fs"
+code_prefix = "FS"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = ".NET"
+declared_version = "8"
+image = "compiler-copilot/sandbox-dotnet:8.0"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["dotnet", "/opt/code-drishti/fsharp/fsc.dll", "--nologo", "--noframework", "--targetprofile:netcore",
+        "--target:exe", "--debug:portable", "--optimize-", "--consolecolors-",
+        "@/opt/code-drishti/fsharp/refs.rsp", "--out:/workspace/main.dll", "main.fs"]
+workdir = "/workspace"
+workspace_mode = "rw"
+env = { DOTNET_EnableWriteXorExecute = "0" }
+grammar = "fsc"
+[steps.limits]
+wall_time_ms = 45000
+cpu_time_s = 45
+memory_mb = 1024
+pids = 64
+output_kb = 64
+tmp_mb = 64
+file_size_mb = 64
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["dotnet", "exec", "--runtimeconfig", "/opt/code-drishti/csharp/app.runtimeconfig.json", "/workspace/main.dll"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+env = { DOTNET_EnableWriteXorExecute = "0" }
+grammar = "dotnet-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 384
+pids = 64
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "not-defined"
+pattern = '''\[FS0039\]$'''
+category = "name"
+code = "FS_NOT_DEFINED"
+
+[[classify]]
+id = "indentation"
+pattern = '''\[FS0058\]$|offside|[Pp]ossible incorrect indentation'''
+category = "syntax"
+code = "FS_INDENTATION"
+
+[[classify]]
+id = "syntax"
+pattern = '''\[FS0010\]$|\[FS0588\]$|\[FS3118\]$|\[FS1156\]$|\[FS0597\]$|[Uu]nexpected .* in|[Ii]ncomplete structured construct|[Uu]nmatched'''
+category = "syntax"
+code = "FS_SYNTAX_ERROR"
+
+[[classify]]
+id = "argument-count"
+pattern = '''\[FS0003\]$|This value is not a function and cannot be applied|\[FS0505\]$|\[FS0501\]$'''
+category = "type"
+code = "FS_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "unit"
+pattern = '''\[FS0020\]$|implicitly ignored'''
+category = "type"
+code = "FS_VALUE_IGNORED"
+
+[[classify]]
+id = "mutable"
+pattern = '''\[FS0027\]$|not mutable'''
+category = "other"
+code = "FS_NOT_MUTABLE"
+
+[[classify]]
+id = "type"
+pattern = '''\[FS0001\]$|\[FS0193\]$|\[FS0041\]$|\[FS0043\]$|\[FS0072\]$|type mismatch|[Tt]his expression was expected to have type'''
+category = "type"
+code = "FS_TYPE_MISMATCH"
+
+[[classify]]
+id = "incomplete-match"
+pattern = '''\[FS0025\]$'''
+category = "other"
+code = "FS_INCOMPLETE_MATCH"
+
+[[classify]]
+id = "unused"
+pattern = '''\[FS1182\]$'''
+category = "other"
+code = "FS_UNUSED"
+
+[[classify]]
+id = "divide"
+pattern = '''^DivideByZeroException'''
+category = "runtime"
+code = "FS_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "index"
+pattern = '''^(?:IndexOutOfRangeException|ArgumentOutOfRangeException|ArgumentException: The index was outside the range)'''
+category = "runtime"
+code = "FS_INDEX_OUT_OF_RANGE"
+
+[[classify]]
+id = "match"
+pattern = '''^MatchFailureException'''
+category = "runtime"
+code = "FS_MATCH_FAILURE"
+
+[[classify]]
+id = "key"
+pattern = '''^KeyNotFoundException'''
+category = "runtime"
+code = "FS_KEY_NOT_FOUND"
+
+[[classify]]
+id = "null"
+pattern = '''^NullReferenceException'''
+category = "runtime"
+code = "FS_NULL_REFERENCE"
+
+[[classify]]
+id = "format"
+pattern = '''^FormatException'''
+category = "runtime"
+code = "FS_FORMAT_ERROR"
+
+[[classify]]
+id = "empty"
+pattern = '''^ArgumentException: The input list was empty|^ArgumentException: The input sequence was empty|^InvalidOperationException: Sequence contains no elements'''
+category = "runtime"
+code = "FS_EMPTY_COLLECTION"
+
+[[classify]]
+id = "stack"
+pattern = '''^StackOverflowException|^Stack overflow'''
+category = "memory"
+code = "FS_STACK_OVERFLOW"
+
+[[classify]]
+id = "arithmetic-overflow"
+pattern = '''^OverflowException'''
+category = "runtime"
+code = "FS_ARITHMETIC_OVERFLOW"
+
+[[classify]]
+id = "oom"
+pattern = '''^OutOfMemoryException|^Out of memory'''
+category = "memory"
+code = "FS_OUT_OF_MEMORY"
+
+[[classify]]
+id = "uncaught"
+pattern = '''^\w*Exception\b'''
+category = "runtime"
+code = "FS_UNHANDLED_EXCEPTION"

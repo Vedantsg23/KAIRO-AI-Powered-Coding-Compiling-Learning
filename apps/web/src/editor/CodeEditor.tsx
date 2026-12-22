@@ -5,6 +5,7 @@ import type { LiveProblem } from "../live/analyze";
 import type { CodeSymbol } from "../live/insights";
 import { AI_COMPLETE_DELAY_MS, registerIntellisense, setIntelContext } from "./intellisense/providers";
 import { MONACO_SEVERITY, type MarkerSpec } from "./markers";
+import { attachHtmlCheck } from "./htmlCheck";
 import { ensureReactTypes, monaco } from "./monaco";
 
 /** A problem reported by one of Monaco's language services. */
@@ -234,6 +235,8 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
     if (import.meta.env.DEV || import.meta.env.VITE_E2E === "1") (window as unknown as { __kairoEditor?: unknown }).__kairoEditor = editor;
 
     modelSub.current = model.onDidChangeContent(() => latest.current.onChange(model.getValue()));
+    // HTML has no checker in Monaco: html-validate's findings arrive as "html" markers (editor/htmlCheck.ts).
+    const htmlCheck = attachHtmlCheck(monaco, editor);
     const cursorSub = editor.onDidChangeCursorPosition((e) =>
       latest.current.onCursorChange?.(e.position.lineNumber, e.position.column),
     );
@@ -280,6 +283,7 @@ export const CodeEditor = forwardRef<CodeEditorHandle, Props>(function CodeEdito
     return () => {
       modelSub.current?.dispose();
       markerSub.dispose();
+      htmlCheck.dispose();
       cursorSub.dispose();
       const current = editor.getModel();
       editor.dispose();

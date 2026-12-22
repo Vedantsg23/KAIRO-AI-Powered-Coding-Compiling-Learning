@@ -1,0 +1,170 @@
+# Language profile: Haskell with GHC 9.4 (Ubuntu 24.04 package).
+#
+# main.hs is compiled to a native program without optimisation (-O0 builds
+# fastest); build files go to /tmp, so the workspace keeps only the program.
+# The program's runtime gets fixed limits (-with-rtsopts): a 64 MB stack and a
+# 256 MB heap, so deep recursion and memory hogs end with GHC's own "stack
+# overflow" / "Heap exhausted" message before the sandbox has to step in.
+
+schema_version = 2
+id = "haskell"
+display_name = "Haskell"
+editor_mode = "haskell"
+source_file = "main.hs"
+code_prefix = "HS"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "GHC"
+declared_version = "9.4"
+image = "compiler-copilot/sandbox-functional:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["ghc", "-O0", "-v0", "-fdiagnostics-color=never", "-ferror-spans", "-outputdir", "/tmp/ghc",
+        "-rtsopts=some", "-with-rtsopts=-K64m -M256m", "-o", "/workspace/main", "main.hs"]
+workdir = "/workspace"
+workspace_mode = "rw"
+grammar = "ghc"
+[steps.limits]
+wall_time_ms = 45000
+cpu_time_s = 45
+memory_mb = 1024
+pids = 64
+output_kb = 64
+tmp_mb = 256
+file_size_mb = 128
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["/workspace/main"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "ghc-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 384
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "no-main"
+pattern = '''The IO action .main. is not defined'''
+category = "name"
+code = "HS_NO_MAIN"
+
+[[classify]]
+id = "not-in-scope"
+pattern = '''not in scope|Not in scope'''
+category = "name"
+code = "HS_NOT_IN_SCOPE"
+
+[[classify]]
+id = "do-block"
+pattern = '''The last statement in a .do. block must be an expression|Empty .do. block|[Ii]ndentation of'''
+category = "syntax"
+code = "HS_INDENTATION"
+
+[[classify]]
+id = "parse"
+pattern = '''[Pp]arse error|lexical error|Unexpected .* in|unterminated|possibly incorrect indentation'''
+category = "syntax"
+code = "HS_PARSE_ERROR"
+
+[[classify]]
+id = "argument-count"
+pattern = '''is applied to (?:too many|too few|\w+) (?:value )?arguments?,?\s+but|has \w+ (?:value )?arguments?,?\s+but its type|Couldn't match expected type .* with actual type .*->'''
+category = "type"
+code = "HS_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "no-instance"
+pattern = '''No instance for|Ambiguous type variable'''
+category = "type"
+code = "HS_NO_INSTANCE"
+
+[[classify]]
+id = "type-mismatch"
+pattern = '''Couldn't match|Occurs check|cannot construct the infinite type'''
+category = "type"
+code = "HS_TYPE_MISMATCH"
+
+[[classify]]
+id = "duplicate"
+pattern = '''Multiple declarations of|Conflicting definitions for|Duplicate type signatures'''
+category = "name"
+code = "HS_DUPLICATE_DEFINITION"
+
+[[classify]]
+id = "missing-binding"
+pattern = '''lacks an accompanying binding'''
+category = "name"
+code = "HS_SIGNATURE_WITHOUT_BINDING"
+
+[[classify]]
+id = "incomplete-patterns"
+pattern = '''Non-exhaustive patterns|Pattern match\(es\) are non-exhaustive'''
+category = "runtime"
+code = "HS_NON_EXHAUSTIVE_PATTERNS"
+
+[[classify]]
+id = "unused"
+pattern = '''Defined but not used|-Wunused'''
+category = "other"
+code = "HS_UNUSED"
+
+[[classify]]
+id = "empty-list"
+pattern = '''(?:head|tail|init|last|maximum|minimum|foldr1|foldl1|cycle): empty list|empty list'''
+category = "runtime"
+code = "HS_EMPTY_LIST"
+
+[[classify]]
+id = "index"
+pattern = '''!!: index too large|!!: negative index|index out of range|[Ii]ndex out of bounds|Ix\{.*\}\.index'''
+category = "runtime"
+code = "HS_INDEX_OUT_OF_RANGE"
+
+[[classify]]
+id = "divide"
+pattern = '''divide by zero'''
+category = "runtime"
+code = "HS_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "read"
+pattern = '''Prelude\.read: no parse|Prelude\.read: ambiguous parse'''
+category = "runtime"
+code = "HS_READ_NO_PARSE"
+
+[[classify]]
+id = "end-of-input"
+pattern = '''end of file'''
+category = "runtime"
+code = "HS_END_OF_INPUT"
+
+[[classify]]
+id = "undefined"
+pattern = '''Prelude\.undefined'''
+category = "runtime"
+code = "HS_UNDEFINED"
+
+[[classify]]
+id = "stack"
+pattern = '''[Ss]tack (?:space )?overflow'''
+category = "memory"
+code = "HS_STACK_OVERFLOW"
+
+[[classify]]
+id = "heap"
+pattern = '''Heap exhausted|out of memory'''
+category = "memory"
+code = "HS_OUT_OF_MEMORY"

@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, FileCode2, Loader2, WifiOff, X, Zap } from "lucide-react";
 import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ApiError, api } from "./api/client";
-import type { Execution, Language, RawOutputReference } from "./api/types";
+import type { Execution, Language, RawOutputReference, SourceProblem } from "./api/types";
 import { SaarthiPanel, type LiveFixResult } from "./assistant/SaarthiPanel";
 import { LoginPage } from "./auth/LoginPage";
 import { useAuth } from "./auth/useAuth";
@@ -22,7 +22,7 @@ import { formatMs } from "./execution/pipeline";
 import { RunPipeline } from "./execution/RunPipeline";
 import { useExecution } from "./execution/useExecution";
 import { FxContext, useFinePointer } from "./fx/context";
-import { StarFlight } from "./fx/Curtain";
+import { CoasterDrop } from "./fx/CoasterDrop";
 import { MagneticField } from "./fx/MagneticField";
 import { Spot, useSpotlight } from "./fx/pointer";
 import { play, useSound } from "./fx/sound";
@@ -38,6 +38,7 @@ import { sourceHash } from "./lib/hash";
 import { useHealth, useMediaQuery, useTheme, type Theme } from "./lib/hooks";
 import { load, migrateLegacyKeys, save } from "./lib/storage";
 import type { LiveProblem } from "./live/analyze";
+import { topicCode } from "./live/topics";
 import { LIVE_LANGUAGES } from "./live/support";
 import { useLiveCheck, type LiveState } from "./live/useLiveCheck";
 import { ExampleGallery } from "./onboarding/ExampleGallery";
@@ -563,13 +564,51 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
     [openSaarthi, saarthi, execution, currentHash, stale],
   );
   const suggestFix = useCallback(
-    (diagnosticId: string) => {
+    (diagnosticId: string | null) => {
       openSaarthi();
       if (!saarthi.enabled || !execution?.terminal || !currentHash || stale) return;
-      setSelectedId(diagnosticId);
+      if (diagnosticId) setSelectedId(diagnosticId);
       void saarthi.suggestFix({ executionId: execution.id, sourceHash: currentHash, diagnosticId, evidence: execution.evidence });
     },
     [openSaarthi, saarthi, execution, currentHash, stale],
+  );
+
+  // Saarthi (AI) fix for a problem the editor found while typing: no run needed (HTML, CSS and
+  // React never run on the server; for other languages it is a head start before running).
+  const editorFixTarget = useRef<{ fixId: string | null; message: string; line: number } | null>(null);
+  const suggestLiveFix = useCallback(
+    (problem: LiveProblem) => {
+      openSaarthi();
+      if (!saarthi.enabled || !currentHash || !language) return;
+      const checker = (p: LiveProblem) =>
+        p.origin === "service"
+          ? `${/\(([^()]+ checker)\)$/.exec(p.message)?.[1] ?? "language checker"} in the editor`
+          : p.kind === "typo"
+            ? "Typo Guard"
+            : p.kind === "tip"
+              ? "Saarthi tips (rule-based)"
+              : "live syntax check";
+      const toProblem = (p: LiveProblem): SourceProblem => ({
+        message: p.message.slice(0, 500),
+        line: p.startLine,
+        column: p.startColumn,
+        endLine: p.endLine,
+        endColumn: p.endColumn,
+        severity: p.severity === "warning" ? "warning" : p.kind === "tip" ? "info" : "error",
+        code: topicCode(p.topic),
+        checker: checker(p),
+      });
+      const others = liveProblems.filter((p) => p !== problem && p.kind !== "tip").slice(0, 5);
+      editorFixTarget.current = { fixId: null, message: problem.message, line: problem.startLine };
+      void saarthi.suggestSourceFix({
+        languageId: language.id,
+        source,
+        sourceHash: currentHash,
+        fileName: language.sourceFile,
+        problems: [toProblem(problem), ...others.map(toProblem)],
+      });
+    },
+    [openSaarthi, saarthi, currentHash, language, liveProblems, source],
   );
 
   const pendingVerify = useRef<{ fixId: string; executionId: string } | null>(null);
@@ -581,13 +620,41 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
       saarthi.markApplied(fix.fixId, source);
       replaceSource(fix.patchedSource);
       play("fix");
-      if (runAfter) {
+      if (fix.basis === "editor" && editorFixTarget.current) editorFixTarget.current.fixId = fix.fixId;
+      if (runAfter && !isBrowserLanguage(activeId)) {
         const accepted = await startRun(fix.patchedSource, stdin);
         if (accepted) pendingVerify.current = { fixId: fix.fixId, executionId: accepted.id };
       }
     },
-    [saarthi, currentHash, source, replaceSource, startRun, stdin],
+    [saarthi, currentHash, source, replaceSource, startRun, stdin, activeId],
   );
+  // A fix based on the editor's findings is first checked by the editor itself: once the checkers
+  // have re-read the patched code, is the problem still reported? (A run, when there is one, decides.)
+  const liveProblemsRef = useRef(liveProblems);
+  liveProblemsRef.current = liveProblems;
+  useEffect(() => {
+    const fix = saarthi.fix;
+    const target = editorFixTarget.current;
+    if (!fix || fix.basis !== "editor" || saarthi.applied?.fixId !== fix.fixId || !target || target.fixId !== fix.fixId) return;
+    if (saarthi.verdict?.fixId === fix.fixId || source !== fix.patchedSource) return;
+    const timer = window.setTimeout(() => {
+      const same = (m: string) => m === target.message || m.replace(/\s+\(.*checker\)$/, "") === target.message.replace(/\s+\(.*checker\)$/, "");
+      const still = liveProblemsRef.current.some((p) => same(p.message) && Math.abs(p.startLine - target.line) <= 3);
+      const others = liveProblemsRef.current.filter((p) => p.kind !== "tip").length;
+      saarthi.checkedByEditor(
+        fix.fixId,
+        !still,
+        still
+          ? "The editor's checker still reports this problem. Undo the change or ask Saarthi to explain it."
+          : others > 0
+            ? `The editor's checker no longer reports this problem (${others} other${others === 1 ? "" : "s"} left).`
+            : isBrowserLanguage(activeId)
+              ? "The editor's checker no longer reports this problem. Look at the preview to check the result."
+              : "The editor's checker no longer reports this problem. Run the program to verify it.",
+      );
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [saarthi, source, activeId]);
   // A run of exactly the patched code (either "Apply & verify" or a later
   // Run) is sent to Saarthi's verify endpoint when it finishes.
   useEffect(() => {
@@ -651,7 +718,9 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
   }, [liveFix, live.text, live.status, live.problems, source]);
 
   // ------------------------------------- progress, badges and the companion
-  const { burst } = useCelebrate();
+  const { burst, shout } = useCelebrate();
+  /** Where the comic shouts pop up: just under the Run button. */
+  const shoutFrom = () => document.querySelector('[data-testid="run-button"]');
   const companion = useCompanion(saarthi.pending !== null);
   const { say } = companion;
   const progressRef = useRef(loadProgress(profile.id));
@@ -676,10 +745,11 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
         burst({ y: 110, count: 40, spread: 190 });
       } else if (outcome.levelUp) {
         burst({ y: 110, count: 32, spread: 170 });
+        shout("LEVEL UP!", { tone: "warn" });
       }
       return outcome;
     },
-    [profile.id, motion, burst],
+    [profile.id, motion, burst, shout],
   );
   useEffect(() => {
     if (!xpPulse) return;
@@ -694,6 +764,8 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
 
   // Every finished run counts once; then Saarthi reacts to it.
   const recorded = useRef(new Set<string>());
+  // The last finished run failed: a clean run now gets a "FIXED!".
+  const failedBefore = useRef(false);
   useEffect(() => {
     if (!latest?.terminal || recorded.current.has(latest.id)) return;
     recorded.current.add(latest.id);
@@ -707,6 +779,8 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
     if (latest.state !== "REJECTED") {
       play(succeeded ? "success" : "error");
       if (motion) setSweep({ id: latest.id, ok: succeeded });
+      if (succeeded && failedBefore.current) shout("FIXED!", { tone: "brand", from: shoutFrom() });
+      failedBefore.current = !succeeded;
     }
     if (outcome.levelUp) {
       say(`Level up! You are now a ${outcome.levelUp.name}.`, "badge");
@@ -719,7 +793,7 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
         reaction.explain && saarthi.enabled ? { label: "Explain it with Saarthi", onClick: () => explain(firstError) } : undefined,
       );
     }
-  }, [latest, record, say, saarthi.enabled, explain, motion, cloud]);
+  }, [latest, record, say, saarthi.enabled, explain, motion, cloud, shout]);
 
   const explained = useRef(new Set<string>());
   const { react } = companion;
@@ -743,8 +817,9 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
     verified.current.add(verdict.fixId);
     record({ type: "verified" });
     play("success");
+    shout("VERIFIED!", { tone: "brand", from: shoutFrom() });
     say("Verified by a real run: the fix works.", "success");
-  }, [saarthi.verdict, record, say]);
+  }, [saarthi.verdict, record, say, shout]);
 
   useEffect(() => {
     if (greeted.has(profile.id)) return;
@@ -955,6 +1030,7 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
       onFix={suggestFix}
       canFix={(saarthi.status?.helpLevel ?? "full") === "full"}
       onApplyLiveFix={(problem) => applyLiveFix(problem, false)}
+      onSaarthiLiveFix={saarthi.enabled ? suggestLiveFix : undefined}
       bare={bare}
       actions={bare ? undefined : panelActions}
     />
@@ -978,6 +1054,7 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
       liveProblem={liveFocus}
       liveCount={liveProblems.length}
       onApplyLiveFix={applyLiveFix}
+      onSaarthiLiveFix={suggestLiveFix}
       liveFixResult={liveFix}
       mood={companion.mood}
       liveProblems={liveProblems}
@@ -1084,6 +1161,7 @@ function Workspace({ profile, cloud, onSignOut, onDeleteAccount, motion, onToggl
         execution={execution}
         stale={stale}
         languageName={language?.displayName ?? ""}
+        browserChecker={activeId === "html" ? "HTML checker" : activeId === "css" ? "CSS checker" : undefined}
       />
     </section>
   );
@@ -1660,7 +1738,7 @@ export function App() {
         </CelebrateProvider>
         </SaarthiHelloProvider>
         {motion && fine && <MagneticField />}
-        {curtain && <StarFlight onDone={endCurtain} />}
+        {curtain && <CoasterDrop onDone={endCurtain} />}
         {auth.recovery && <NewPasswordDialog onDone={auth.endRecovery} />}
         {boot !== "off" && <BootSequence motion={motion} onLeave={() => setBoot("leaving")} onDone={() => setBoot("off")} />}
       </div>
@@ -1678,6 +1756,7 @@ const AnalyzerStrip = memo(function AnalyzerStrip({
   execution,
   stale,
   languageName,
+  browserChecker,
 }: {
   live: LiveState;
   liveCount: number;
@@ -1687,11 +1766,22 @@ const AnalyzerStrip = memo(function AnalyzerStrip({
   execution: Execution | null;
   stale: boolean;
   languageName: string;
+  /** The editor's own checker for a browser language with no tree-sitter check (HTML, CSS). */
+  browserChecker?: string;
 }) {
   const { stats } = live;
   const ms = (v: number | null) => (v === null ? "-" : v < 10 ? `${v.toFixed(1)} ms` : `${Math.round(v)} ms`);
   let liveView;
-  if (live.status === "unsupported") {
+  if (live.status === "unsupported" && browserChecker) {
+    liveView = (
+      <span className="flex items-center gap-1.5" data-testid="live-status" title={`The ${browserChecker} reads the code while you type; its problems are listed in the Problems panel.`}>
+        {checkerCount > 0 ? <Zap size={12} className="text-warn-fg" /> : <CheckCircle2 size={12} className="text-brand-fg" />}
+        <span className={checkerCount > 0 ? "text-warn-fg" : ""}>
+          {checkerCount > 0 ? `${checkerCount} problem${checkerCount === 1 ? "" : "s"} · ${browserChecker}` : `${browserChecker}: no problems`}
+        </span>
+      </span>
+    );
+  } else if (live.status === "unsupported") {
     liveView = (
       <span className="flex items-center gap-1.5" title="Problems appear when you run the code">
         <CircleDashed size={12} /> No live check for {languageName}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, type AskRequest } from "../api/client";
-import type { AssistantStatus, ChatTurn, Explanation, FixProposal, FixVerdict } from "../api/types";
+import type { AssistantStatus, ChatTurn, Explanation, FixProposal, FixVerdict, SourceProblem } from "../api/types";
 import { offlineAnswer, type OfflineContext } from "./offline";
 
 export interface ChatMessage {
@@ -43,6 +43,10 @@ export interface SaarthiApi {
   error: string | null;
   explain(args: { executionId: string; sourceHash: string; diagnosticId?: string | null; question?: string | null; evidence?: string | null }): Promise<void>;
   suggestFix(args: { executionId: string; sourceHash: string; diagnosticId?: string | null; evidence?: string | null }): Promise<void>;
+  /** A fix for a problem the editor found before any run (live check, Typo Guard, TS/HTML/CSS checkers). */
+  suggestSourceFix(args: { languageId: string; source: string; sourceHash: string; fileName?: string | null; problems: SourceProblem[] }): Promise<void>;
+  /** The editor's checker re-read the patched code: record what it found (no server run involved). */
+  checkedByEditor(fixId: string, gone: boolean, message: string): void;
   markApplied(fixId: string, before: string): void;
   verify(fixId: string, executionId: string, evidence?: string | null): Promise<void>;
   /**
@@ -133,6 +137,39 @@ export function useSaarthi(): SaarthiApi {
     } finally {
       setPending(null);
     }
+  }, []);
+
+  const suggestSourceFix = useCallback<SaarthiApi["suggestSourceFix"]>(async (args) => {
+    setPending("fix");
+    setError(null);
+    setVerdict(null);
+    setApplied(null);
+    try {
+      setFix(await api.fixSource(args));
+    } catch (e) {
+      setFix(null);
+      setError(message(e));
+    } finally {
+      setPending(null);
+    }
+  }, []);
+
+  const checkedByEditor = useCallback<SaarthiApi["checkedByEditor"]>((fixId, gone, text) => {
+    setVerdict((current) =>
+      current?.fixId === fixId && current.verdict !== "checked"
+        ? current // a real run's verdict wins
+        : {
+            fixId,
+            executionId: "",
+            verdict: gone ? "checked" : "not_fixed",
+            verified: false,
+            message: text,
+            beforeState: "NOT_RUN",
+            afterState: "NOT_RUN",
+            beforeErrors: 1,
+            afterErrors: gone ? 0 : 1,
+          },
+    );
   }, []);
 
   const verify = useCallback<SaarthiApi["verify"]>(async (fixId, executionId, evidence) => {
@@ -272,6 +309,8 @@ export function useSaarthi(): SaarthiApi {
     error,
     explain,
     suggestFix,
+    suggestSourceFix,
+    checkedByEditor,
     markApplied: useCallback((fixId: string, before: string) => {
       setApplied({ fixId, before });
       setVerdict(null);

@@ -1,0 +1,471 @@
+/*
+ * Comic-book touches: the KAIRO coaster on the entry page's pipeline tour,
+ * comic panels and speech bubbles in the tour, the coaster drop that opens
+ * the workspace, and the "shouts" (VERIFIED!, FIXED!) inside it. Ink is the
+ * theme's foreground; the bursts keep a dark ink and a bright fill in both
+ * themes so their words always read. Every animation here stops with motion
+ * off (the app's setting or the system's reduced-motion preference).
+ */
+
+.k-comic-word {
+  font-family: Bangers, Impact, "Arial Black", system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+/* ------------------------------------------------- comic panels, bubbles */
+
+/* A panel with an ink border and a hard offset shadow, slightly off-square. */
+.k-comic-panel {
+  border: 2.5px solid var(--cd-fg) !important;
+  border-radius: 10px !important;
+  box-shadow: 6px 6px 0 var(--cd-fg) !important;
+  rotate: -0.4deg;
+}
+/* A corner of halftone dots, like printed shading. */
+.k-comic-panel::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46%;
+  height: 58%;
+  border-bottom-right-radius: 8px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--cd-fg) 20%, transparent) 1.1px, transparent 1.6px) 0 0 / 8px 8px;
+  -webkit-mask-image: linear-gradient(315deg, #000, transparent 70%);
+  mask-image: linear-gradient(315deg, #000, transparent 70%);
+  pointer-events: none;
+}
+.k-comic-bubble {
+  border: 2px solid var(--cd-fg) !important;
+  box-shadow: 3px 3px 0 var(--cd-fg) !important;
+}
+
+/* ---------------------------------------------------- the KAIRO coaster */
+
+.k-coaster {
+  position: relative;
+  width: 100%;
+  height: clamp(132px, 24vh, 226px);
+  overflow: hidden;
+  border: 2.5px solid var(--cd-fg);
+  border-radius: 10px;
+  background: var(--cd-surface);
+  box-shadow: 6px 6px 0 var(--cd-fg);
+}
+/* Halftone shading that fades upwards. */
+.k-coaster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, color-mix(in oklab, var(--cd-fg) 17%, transparent) 1.05px, transparent 1.55px) 0 0 / 8px 8px;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 80%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 80%);
+  pointer-events: none;
+}
+.k-coaster-svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.k-coaster-caption {
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  z-index: 1;
+  padding: 3px 9px 2px;
+  border: 2px solid #0b1510;
+  border-radius: 3px;
+  background: var(--cd-accent);
+  color: #0b1510;
+  box-shadow: 3px 3px 0 var(--cd-fg);
+  font-family: Bangers, Impact, "Arial Black", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -1.5deg;
+  pointer-events: none;
+}
+.k-coaster-caption span {
+  opacity: 0.75;
+}
+@media (max-width: 1023px) {
+  .k-coaster {
+    height: clamp(92px, 15vh, 140px);
+    border-width: 2px;
+    box-shadow: 4px 4px 0 var(--cd-fg);
+  }
+  .k-coaster-caption {
+    font-size: 11.5px;
+  }
+  .k-coaster-caption span {
+    display: none;
+  }
+}
+/* On a short phone screen the tour needs every pixel for its text. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .k-coaster {
+    display: none;
+  }
+}
+
+.k-coaster-ground {
+  fill: none;
+  stroke: var(--cd-fg);
+  stroke-width: 3;
+}
+.k-coaster-hatch {
+  stroke: color-mix(in oklab, var(--cd-fg) 24%, transparent);
+  stroke-width: 1.6;
+}
+.k-coaster-post line,
+.k-coaster-post-line {
+  stroke: color-mix(in oklab, var(--cd-fg) 42%, transparent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.k-coaster-post .k-coaster-brace {
+  stroke-width: 1.6;
+}
+.k-coaster-tunnel-back {
+  fill: color-mix(in oklab, var(--cd-info) 16%, var(--cd-surface));
+}
+.k-coaster-ties {
+  fill: none;
+  stroke: color-mix(in oklab, var(--cd-fg) 55%, transparent);
+  stroke-width: 15;
+  stroke-dasharray: 2.5 10;
+}
+.k-coaster-rail {
+  fill: none;
+  stroke: var(--cd-fg);
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
+.k-coaster-rail-gap {
+  fill: none;
+  stroke: var(--cd-surface);
+  stroke-width: 3.2;
+}
+.k-coaster-trail {
+  fill: none;
+  stroke: var(--cd-brand);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+
+.k-coaster-platform {
+  fill: var(--cd-fg);
+}
+.k-coaster-tag {
+  fill: var(--cd-surface);
+  stroke: var(--cd-fg);
+  stroke-width: 2;
+}
+.k-coaster-tag-text {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: var(--cd-muted);
+}
+.k-coaster-stop[data-state="done"] .k-coaster-tag-text {
+  fill: var(--cd-brand-fg);
+}
+.k-coaster-stop[data-state="now"] .k-coaster-tag {
+  fill: var(--cd-brand);
+}
+.k-coaster-stop[data-state="now"] .k-coaster-tag-text {
+  fill: var(--cd-on-brand);
+}
+
+/* The cart. */
+.k-coaster-speed line {
+  stroke: var(--cd-fg);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.k-coaster-lean,
+.k-coaster-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.k-coaster-body[data-arrived="true"] {
+  animation: k-coaster-bump 0.5s cubic-bezier(0.3, 1.6, 0.4, 1) both;
+}
+@keyframes k-coaster-bump {
+  0% {
+    transform: scale(1.12, 0.84);
+  }
+  55% {
+    transform: scale(0.95, 1.08);
+  }
+}
+.k-coaster-wheel {
+  fill: var(--cd-fg);
+  stroke: var(--cd-surface);
+  stroke-width: 2.5;
+}
+.k-coaster-shell {
+  fill: var(--cd-brand);
+  stroke: var(--cd-fg);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.k-coaster-screen {
+  fill: var(--cd-surface);
+  stroke: var(--cd-fg);
+  stroke-width: 2;
+}
+.k-coaster-code {
+  fill: color-mix(in oklab, var(--cd-fg) 50%, transparent);
+}
+.k-coaster-code-a {
+  fill: var(--cd-info);
+}
+.k-coaster-code-c {
+  fill: var(--cd-accent);
+}
+.k-coaster-lamp {
+  fill: var(--tone);
+  stroke: var(--cd-fg);
+  stroke-width: 2;
+}
+
+.k-coaster-tunnel path {
+  fill: none;
+  stroke: var(--cd-fg);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.k-coaster-sign {
+  fill: var(--cd-accent);
+  stroke: #0b1510;
+  stroke-width: 2.5;
+}
+.k-coaster-sign-text {
+  font-family: Bangers, Impact, "Arial Black", system-ui, sans-serif;
+  font-size: 19px;
+  letter-spacing: 0.14em;
+  fill: #0b1510;
+}
+
+/* The comic sounds. */
+.k-coaster-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.25) rotate(-14deg);
+  transition:
+    opacity 0.16s ease-in,
+    transform 0.16s ease-in;
+}
+.k-coaster-burst[data-on="true"] {
+  opacity: 1;
+  transform: none;
+  animation: k-comic-pop 0.5s cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+@keyframes k-comic-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.25) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.k-coaster-burst-star {
+  fill: color-mix(in oklab, var(--tone) 70%, #ffffff);
+  stroke: #0b1510;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.k-coaster-burst-shadow {
+  fill: var(--cd-fg);
+}
+.k-coaster-word {
+  font-family: Bangers, Impact, "Arial Black", system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  fill: #0b1510;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+}
+
+.k-coaster[data-still] *,
+.k-coaster[data-still] *::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ------------------------------------------- the drop into the workspace */
+
+.k-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--cd-surface);
+  animation: k-drop-out 0.36s ease-in 0.82s forwards;
+}
+.k-drop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, color-mix(in oklab, var(--cd-fg) 15%, transparent) 1.3px, transparent 1.9px) 0 0 / 11px 11px;
+  -webkit-mask-image: radial-gradient(ellipse at 70% 80%, #000, transparent 70%);
+  mask-image: radial-gradient(ellipse at 70% 80%, #000, transparent 70%);
+}
+/* Opacity only, so the fade runs off the main thread while the workspace mounts. */
+@keyframes k-drop-out {
+  to {
+    opacity: 0;
+  }
+}
+.k-drop-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.k-drop-svg path {
+  animation: k-drop-fade 0.18s ease-out both;
+}
+@keyframes k-drop-fade {
+  from {
+    opacity: 0;
+  }
+}
+.k-drop-track {
+  fill: none;
+  stroke: var(--cd-fg);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.k-drop-track-gap {
+  fill: none;
+  stroke: var(--cd-surface);
+  stroke-width: 4;
+}
+/* Moved by a Web Animation of its transform (off the main thread). */
+.k-drop-cart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.k-drop-cart svg {
+  position: absolute;
+  overflow: visible;
+}
+.k-drop-shout {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  translate: -50% -50%;
+  animation: k-comic-pop 0.42s cubic-bezier(0.2, 1.5, 0.35, 1) both;
+}
+.k-drop-label {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cd-fg);
+}
+
+/* ------------------------------------------- shouts inside the workspace */
+
+.k-shout {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  translate: -50% -50%;
+  animation: k-shout 1.5s cubic-bezier(0.2, 1.4, 0.35, 1) both;
+}
+@keyframes k-shout {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-16deg);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  26% {
+    transform: scale(1) rotate(-3deg);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9) rotate(-3deg) translateY(-14px);
+  }
+}
+.k-burst-svg {
+  display: block;
+  overflow: visible;
+}
+.k-burst-star {
+  fill: color-mix(in oklab, var(--tone, var(--cd-brand)) 70%, #ffffff);
+  stroke: #0b1510;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.k-burst-shadow {
+  fill: #0b1510;
+  opacity: 0.85;
+}
+.k-burst-word {
+  font-family: Bangers, Impact, "Arial Black", system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  fill: #0b1510;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-coaster *,
+  .k-shout,
+  .k-drop,
+  .k-drop * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The coaster's scenery, beside the ride on a wide screen. */
+.k-coaster-pole {
+  stroke: var(--cd-fg);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.k-coaster-sign-big {
+  font-size: 23px;
+}
+.k-coaster-flag {
+  fill: #ffffff;
+}
+.k-coaster-flag-check {
+  fill: #0b1510;
+}
+.k-coaster-flag-edge {
+  fill: none;
+  stroke: var(--cd-fg);
+  stroke-width: 3;
+}

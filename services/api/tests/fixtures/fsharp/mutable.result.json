@@ -1,0 +1,20 @@
+{
+  "toolchain": "8.0.134",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\n/workspace/main.fs(2,1): error FS0027: This value is not mutable. Consider using the mutable keyword, e.g. 'let mutable count = expression'.\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

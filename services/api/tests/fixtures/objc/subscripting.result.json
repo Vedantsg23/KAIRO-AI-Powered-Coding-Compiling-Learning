@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghdl 4.1.0, clang 17.0.6 + gnustep-base 1.29.0, crystal 1.11.2, gawk 5.2.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "main.m:8:17: warning: property 'count' requires method 'count' to be defined - use @synthesize, @dynamic or provide a method implementation in this class implementation [-Wobjc-property-implementation]\nmain.m:4:33: note: property declared here\nmain.m:8:17: warning: property 'count' requires method 'setCount:' to be defined - use @synthesize, @dynamic or provide a method implementation in this class implementation [-Wobjc-property-implementation]\nmain.m:4:33: note: property declared here\nmain.m:18:65: error: array subscript is not an integer\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

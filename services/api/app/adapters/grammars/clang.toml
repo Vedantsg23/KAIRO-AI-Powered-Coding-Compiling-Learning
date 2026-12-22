@@ -1,0 +1,26 @@
+# Clang 17 (Objective-C, -fno-caret-diagnostics): the GCC-style lines that the
+# gcc grammar already reads, plus Clang's own summaries.
+#   main.m:5:28: error: expected ';' at end of declaration
+#   main.m:8:17: error: use of undeclared identifier 'totl'
+#   1 warning and 2 errors generated.
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = true
+severity_map = { "fatal error" = "error" }
+extends = ["gcc"]
+
+[[rules]]
+id = "clang.summary"
+action = "ignore"
+pattern = '''^\d+ (?:warning|error)s? (?:and \d+ (?:warning|error)s? )?generated\.$'''
+
+[[rules]]
+id = "clang.linker-failed"   # after the linker's own messages
+action = "ignore"
+pattern = '''^clang(?:-\d+)?: error: linker command failed'''
+
+[[rules]]
+id = "clang.driver"
+action = "diagnostic"
+pattern = '''^clang(?:-\d+)?: (?P<severity>error|warning): (?P<message>.+)$'''

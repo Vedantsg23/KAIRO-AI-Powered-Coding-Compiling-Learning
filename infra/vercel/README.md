@@ -98,8 +98,8 @@ deployment.
 
 ## The runner snapshot
 
-The snapshot holds the eleven sandbox images of `infra/containers`, exported
-as plain root filesystems under `/opt/kairo/images` (about 6 GB), plus the
+The snapshot holds the fourteen sandbox images of `infra/containers`,
+exported as plain root filesystems under `/opt/kairo/images`, plus the
 `hosts` and `hostname` files mounted into every step. It is built once, inside
 a Vercel Sandbox VM, by `runner/build-snapshot.sh`: the script builds the
 images with Docker from the same Dockerfiles CI uses, exports them, checks
@@ -115,7 +115,7 @@ The live site's snapshot was built on 2026-10-14 through the Vercel API with
 these steps (the `sandbox` CLI equivalents are shown; see `sandbox --help`):
 
 ```bash
-# 1. a build VM with internet access and time for eleven image builds
+# 1. a build VM with internet access (a Hobby session lasts at most 45 minutes)
 sandbox create --name kairo-build --timeout 45m
 # 2. copy this repository into it and run the build script as root
 tar -czf kairo.tgz --exclude=node_modules --exclude=.git .
@@ -125,6 +125,25 @@ sandbox exec kairo-build -- sudo bash /tmp/kairo/infra/vercel/runner/build-snaps
 # 3. snapshot it (this stops the build VM)
 sandbox snapshot kairo-build --stop
 ```
+
+A session lasts at most 45 minutes on the Hobby plan, which is enough for
+about eleven image builds. To add or rebuild only some images, start the build
+VM from the **current runner snapshot** instead (`sandbox create --snapshot
+<current snapshot id> ...`) and name the images: the others stay as they are.
+The three images added in December 2026 (functional, science, systems) and the
+updated .NET image went in that way on 21 Dec 2026: the four builds took a few
+minutes, and 116 runs of the twelve new languages in the VM (the
+integration programs, hostile ones included, and every example) gave the same
+results as the local Docker sandboxes:
+
+```bash
+sandbox exec kairo-build -- sudo bash /tmp/kairo/infra/vercel/runner/build-snapshot.sh \
+    functional:24.04 science:24.04 systems:24.04 dotnet:8.0
+```
+
+The script builds two images at a time and deletes each one from Docker as
+soon as its root filesystem is exported, so the VM's disk holds the exported
+images plus at most two images being built.
 
 Then create the runner from that snapshot: a **named sandbox `kairo-runner`**
 in this project, region `bom1` (next to the function), 2 vCPUs, network

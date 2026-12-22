@@ -195,10 +195,10 @@ keyboard. The components are in `src/fx`, the styles in
 | Entry page | The first screen zooms out over a wall of KAIRO screens as the page scrolls | `auth/EntryHero.tsx` (wide screens with motion on) |
 | Entry page | Endless bands (the languages as tiles, the closing words) that speed up and turn with the scroll | `Marquee` in `fx/scroll.tsx` |
 | Entry page | Numbers that count up, sections that slide in, a scroll progress line under the navigation | `Counter`, `Reveal`, `useScrollProgress` |
-| Entry page | The pipeline tour: the panel stays pinned while CODE → ANALYZE → DIAGNOSE → EXPLAIN → FIX → COMPILE → VERIFY take turns, with Saarthi in the middle as the guide (a face and a line for each step: waving, thinking, concerned, explaining, suggesting, happy); a stepper on the left (a track below, on narrow screens) fills with the scroll; a step jumps there | `auth/PipelineTour.tsx` (a plain list of the seven steps, with Saarthi's lines, when motion is off) |
+| Entry page | The pipeline tour: the panel stays pinned while CODE → ANALYZE → DIAGNOSE → EXPLAIN → FIX → COMPILE → VERIFY take turns, with Saarthi in the middle as the guide (a face and a line for each step: waving, thinking, concerned, explaining, suggesting, happy); a stepper on the left (a track below, on narrow screens) fills with the scroll; a step jumps there. Below it, your code rides the KAIRO coaster from stop to stop (see the next section) | `auth/PipelineTour.tsx`, `auth/CoasterRide.tsx` (a plain list of the seven steps, with Saarthi's lines and the coaster parked at VERIFY, when motion is off) |
 | Entry page | The playground: three programs with one slip each, checked by the real live analyzer, with the same quick fix | `auth/Playground.tsx`; the analyzer loads only when it scrolls into view |
 | Boot | Stars drift in from everywhere and settle into the KAIRO mark (the K and its cursor), which then twinkles over a slowly turning nebula | `fx/AstraField.tsx` (`gather`): one canvas, additive blending, paused while the tab is hidden; motion off draws the finished picture once |
-| Entry → console | A short flight through the stars: every star rushes outwards and stretches into a streak while "Launching workspace" grows and fades, then the console's panels rise in one after another | `StarFlight` in `fx/Curtain.tsx` (`AstraField` in `flight` mode), `.k-in` |
+| Entry → console | The coaster drop: a comic track across the screen, your code's cart tips over the crest, plunges down the drop and rides out of the frame ("WHOOSH!"), the page fades to the workspace, then the console's panels rise in one after another | `fx/CoasterDrop.tsx` (Web Animations of transform and opacity only, so it stays smooth while the workspace mounts underneath), `.k-in` |
 | Saarthi's chat | Messages slide in, answers are written with a glowing caret, three dots bounce before the first word, suggestion chips arrive one after another, the question box cycles example questions | `.k-chat-in`, `.k-streaming`, `.k-typing`, `.k-chip-suggest` in `styles/astra.css`; `useTypedPrompt` in `assistant/SaarthiPanel.tsx` |
 | Both | Magnetic buttons (RUN, the call-to-action buttons) and click ripples | `fx/MagneticField.tsx`: one global listener for `[data-magnetic]` and `[data-ripple]` |
 | Console | Ctrl+K command palette: run, save, explain, the quick fix at the cursor, every language, every example, editor actions, view switches, help; fuzzy search; `:42` goes to line 42 | `workspace/CommandPalette.tsx`, `workspace/commands.tsx` |
@@ -206,6 +206,7 @@ keyboard. The components are in `src/fx`, the styles in
 | Console | Panel borders light up near the pointer; panel labels decode on hover | `useSpotlight` writes to each panel's empty `.k-spot` child; `Scramble` |
 | Console | The terminal writes its output line by line; a light sweeps across it when a run finishes (green: passed, red: failed) | `LineReveal` (text content unchanged), `.k-sweep` |
 | Console | Optional sounds: a tick, a chime for a clean run or a verified fix, a low blip for a failure | `fx/sound.ts`, Web Audio oscillators, off until switched on in the profile card |
+| Console | Comic shouts under the Run button: "FIXED!" for a clean run right after a failed one, "VERIFIED!" when a real run proves Saarthi's fix, "LEVEL UP!" | `shout` in `cosmos/Celebrate.tsx`, `ComicBurst` in `fx/ComicBurst.tsx`; one at a time, about 1.5 s, never takes a click |
 
 The command palette and Monaco share Ctrl+K: Monaco's own chords start with
 it (Ctrl+K Ctrl+C comments a line, Ctrl+K Ctrl+0 folds everything), so when
@@ -217,6 +218,37 @@ stands still with motion off, looping decorations pause while the student
 types, touch screens get no cursor effects, CSS animations use only
 `transform` and `opacity`, and pointer effects restyle one small element
 each (never a CSS variable on a large subtree).
+
+## The KAIRO coaster
+
+Along the bottom of the pipeline tour runs a comic-book roller coaster: your
+code, as a little green cart with an editor screen and a status lamp, rides
+a track from CODE to VERIFY while the tour is scrolled. The style follows comic-book web
+experiences (the request named one; Ponpon Mania, a comic told with WebGL
+and GSAP, is a well-known example): ink outlines, hard offset shadows,
+halftone shading, jagged sound bursts in a comic face. Nothing is copied: the
+track, the cart and every drawing are KAIRO's own SVG, in KAIRO's colours,
+and they follow the light and graphite themes.
+
+| Part | What it does | How |
+|---|---|---|
+| The track | A lift hill, a big drop, a loop-the-loop, two hills and the SANDBOX tunnel, on wooden supports, with an "ALL ABOARD" sign and a finish flag on a wide screen | Cubic Bézier segments sampled once into points with their arc length and direction (`fx/coaster.ts`); the rails are two strokes of one path, the crossties a dashed stroke |
+| The ride | Each of the seven stops owns a seventh of the tour's scroll: in the first part the cart rides there from the last stop, then it waits at the stop. Between stops it rides like a coaster, slow over the crests and fast through the dips (speed from the height it has fallen, v² = v₀² + 2gh), and starts and stops gently | `rideTarget` and `rideMap`; a critically damped spring follows the scroll, so a fast scroll gives the cart some momentum; the cart leans and shows speed lines with its speed |
+| Upside down | In the loop the cart turns with the track and hangs inside it ("WHEEE!") | the cart is placed with `translate` and `rotate` from the track's direction |
+| The stops | Each stop's comic sound pops up when the cart arrives: TAP TAP! (CODE), SQUIGGLE! (ANALYZE), BZZT! (DIAGNOSE), AHA! (EXPLAIN), SNAP! (FIX), VROOM! (COMPILE), DING! ✓ (VERIFY); the stop tags along the ground fill in, the cart's lamp takes the stop's colour and the track behind it turns green | `data-on` on the burst; CSS pop animation (transform and opacity) |
+| The camera | On a wide screen the whole track is in view; on a narrow one the view zooms in and follows the cart | the SVG's `viewBox`, fitted to the band with a `ResizeObserver` |
+| Motion off | The coaster is drawn parked at VERIFY with the whole track ridden; nothing moves. Very short phone screens leave it out so the tour's text fits | `<CoasterRide still />`, `[data-still]`, a `max-height` media query |
+
+Performance: one `requestAnimationFrame` loop, only while the cart is moving
+(it stops once the spring settles); each frame sets the cart's `transform`
+attribute, the trail's `stroke-dashoffset`, the speed lines' opacity and,
+on a narrow screen, the `viewBox`. React renders only when the cart reaches
+or leaves a stop. The geometry is built once.
+
+The same cart drops into the workspace when it is launched (`fx/CoasterDrop.tsx`),
+and the comic bursts come back inside it as the shouts above. The comic face
+is Bangers (SIL Open Font License), self-hosted through `@fontsource/bangers`,
+latin only (about 23 KB).
 
 ## Saarthi, drawn
 
@@ -277,7 +309,8 @@ repaints one empty element's background; the code-glyph canvas draws only
 while it is on screen and the tab is visible; the entry page's zoom and its
 statements each write one CSS variable per frame, only while they move (the
 wall of screens exists only while the first screen can be pinned); the star field exists only
-during the boot and the launch; the chat's typed example questions hold still
+during the boot; the coaster moves only while its cart is moving, and the
+launch's coaster drop is Web Animations of transform and opacity; the chat's typed example questions hold still
 while the student types; panel dividers redraw once per animation frame while
 dragged; the command palette builds its list only while it is open. Keystroke-to-markers latency
 is measured by `e2e/latency.spec.ts` (500-line files, 14 languages, 20 edits
@@ -300,6 +333,11 @@ the companion's reactions and the mood. Unit tests: `live/analyze.test.ts`
 (quick fixes on the real grammars), `live/concepts.test.ts`,
 `lib/edits.test.ts`, `lib/fuzzy.test.ts` (the palette's matching),
 `profile/achievements.test.ts`, `cosmos/mood.test.ts`.
+`e2e/coaster.spec.ts` covers the coaster (the cart rides to a stop the
+stepper jumps to, the stop's sound pops up, the tags fill in), the coaster
+drop at launch and the still coaster with motion off; `fx/coaster.test.ts`
+the track's geometry, the loop, the ride's speed, the scroll mapping, the
+spring and the bursts.
 `e2e/entry.spec.ts` covers the chapters' tones and scenes, the header links,
 Saarthi's hello and welcome, the "Start coding" buttons (they lead to the
 session card with the name field focused) and the questions (one answer open

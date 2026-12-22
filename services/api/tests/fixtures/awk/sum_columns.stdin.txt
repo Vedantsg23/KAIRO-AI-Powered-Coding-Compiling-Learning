@@ -1,0 +1,3 @@
+name,marks
+asha,90
+ravi,80

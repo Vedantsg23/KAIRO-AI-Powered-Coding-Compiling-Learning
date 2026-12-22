@@ -529,6 +529,108 @@
         }
       }
     },
+    "/api/v1/assistant/fix-source": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Fix Source",
+        "description": "Propose the smallest patch for a problem the editor found before any run (live syntax\ncheck, Typo Guard, or the TypeScript/HTML/CSS checkers). The student must approve it.",
+        "operationId": "fix_source_api_v1_assistant_fix_source_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FixSourceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assistant/verify": {
       "post": {
         "tags": [
@@ -2051,6 +2153,16 @@
             ],
             "title": "Fixtoken",
             "description": "The sealed proposal; send it back to /verify."
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "run",
+              "editor"
+            ],
+            "title": "Basis",
+            "description": "run: grounded in a finished run; editor: in problems the editor found before any run.",
+            "default": "run"
           }
         },
         "type": "object",
@@ -2068,6 +2180,68 @@
           "model"
         ],
         "title": "FixOut"
+      },
+      "FixSourceIn": {
+        "properties": {
+          "languageId": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Languageid"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 65536,
+            "title": "Source",
+            "description": "The code in the editor."
+          },
+          "sourceHash": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Sourcehash",
+            "description": "Hash of `source`; the patch applies to exactly this code."
+          },
+          "fileName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename",
+            "description": "The editor's file name, e.g. index.html."
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/SourceProblemIn"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Problems",
+            "description": "The problem to fix first, then (optionally) the others nearby."
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "notebook-cell"
+            ],
+            "title": "Context",
+            "description": "editor: problems the editor's checkers found before any run. notebook-cell: `source` is one cell of a Python notebook whose run (in the browser kernel) raised the problem; earlier cells already ran.",
+            "default": "editor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "languageId",
+          "source",
+          "sourceHash",
+          "problems"
+        ],
+        "title": "FixSourceIn"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2313,6 +2487,104 @@
           "info"
         ],
         "title": "Severity"
+      },
+      "SourceProblemIn": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "line": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Line"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "endLine": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endline"
+          },
+          "endColumn": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endcolumn"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "default": "error"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "The checker's own code, if any."
+          },
+          "checker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checker",
+            "description": "Who reported it, in plain words, e.g. \"HTML checker\" or \"live syntax check\"."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "line"
+        ],
+        "title": "SourceProblemIn",
+        "description": "A problem the editor found before any run: the live syntax check, the Typo Guard, or a\nlanguage checker in the browser (TypeScript, HTML, CSS)."
       },
       "SourceRange": {
         "properties": {

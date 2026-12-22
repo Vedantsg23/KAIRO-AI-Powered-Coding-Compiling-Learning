@@ -31,7 +31,7 @@ To stay inside it:
 * **Stop** the codespace when you finish (it also stops by itself after 30
   idle minutes by default). A stopped codespace keeps your files and images.
 * Build only the sandbox images you need (`docker compose build sandbox-gcc`
-  or `make image-gcc` is enough for C and C++); all eleven take about 11 GB.
+  or `make image-gcc` is enough for C and C++); all fourteen take about 16 GB.
 * **Delete** codespaces you no longer need; storage is counted while they exist.
 
 ## First start (about 10 minutes)
@@ -53,7 +53,7 @@ To stay inside it:
 
 5. Open port **8080** from the **Ports** tab (the address looks like
    `https://<name>-8080.app.github.dev`). More languages: `docker compose
-   --profile images build` (all of them, 20-40 minutes, about 11 GB), then
+   --profile images build` (all of them, 30-50 minutes, about 16 GB), then
    `docker compose up -d` again. Stop with `docker compose down`.
 
 ## For development: every start

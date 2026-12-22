@@ -17,7 +17,12 @@ or touch the file system.
   ruby-exception    Ruby exceptions with error_highlight       parsers/scripting.py
   lua-error         Lua errors with stack traceback            parsers/scripting.py
   sqlite-error      SQLite parse/runtime errors                parsers/scripting.py
-  dotnet-exception  uncaught .NET (C#) exceptions              parsers/dotnet.py
+  dotnet-exception  uncaught .NET (C#, F#, VB) exceptions      parsers/dotnet.py
+  ghc-diagnostic, ghc-runtime, ocaml-diagnostic, ocaml-exception, polyml-error,
+  racket-error, clojure-error                                  parsers/functional.py
+  octave-error, fsc-diagnostic, vbc-diagnostic, objc-exception, crystal-error,
+  crystal-exception, gawk-error                                parsers/systems.py
+  (and the parsers for the native and extra images             parsers/more.py)
 """
 
 from .parsers import BLOCK_PARSERS, BlockParser

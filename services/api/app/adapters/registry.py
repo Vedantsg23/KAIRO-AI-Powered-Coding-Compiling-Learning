@@ -13,8 +13,11 @@ PREFERRED_ORDER = ["c", "cpp", "java", "python", "javascript", "typescript", "go
                    "csharp", "kotlin", "swift", "php", "ruby", "lua", "bash", "sql",
                    # Lab languages first (microprocessor, compiler design, digital electronics, AI),
                    # then the rest of the Ubuntu 24.04 toolchains.
-                   "r", "asm", "lex", "verilog", "prolog", "fortran", "pascal", "cobol", "perl",
-                   "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl"]
+                   "r", "asm", "lex", "verilog", "vhdl", "prolog", "fortran", "pascal", "cobol", "perl",
+                   "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl",
+                   # Functional programming, .NET and the other courses' languages.
+                   "haskell", "ocaml", "sml", "racket", "clojure", "fsharp", "vbnet", "octave", "objc",
+                   "crystal", "awk"]
 
 
 def load_shared_grammars(directory: Path = GRAMMAR_DIR) -> dict[str, Grammar]:

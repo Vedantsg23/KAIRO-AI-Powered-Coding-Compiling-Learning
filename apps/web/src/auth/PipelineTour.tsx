@@ -2,7 +2,9 @@ import { BadgeCheck, CheckCircle2, Sparkles, Wrench } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { clamp, useFx } from "../fx/context";
 import { SplitText } from "../fx/text";
+import { VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
 import { SaarthiMascot, type MascotMood } from "../mascot/SaarthiMascot";
+import { CoasterRide, type CoasterHandle } from "./CoasterRide";
 
 interface Step {
   key: string;
@@ -24,7 +26,7 @@ const STEPS: Step[] = [
   {
     key: "CODE",
     title: "Write it",
-    body: "Pick one of 32 languages and write. Drafts save in this browser as you type, one per language.",
+    body: `Pick one of ${VERIFIED_LANGUAGES.length} languages and write. Drafts save in this browser as you type, one per language.`,
     mood: "wave",
     say: "Namaste! Pick a language and start typing. I'm watching every keystroke.",
     art: (
@@ -160,7 +162,7 @@ const STEPS: Step[] = [
 function Guide({ step, size, onSaarthi }: { step: Step; size: number; onSaarthi?(el: Element): void }) {
   return (
     <div className="flex flex-col items-center" data-testid="tour-saarthi" data-mood={step.mood}>
-      <div key={step.key} className="k-tour-say relative w-full max-w-[19rem] rounded-xl border border-ai/40 bg-surface px-3.5 py-2.5 text-center shadow-[var(--cd-shadow)]">
+      <div key={step.key} className="k-tour-say k-comic-bubble relative w-full max-w-[19rem] rounded-xl border bg-surface px-3.5 py-2.5 text-center">
         <p className="k-label flex items-center justify-center gap-1.5 !text-[9px] !text-ai-fg">
           <span className="h-1.5 w-1.5 rounded-full bg-ai" aria-hidden /> Saarthi
         </p>
@@ -180,13 +182,16 @@ function Guide({ step, size, onSaarthi }: { step: Step; size: number; onSaarthi?
  * while each step takes its turn (Saarthi changes face and says what is
  * happening). On a wide screen a stepper on the left lists the seven steps
  * and its line fills as you go; on a narrow one a track below does. A step
- * jumps straight to it. With motion off it is a plain list of the seven steps.
+ * jumps straight to it. Below them your code rides the KAIRO coaster from
+ * stop to stop (CoasterRide). With motion off it is a plain list of the seven
+ * steps, with the coaster drawn parked at VERIFY.
  */
 export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElement | null; onSaarthi?(el: Element): void }) {
   const { motion } = useFx();
   const section = useRef<HTMLElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const steps = useRef<HTMLOListElement>(null);
+  const coaster = useRef<CoasterHandle>(null);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -202,6 +207,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
       // Only the two fills restyle (never the whole section).
       fill.current?.style.setProperty("--tour", t.toFixed(4));
       steps.current?.style.setProperty("--tour", t.toFixed(4));
+      coaster.current?.progress(t);
       const next = Math.min(STEPS.length - 1, Math.floor(t * STEPS.length));
       setStep((s) => (s === next ? s : next));
     };
@@ -224,7 +230,8 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
     if (!host || !el) return;
     const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
     const total = el.offsetHeight - host.clientHeight;
-    host.scrollTo({ top: top + ((i + 0.5) / STEPS.length) * total, behavior: "smooth" });
+    // Late in the step's share of the scroll: the coaster has arrived at its stop by then.
+    host.scrollTo({ top: top + ((i + 0.75) / STEPS.length) * total, behavior: "smooth" });
   };
 
   const head = (
@@ -249,6 +256,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
             </h2>
           </div>
         </div>
+        <CoasterRide still className="mt-8" />
         <ol className="mt-10 grid gap-5 md:grid-cols-2">
           {STEPS.map((s, i) => (
             <li key={s.key} className="rounded-2xl border border-line bg-surface p-5">
@@ -279,14 +287,6 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
       data-step={current.key}
     >
       <div className="sticky top-14 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden pb-4">
-        {/* The step's number, huge and outlined, behind everything. */}
-        <span
-          key={`g${step}`}
-          aria-hidden
-          className="k-tour-step k-outline-text pointer-events-none absolute -bottom-[0.18em] right-[2%] select-none font-mono text-[clamp(9rem,26vw,24rem)] font-bold leading-none tracking-[-0.08em] !opacity-20"
-        >
-          {String(step + 1).padStart(2, "0")}
-        </span>
         <div className="mx-auto w-full max-w-[1320px] px-4 pt-5 sm:px-6">
           {head}
           <h2 id="tour-title" className="sr-only">
@@ -321,7 +321,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
           </div>
           <div className="flex min-w-0 items-center gap-3 lg:hidden" aria-hidden>
             <SaarthiMascot size={72} mood={current.mood} />
-            <p key={`s${step}`} className="k-tour-say min-w-0 flex-1 rounded-xl border border-ai/40 bg-surface px-3 py-2 text-[12.5px] leading-snug text-fg">
+            <p key={`s${step}`} className="k-tour-say k-comic-bubble min-w-0 flex-1 rounded-xl border bg-surface px-3 py-2 text-[12.5px] leading-snug text-fg">
               {current.say}
             </p>
           </div>
@@ -342,7 +342,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
             </p>
             <div className="relative mt-5">
               <div className="k-tour-glow" />
-              <div key={`a${step}`} className="k-tour-art k-hud relative rounded-2xl border border-line-strong bg-surface p-5 shadow-[var(--cd-shadow)]">
+              <div key={`a${step}`} className="k-tour-art k-comic-panel relative rounded-2xl border bg-surface p-5">
                 <p className="k-label mb-3 flex items-center justify-between !text-[9.5px]">
                   <span>{current.key}</span>
                   <span className="text-faint">step {step + 1}</span>
@@ -351,6 +351,11 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
               </div>
             </div>
           </div>
+        </div>
+
+        {/* The coaster: your code rides from stop to stop as you scroll. */}
+        <div className="mx-auto mt-3 w-full max-w-[1320px] px-4 sm:px-6 lg:mt-5">
+          <CoasterRide ref={coaster} />
         </div>
 
         {/* On a narrow screen, the track: seven nodes; the fill follows the scroll. */}

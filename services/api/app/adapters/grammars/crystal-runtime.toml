@@ -1,0 +1,32 @@
+# Run-time errors of Crystal programs (built with debug information).
+#   Unhandled exception: Index out of bounds (IndexError)
+#     from /usr/lib/crystal/lib/indexable.cr:89:20 in '[]'
+#     from main.cr:3:6 in '__crystal_main'
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "crystal.exception"
+action = "block"
+parser = "crystal-exception"
+pattern = '''^Unhandled exception(?: in spawn(?:\([^)]*\))?)?: (?P<message>.+)$'''
+
+[[rules]]
+id = "crystal.stack-overflow"
+action = "block"
+parser = "crystal-exception"
+pattern = '''^(?P<message>Stack overflow)(?: \(e\.g\., infinite or very deep recursion\))?$'''
+
+[[rules]]
+id = "crystal.segfault"
+action = "block"
+parser = "crystal-exception"
+pattern = '''^(?P<message>Invalid memory access \(signal \d+\)).*$'''
+
+[[rules]]
+id = "crystal.gc"
+action = "diagnostic"
+severity = "error"
+pattern = '''^GC Warning: (?P<message>Out of Memory!.*)$'''

@@ -1,0 +1,109 @@
+# Language profile: AWK with GNU Awk 5.2 (Ubuntu 24.04 package).
+#
+# The syntax check parses main.awk without running it (gawk's
+# --pretty-print, with the result thrown away). The run step reads the
+# program input from standard input, line by line, as every AWK program does:
+# BEGIN rules run first, then each { ... } rule for every input line.
+
+schema_version = 2
+id = "awk"
+display_name = "AWK"
+editor_mode = "awk"
+source_file = "main.awk"
+code_prefix = "AWK"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "GNU Awk"
+declared_version = "5.2"
+image = "compiler-copilot/sandbox-systems:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+label = "Syntax check"
+argv = ["gawk", "--pretty-print=/dev/null", "-f", "main.awk"]
+workdir = "/workspace"
+workspace_mode = "ro"
+grammar = "gawk"
+[steps.limits]
+wall_time_ms = 10000
+cpu_time_s = 10
+memory_mb = 128
+pids = 16
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["gawk", "-f", "/workspace/main.awk"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "gawk"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 256
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "newline"
+pattern = '''unexpected newline or end of string'''
+category = "syntax"
+code = "AWK_UNEXPECTED_NEWLINE"
+
+[[classify]]
+id = "string"
+pattern = '''unterminated string|non-terminated string|unterminated regexp|non-terminated regular expression'''
+category = "syntax"
+code = "AWK_UNTERMINATED_STRING"
+
+[[classify]]
+id = "syntax"
+pattern = '''syntax error|unexpected|invalid char|newline in string|each rule must have a pattern or an action part'''
+category = "syntax"
+code = "AWK_SYNTAX_ERROR"
+
+[[classify]]
+id = "function"
+pattern = '''function .* (?:called but never defined|not defined)|calling undefined function|function name .* previously defined|is not a function'''
+category = "name"
+code = "AWK_UNDEFINED_FUNCTION"
+
+[[classify]]
+id = "divide"
+pattern = '''division by zero'''
+category = "runtime"
+code = "AWK_DIVISION_BY_ZERO"
+
+[[classify]]
+id = "arguments"
+pattern = '''called with .* (?:more|fewer) arguments|is called with \d+ arguments|too many arguments'''
+category = "type"
+code = "AWK_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "array"
+pattern = '''attempt to use (?:array|scalar)|in a scalar context|in a array context'''
+category = "type"
+code = "AWK_ARRAY_SCALAR_MIX"
+
+[[classify]]
+id = "file"
+pattern = '''cannot open|No such file or directory|Permission denied|Read-only file system'''
+category = "runtime"
+code = "AWK_FILE_ERROR"
+
+[[classify]]
+id = "memory"
+pattern = '''out of memory|cannot allocate'''
+category = "memory"
+code = "AWK_OUT_OF_MEMORY"

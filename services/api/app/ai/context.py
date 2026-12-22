@@ -162,3 +162,31 @@ def build_source_only(source: str, profile: LanguageProfile | None, question: st
         f'<source lines="{total}">', listing, "</source>",
         "<question>", defuse(question.strip()), "</question>",
     ])
+
+
+def build_editor_evidence(source: str, language: str, file_name: str, problems: list,
+                          notebook_cell: bool = False) -> Evidence:
+    """Evidence for a fix of code that has not been run: the problems come from the editor's own
+    checkers (live syntax check, Typo Guard, TypeScript/HTML/CSS checkers); problems[0] is the focus.
+    With `notebook_cell`, the source is one notebook cell whose run in the browser kernel raised
+    the problem (the earlier cells already ran)."""
+    focus_lines = {p.line for p in problems}
+    listing, total = numbered_listing(source, focus_lines)
+    state = ("final state: this notebook cell raised the error below when it ran; the cells above it already "
+             "ran, so the names they defined exist" if notebook_cell else
+             "final state: not run yet; the problems below were found by the editor's checkers while the student typed")
+    parts = [
+        "<run>", f"language: {language}",
+        state,
+        "</run>",
+        f'<source file="{defuse(file_name)}" lines="{total}">', listing, "</source>",
+        "<diagnostics>",
+    ]
+    for n, p in enumerate(problems, 1):
+        where = f" at line {p.line}" + (f", column {p.column}" if p.column else "")
+        code = f" {defuse(p.code)}" if p.code else ""
+        checker = f", from the {defuse(p.checker)}" if p.checker else ", from the editor"
+        marker = "  (focus)" if n == 1 else ""
+        parts.append(f"[{n}] {p.severity}{code} (editor{checker}){where}: {defuse(p.message)}{marker}")
+    parts.append("</diagnostics>")
+    return Evidence("\n".join(parts), None, [], total)

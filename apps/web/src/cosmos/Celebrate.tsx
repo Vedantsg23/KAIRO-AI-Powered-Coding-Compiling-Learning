@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { ComicBurst, type ComicTone } from "../fx/ComicBurst";
 
 interface Particle {
   id: number;
@@ -22,13 +23,29 @@ export interface BurstOptions {
   colors?: string[];
 }
 
+export interface ShoutOptions {
+  tone?: ComicTone;
+  /** Shout from the centre of this element (else the top middle of the screen). */
+  from?: Element | null;
+}
+
+interface Shout {
+  id: number;
+  word: string;
+  tone: ComicTone;
+  x: number;
+  y: number;
+}
+
 interface CelebrateApi {
   burst(options?: BurstOptions): void;
   /** A burst from the centre of an element. */
   burstFrom(element: Element | null, options?: Omit<BurstOptions, "x" | "y">): void;
+  /** A comic word that pops up and fades (FIXED!, VERIFIED!), like the entry page's coaster. */
+  shout(word: string, options?: ShoutOptions): void;
 }
 
-const CelebrateContext = createContext<CelebrateApi>({ burst: () => undefined, burstFrom: () => undefined });
+const CelebrateContext = createContext<CelebrateApi>({ burst: () => undefined, burstFrom: () => undefined, shout: () => undefined });
 
 export const useCelebrate = () => useContext(CelebrateContext);
 
@@ -43,6 +60,7 @@ let nextId = 1;
  */
 export function CelebrateProvider({ children, enabled }: { children: ReactNode; enabled: boolean }) {
   const [particles, setParticles] = useState<Particle[]>([]);
+  const [shouts, setShouts] = useState<Shout[]>([]);
 
   const burst = useCallback(
     (options: BurstOptions = {}) => {
@@ -84,11 +102,30 @@ export function CelebrateProvider({ children, enabled }: { children: ReactNode; 
     [burst],
   );
 
-  const api = useMemo(() => ({ burst, burstFrom }), [burst, burstFrom]);
+  const shout = useCallback(
+    (word: string, options: ShoutOptions = {}) => {
+      if (!enabled) return;
+      const box = options.from?.getBoundingClientRect();
+      const x = box ? box.left + box.width / 2 : window.innerWidth / 2;
+      const y = box ? Math.max(70, box.top + Math.min(box.height / 2, 80)) : 120;
+      const fresh: Shout = { id: nextId++, word, tone: options.tone ?? "brand", x: Math.min(window.innerWidth - 110, Math.max(110, x)), y };
+      // One shout at a time: a newer one (VERIFIED! after FIXED!) takes its place.
+      setShouts([fresh]);
+      window.setTimeout(() => setShouts((all) => all.filter((s) => s.id !== fresh.id)), 1600);
+    },
+    [enabled],
+  );
+
+  const api = useMemo(() => ({ burst, burstFrom, shout }), [burst, burstFrom, shout]);
   return (
     <CelebrateContext.Provider value={api}>
       {children}
       <div aria-hidden>
+        {shouts.map((s) => (
+          <div key={s.id} className="k-shout" style={{ left: s.x, top: s.y }} data-testid="shout" data-word={s.word}>
+            <ComicBurst word={s.word} tone={s.tone} size={1.15} seed={s.id % 17} />
+          </div>
+        ))}
         {particles.map((p) => (
           <span
             key={p.id}

@@ -1,0 +1,37 @@
+# The Crystal 1.11 compiler (crystal build --no-color).
+#   Showing last frame. Use --error-trace for full trace.
+#
+#   In main.cr:5:6
+#
+#    5 | puts totl
+#             ^---
+#   Error: undefined local variable or method 'totl' for top-level
+#
+#   Did you mean 'total'?
+
+streams = ["stdout", "stderr"]
+column_unit = "codepoint"
+report_unmatched = true
+
+[[rules]]
+id = "crystal.last-frame"
+action = "ignore"
+pattern = '''^Showing last frame\. Use --error-trace for full trace\.$'''
+
+[[rules]]
+id = "crystal.located"
+action = "block"
+parser = "crystal-error"
+pattern = '''^(?:In|There was a problem expanding macro '[^']*'|Code in) (?P<file>[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+)$'''
+
+[[rules]]
+id = "crystal.syntax"        # Syntax error in main.cr:3: unexpected token: EOF
+action = "diagnostic"
+severity = "error"
+pattern = '''^Syntax error in (?P<file>[^\s:][^:]*):(?P<line>\d+): (?P<message>.+)$'''
+
+[[rules]]
+id = "crystal.unlocated"
+action = "diagnostic"
+severity = "error"
+pattern = '''^Error: (?P<message>.+)$'''

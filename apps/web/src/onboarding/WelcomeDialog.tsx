@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpenCheck, Crosshair, ShieldCheck, Trophy } from "lucide-react";
+import { VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
 import { SaarthiMark } from "../layout/Logo";
 import { SaarthiMascot } from "../mascot/SaarthiMascot";
 import { Dialog, Roll } from "../ui/primitives";
@@ -7,7 +8,7 @@ const FEATURES = [
   {
     icon: <ShieldCheck size={16} />,
     title: "Real compilers, safe sandbox",
-    body: "32 languages, from C, Java and Python to Assembly, Verilog, Lex and Prolog, run with their real toolchains in a fresh container: no network, strict time and memory limits. HTML, CSS and React get a live preview.",
+    body: `${VERIFIED_LANGUAGES.length} languages, from C, Java and Python to Haskell, Assembly, Verilog, Lex and Prolog, run with their real toolchains in a fresh container: no network, strict time and memory limits. HTML, CSS and React get a live preview.`,
   },
   {
     icon: <Crosshair size={16} />,
@@ -50,7 +51,7 @@ export function WelcomeDialog({
             <p>
               <span className="k-sechead-index">(01)</span>Welcome
             </p>
-            <p className="k-sechead-meta">System ready · 32 languages</p>
+            <p className="k-sechead-meta">System ready · {VERIFIED_LANGUAGES.length} languages</p>
           </div>
           <div className="mt-6 flex items-end justify-between gap-4">
             <div className="min-w-0">

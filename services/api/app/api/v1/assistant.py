@@ -33,6 +33,7 @@ from ...schemas.assistant import (
     ExplanationOut,
     FixIn,
     FixOut,
+    FixSourceIn,
     VerifyIn,
     VerifyOut,
 )
@@ -107,6 +108,18 @@ async def fix(body: FixIn, request: Request):
         return result
     except AssistantError as exc:
         return _error(exc, request, "fix")
+
+
+@router.post("/fix-source", response_model=FixOut, responses=_ERRORS)
+async def fix_source(body: FixSourceIn, request: Request):
+    """Propose the smallest patch for a problem the editor found before any run (live syntax
+    check, Typo Guard, or the TypeScript/HTML/CSS checkers). The student must approve it."""
+    try:
+        result = await _service(request).fix_source(body, await _client(request))
+        _count(request, "fix-source", "ok")
+        return result
+    except AssistantError as exc:
+        return _error(exc, request, "fix-source")
 
 
 @router.post("/verify", response_model=VerifyOut, responses=_ERRORS)

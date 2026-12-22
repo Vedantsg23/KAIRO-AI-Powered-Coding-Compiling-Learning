@@ -37,7 +37,9 @@ EXTENSIONS = {"c": ".c", "cpp": ".cpp", "java": ".java", "python": ".py", "javas
               "lua": ".lua", "bash": ".sh", "sql": ".sql", "swift": ".swift",
               "fortran": ".f90", "asm": ".asm", "pascal": ".pas", "cobol": ".cob", "lex": ".l", "verilog": ".v",
               "nim": ".nim", "d": ".d", "ada": ".adb", "r": ".R", "perl": ".pl", "prolog": ".pro", "tcl": ".tcl",
-              "scheme": ".scm", "lisp": ".lisp", "erlang": ".erl", "elixir": ".exs"}
+              "scheme": ".scm", "lisp": ".lisp", "erlang": ".erl", "elixir": ".exs",
+              "haskell": ".hs", "ocaml": ".ml", "sml": ".sml", "racket": ".rkt", "clojure": ".clj", "octave": ".m",
+              "fsharp": ".fs", "vbnet": ".vb", "vhdl": ".vhd", "objc": ".m", "crystal": ".cr", "awk": ".awk"}
 
 
 def job_for(profile, source: str, stdin: str, case: str) -> JobSpec:

@@ -27,8 +27,9 @@ def gcc_data() -> dict:
 
 ALL_LANGUAGES = ["c", "cpp", "java", "python", "javascript", "typescript", "go", "rust",
                  "csharp", "kotlin", "swift", "php", "ruby", "lua", "bash", "sql",
-                 "r", "asm", "lex", "verilog", "prolog", "fortran", "pascal", "cobol", "perl",
+                 "r", "asm", "lex", "verilog", "vhdl", "prolog", "fortran", "pascal", "cobol", "perl",
                  "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl",
+                 "haskell", "ocaml", "sml", "racket", "clojure", "fsharp", "vbnet", "octave", "objc", "crystal", "awk",
                  # Not languages: the formatters and the notebook runner (unlisted).
                  "fmt-bash", "fmt-c", "fmt-cpp", "fmt-csharp", "fmt-go", "fmt-java", "fmt-python", "notebook"]
 FORMATTERS = {"fmt-bash", "fmt-c", "fmt-cpp", "fmt-csharp", "fmt-go", "fmt-java", "fmt-python"}

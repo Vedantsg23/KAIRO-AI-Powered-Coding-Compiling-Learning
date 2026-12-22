@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\nmain.hs:5:21-25: error:\n    • Couldn't match type ‘[Char]’ with ‘Int’\n      Expected: Int\n        Actual: String\n    • In the second argument of ‘add’, namely ‘\"two\"’\n      In the first argument of ‘print’, namely ‘(add 1 \"two\")’\n      In the expression: print (add 1 \"two\")\n  |\n5 | main = print (add 1 \"two\")\n  |                     ^^^^^\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

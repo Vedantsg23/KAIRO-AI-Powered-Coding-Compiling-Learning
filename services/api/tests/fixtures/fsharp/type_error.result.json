@@ -1,0 +1,20 @@
+{
+  "toolchain": "8.0.134",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\n/workspace/main.fs(2,21): error FS0001: This expression was expected to have type\n    'int'    \nbut here has type\n    'string'    \n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

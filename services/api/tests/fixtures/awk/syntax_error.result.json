@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghdl 4.1.0, clang 17.0.6 + gnustep-base 1.29.0, crystal 1.11.2, gawk 5.2.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "gawk: main.awk:4:   if (x > 0 {\ngawk: main.awk:4:             ^ syntax error\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# OCaml 4.14 compiler (ocamlopt -color never).
+#   File "main.ml", line 3, characters 12-16:
+#   3 |   print_int totl;
+#                   ^^^^
+#   Error: Unbound value totl
+#   Hint: Did you mean total?
+# Positions are byte offsets (characters 12-16 = the 13th to 16th byte).
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = true
+
+[[rules]]
+id = "ocaml.diagnostic"
+action = "block"
+parser = "ocaml-diagnostic"
+pattern = '''^File "(?P<file>[^"]+)", lines? \d+(?:-\d+)?, characters -?\d+-\d+:$'''
+
+[[rules]]
+id = "ocaml.unlocated"       # e.g. "Error: I/O error: main.ml: No such file or directory"
+action = "diagnostic"
+severity = "error"
+pattern = '''^Error: (?P<message>.+)$'''

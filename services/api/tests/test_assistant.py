@@ -248,6 +248,108 @@ def test_fix_without_edits_explains_why(make_client):
     assert answer.status_code == 422 and "design change" in answer.json()["detail"]
 
 
+def test_fix_from_the_editor_needs_no_run_and_is_checked_by_a_compile(make_client):
+    """A problem the live check found: Saarthi patches the code that was never run; a later run of
+    the patched code decides (it compiles: the targeted problem is gone)."""
+    fake = FakeClaude(FIX)
+    client = claude_client(make_client, fake)
+    problem = {"message": "expected ';'", "line": 3, "column": 14, "severity": "error",
+               "code": "SYNTAX", "checker": "live syntax check"}
+    body = {"languageId": "c", "source": BROKEN, "sourceHash": sha(BROKEN), "problems": [problem]}
+    proposed = client.post("/api/v1/assistant/fix-source", json=body)
+    assert proposed.status_code == 200, proposed.text
+    fix = proposed.json()
+    assert fix["basis"] == "editor" and fix["patchedSource"] == FIXED and fix["executionId"] == ""
+    sent = fake.requests[0]["messages"][0]["content"]
+    sent = sent if isinstance(sent, str) else json.dumps(sent)
+    assert "not run yet" in sent and "live syntax check" in sent and "(focus)" in sent
+
+    # The same request again is answered from the cache, without calling the model.
+    again = client.post("/api/v1/assistant/fix-source", json=body)
+    assert again.json()["cached"] is True and len(fake.requests) == 1
+
+    rerun = client.post("/api/v1/executions", json={"languageId": "c", "source": FIXED, "stdin": ""}).json()
+    rerun = wait_until_terminal(client, rerun["id"])
+    verdict = client.post("/api/v1/assistant/verify", json={"fixId": fix["fixId"], "executionId": rerun["id"],
+                                                            "fixToken": fix["fixToken"]})
+    assert verdict.json()["verdict"] == "fixed" and verdict.json()["verified"] is True
+
+
+def test_fix_from_the_editor_works_for_html_and_refuses_a_wrong_hash(make_client):
+    page = "<!DOCTYPE html>\n<html>\n<body>\n<h1>Hello</h2>\n</body>\n</html>\n"
+    fixed = "<!DOCTYPE html>\n<html>\n<body>\n<h1>Hello</h1>\n</body>\n</html>\n"
+    fake = FakeClaude({"summary": "Closes the heading with </h1>.",
+                       "edits": [{"start_line": 4, "end_line": 4, "replacement": "<h1>Hello</h1>"}],
+                       "confidence": "high"})
+    client = claude_client(make_client, fake)
+    problem = {"message": "Stray end tag '</h2>'", "line": 4, "column": 11, "checker": "HTML checker in the editor"}
+    wrong = client.post("/api/v1/assistant/fix-source", json={
+        "languageId": "html", "source": page, "sourceHash": sha(fixed), "problems": [problem]})
+    assert wrong.status_code == 409
+    answer = client.post("/api/v1/assistant/fix-source", json={
+        "languageId": "html", "source": page, "sourceHash": sha(page), "problems": [problem]})
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["patchedSource"] == fixed and answer.json()["basis"] == "editor"
+    unknown = client.post("/api/v1/assistant/fix-source", json={
+        "languageId": "klingon", "source": page, "sourceHash": sha(page), "problems": [problem]})
+    assert unknown.status_code == 404
+
+
+def test_fix_for_a_notebook_cell_says_the_cell_ran(make_client):
+    """A notebook cell that raised an error in the browser kernel: Saarthi is told the cell ran
+    (and that earlier cells defined names), not that the code was never run."""
+    cell = "total = sum(marks)\nprint(totl)\n"
+    fixed = "total = sum(marks)\nprint(total)\n"
+    fake = FakeClaude({"summary": "Uses the name defined on line 1.",
+                       "edits": [{"start_line": 2, "end_line": 2, "replacement": "print(total)"}],
+                       "confidence": "high"})
+    client = claude_client(make_client, fake)
+    problem = {"message": "NameError: name 'totl' is not defined. Did you mean: 'total'? (defined by earlier cells: marks)",
+               "line": 2, "severity": "error", "code": "NB_NAME_ERROR", "checker": "notebook kernel, when the cell ran"}
+    body = {"languageId": "python", "source": cell, "sourceHash": sha(cell), "problems": [problem],
+            "context": "notebook-cell"}
+    answer = client.post("/api/v1/assistant/fix-source", json=body)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["patchedSource"] == fixed
+    sent = fake.requests[0]["messages"][0]["content"]
+    sent = sent if isinstance(sent, str) else json.dumps(sent)
+    assert "one cell of a Python notebook" in sent and "raised the error below when it ran" in sent
+    assert "not run yet" not in sent
+    # The same code asked about as an editor problem is a different question (no shared cache entry).
+    client.post("/api/v1/assistant/fix-source", json={**body, "context": "editor"})
+    assert len(fake.requests) == 2
+    bad = client.post("/api/v1/assistant/fix-source", json={**body, "context": "terminal"})
+    assert bad.status_code == 422
+
+
+def test_fix_for_a_failed_run_without_diagnostics_targets_the_run(make_client):
+    """A run that failed with nothing the grammars recognised still gets a fix."""
+    def script(job: dict) -> httpx.Response:
+        if "exit(3)" in job["files"][0]["content"]:
+            return ndjson_response(job, [
+                StepResult(name="compile", termination=Termination.EXITED, exit_code=0, wall_ms=80),
+                StepResult(name="run", termination=Termination.EXITED, exit_code=3, wall_ms=20)])
+        return ndjson_response(job, [
+            StepResult(name="compile", termination=Termination.EXITED, exit_code=0, wall_ms=80),
+            StepResult(name="run", termination=Termination.EXITED, exit_code=0, wall_ms=20)])
+    source = "#include <stdlib.h>\nint main(void) {\n    exit(3);\n}\n"
+    patched = "#include <stdlib.h>\nint main(void) {\n    exit(0);\n}\n"
+    fake = FakeClaude({"summary": "Ends with status 0.", "confidence": "medium",
+                       "edits": [{"start_line": 3, "end_line": 3, "replacement": "    exit(0);"}]})
+    client = make_client(FakeRunner(script), ai_transport=fake.transport, ai_provider="anthropic",
+                         anthropic_api_key="test-key-123")
+    run = client.post("/api/v1/executions", json={"languageId": "c", "source": source, "stdin": ""}).json()
+    run = wait_until_terminal(client, run["id"])
+    assert run["state"] == "RUNTIME_ERROR"
+    fix = client.post("/api/v1/assistant/fix", json={"executionId": run["id"], "sourceHash": sha(source)})
+    assert fix.status_code == 200, fix.text
+    assert fix.json()["targetCodes"][0].startswith(("STATE_", "RUNTIME_"))
+    rerun = client.post("/api/v1/executions", json={"languageId": "c", "source": patched, "stdin": ""}).json()
+    rerun = wait_until_terminal(client, rerun["id"])
+    verdict = client.post("/api/v1/assistant/verify", json={"fixId": fix.json()["fixId"], "executionId": rerun["id"]})
+    assert verdict.json()["verdict"] == "fixed"
+
+
 # ----------------------------------------------------------------------- ask
 
 

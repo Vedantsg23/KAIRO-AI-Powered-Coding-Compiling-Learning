@@ -40,16 +40,30 @@ export const LANGUAGE_BADGE: Record<string, string> = {
   d: "D",
   ada: "Ada",
   tcl: "Tcl",
+  haskell: "Hs",
+  ocaml: "ML",
+  sml: "SML",
+  racket: "Rkt",
+  clojure: "Clj",
+  octave: "Oct",
+  fsharp: "F#",
+  vbnet: "VB",
+  vhdl: "VHD",
+  objc: "ObjC",
+  crystal: "Cr",
+  awk: "Awk",
 };
 
 /**
- * The 32 languages verified end to end in the sandbox (tests/integration):
- * the 15 original ones, then the lab and Ubuntu-archive toolchains added with
- * the native and extra images. Swift is prepared but not verified.
+ * The 44 languages verified end to end in the sandbox (tests/integration):
+ * the 15 original ones, the lab and Ubuntu-archive toolchains added with the
+ * native and extra images, then the functional, science and systems images
+ * and F# / Visual Basic on .NET. Swift is prepared but not verified.
  */
 export const VERIFIED_LANGUAGES = [
   "c", "cpp", "java", "python", "javascript", "typescript", "go", "rust", "csharp", "kotlin", "php", "ruby", "lua", "bash", "sql",
   "r", "asm", "lex", "verilog", "prolog", "fortran", "pascal", "cobol", "perl", "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl",
+  "haskell", "ocaml", "sml", "racket", "clojure", "octave", "fsharp", "vbnet", "vhdl", "objc", "crystal", "awk",
 ];
 
 export const LANGUAGE_NAMES: Record<string, string> = {
@@ -57,7 +71,8 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   csharp: "C#", kotlin: "Kotlin", swift: "Swift", php: "PHP", ruby: "Ruby", lua: "Lua", bash: "Bash", sql: "SQL",
   html: "HTML", css: "CSS", react: "React", r: "R", asm: "Assembly (NASM)", lex: "Lex (Flex)", verilog: "Verilog", prolog: "Prolog", fortran: "Fortran", pascal: "Pascal",
   cobol: "COBOL", perl: "Perl", lisp: "Common Lisp", scheme: "Scheme", erlang: "Erlang", elixir: "Elixir", nim: "Nim", d: "D",
-  ada: "Ada", tcl: "Tcl",
+  ada: "Ada", tcl: "Tcl", haskell: "Haskell", ocaml: "OCaml", sml: "Standard ML", racket: "Racket", clojure: "Clojure",
+  octave: "Octave", fsharp: "F#", vbnet: "Visual Basic .NET", vhdl: "VHDL", objc: "Objective-C", crystal: "Crystal", awk: "AWK",
 };
 
 /** Only languages that can run on this server are offered (not installed = not listed). */

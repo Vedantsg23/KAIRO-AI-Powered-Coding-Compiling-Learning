@@ -30,6 +30,27 @@ FIX_TASK = """Task: propose the smallest edit to the student's code that fixes t
 - confidence: "high" only when the diagnostics clearly show the cause and the edit addresses exactly that.
 If the problem cannot be fixed safely with a small edit, return an empty edits list and say why in the summary."""
 
+FIX_RUN_TASK = """Task: the run failed but the tools reported no specific diagnostic (see the final state and the output). Propose the smallest edit to the student's code that makes it run as intended, by calling the `fix` tool.
+- edits: each edit replaces the whole lines start_line..end_line (inclusive, numbered as in the listing) with `replacement`: complete lines with their original indentation, separated by newlines. An empty replacement deletes the lines. To insert a line, replace a neighbouring line with that line plus the new one. Edits must not overlap.
+- Keep the student's names, style and intent. Do not add features, explanatory comments or unrelated changes.
+- summary: one or two sentences to the student saying what the edit changes and why.
+- confidence: "high" only when the output clearly shows the cause and the edit addresses exactly that.
+If the failure cannot be fixed safely with a small edit (for example, it depends on the input), return an empty edits list and say why in the summary."""
+
+FIX_CELL_TASK = """Task: the code is one cell of a Python notebook; running it raised the error in <diagnostics> (the cells above it already ran, so the names they defined exist). Propose the smallest edit to this cell that fixes the problem marked (focus), and nothing else, by calling the `fix` tool.
+- edits: each edit replaces the whole lines start_line..end_line (inclusive, numbered as in the listing) with `replacement`: complete lines with their original indentation, separated by newlines. An empty replacement deletes the lines. To insert a line, replace a neighbouring line with that line plus the new one. Edits must not overlap.
+- Keep the student's names, style and intent. Do not add features, explanatory comments or unrelated changes. Do not define again names that earlier cells defined.
+- summary: one or two sentences to the student saying what the edit changes and why.
+- confidence: "high" only when the error clearly shows the cause and the edit addresses exactly that.
+If the problem cannot be fixed safely with a small edit in this cell (for example, it comes from an earlier cell or from the input), return an empty edits list and say why in the summary."""
+
+FIX_EDITOR_TASK = """Task: the code has not been run yet. The editor's checkers reported the problems in <diagnostics>; propose the smallest edit to the student's code that fixes the problem marked (focus), and nothing else, by calling the `fix` tool.
+- edits: each edit replaces the whole lines start_line..end_line (inclusive, numbered as in the listing) with `replacement`: complete lines with their original indentation, separated by newlines. An empty replacement deletes the lines. To insert a line, replace a neighbouring line with that line plus the new one. Edits must not overlap.
+- Keep the student's names, style and intent. Do not add features, explanatory comments or unrelated changes. Do not fix the other problems unless the same edit fixes them.
+- summary: one or two sentences to the student saying what the edit changes and why.
+- confidence: "high" only when the problem clearly shows the cause and the edit addresses exactly that. The editor's checkers can be wrong; if the code is correct as it is, return an empty edits list and say so in the summary.
+If the problem cannot be fixed safely with a small edit, return an empty edits list and say why in the summary."""
+
 COMPLETE_TASK = """Task: you are an inline code completion engine. Continue the code in <code_before> exactly at its end (the cursor), so that it fits <code_after>. Reply with ONLY the text to insert: no explanation, no Markdown, no code fences, and do not repeat code that is already there. Keep to the student's style and indentation, at most {max_lines} lines, and stop at a natural boundary (the end of the statement or block). If there is nothing useful to add, reply with nothing."""
 
 ASK_TASK = """Task: answer the student's question in <question>. Be concise (at most about 250 words), use short code fragments only when they help, and refer to line numbers from the listing when there is code. Encourage the student to run the program to check any change. Use plain text with simple Markdown (short lists, `code`)."""

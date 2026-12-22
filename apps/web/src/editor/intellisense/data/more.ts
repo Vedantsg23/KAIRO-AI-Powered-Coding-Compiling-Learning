@@ -1,4 +1,6 @@
-import { spec } from "../spec";
+import { extend, spec } from "../spec";
+import { C } from "./c";
+import { RUBY } from "./scripting";
 
 export const ASM = spec({
   id: "asm",
@@ -807,5 +809,294 @@ let \${1:square} \${2:x} =
 @for | for loop
 for \${1:i} in 1 .. \${2:10} do
 \t$0
+  `,
+});
+
+export const OCAML = spec({
+  id: "ocaml",
+  keywords: `let rec in and fun function match with when if then else begin end type of module struct sig open include
+    val mutable ref try raise exception for to downto do done while not true false assert`,
+  types: `int float string bool char unit list array option exn bytes`,
+  known: `print_string print_endline print_int print_float print_newline read_line read_int Printf List Array String`,
+  builtins: `
+    F print_endline(s) :: Print a string and a newline.
+    F print_string(s) :: Print a string.
+    F print_int(n) :: Print an integer.
+    F print_float(x) :: Print a float.
+    F print_newline() :: Print a newline.
+    F read_line() :: Read a line of input (without the newline).
+    F read_int() :: Read a line and convert it to an int.
+    F int_of_string(s) :: Text to int; raises Failure on bad input.
+    F string_of_int(n) :: Int to text.
+    F float_of_int(n) :: Int to float.
+    F failwith(message) :: Raise Failure message.
+    F ignore(x) :: Throw away a value (gives unit).
+  `,
+  modules: {
+    Printf: `
+      F printf(format, args) :: Print formatted text: Printf.printf "%d\\n" n.
+      F sprintf(format, args) :: Formatted text as a string.
+    `,
+    List: `
+      F map(f, list) :: Transform each element.
+      F filter(f, list) :: Keep the elements where f is true.
+      F fold_left(f, init, list) :: Combine from the left: List.fold_left ( + ) 0 l.
+      F iter(f, list) :: Run f on each element.
+      F length(list) :: Number of elements.
+      F rev(list) :: Reversed list.
+      F nth(list, n) :: Element n (from 0).
+      F assoc(key, pairs) :: Value for key; raises Not_found.
+    `,
+    Array: `
+      F make(n, x) :: Array of n copies of x.
+      F length(a) :: Number of elements.
+      F iter(f, a) :: Run f on each element.
+      F map(f, a) :: Transform each element.
+    `,
+    String: `
+      F length(s) :: Number of bytes.
+      F uppercase_ascii(s) :: Upper-case copy.
+      F trim(s) :: Without leading and trailing blanks.
+      F concat(sep, list) :: Join strings with sep.
+    `,
+  },
+  snippets: `
+@let | function
+let \${1:square} \${2:x} =
+\t$0
+@rec | recursive function
+let rec \${1:fact} \${2:n} =
+\tif \${2:n} <= 1 then 1 else \${2:n} * \${1:fact} (\${2:n} - 1)
+@match | match
+match \${1:value} with
+| \${2:pattern} -> $0
+| _ -> ()
+@for | for loop
+for \${1:i} = 1 to \${2:10} do
+\t$0
+done
+@read | read a number
+let \${1:n} = int_of_string (String.trim (read_line ())) in$0
+  `,
+});
+
+export const SML = spec({
+  id: "sml",
+  keywords: `val fun fn let in end local if then else case of datatype type and andalso orelse raise handle exception
+    structure struct signature sig open rec op while do true false nil`,
+  types: `int real string bool char unit list option exn`,
+  known: `print TextIO Int Real String List`,
+  builtins: `
+    F print(s) :: Print a string (add "\\n" yourself).
+    F map(f, list) :: Transform each element.
+    F foldl(f, init, list) :: Combine from the left.
+    F length(list) :: Number of elements.
+    F rev(list) :: Reversed list.
+    F hd(list) :: First element; raises Empty on [].
+    F tl(list) :: Everything after the first element.
+    F null(list) :: true for the empty list.
+  `,
+  modules: {
+    Int: `
+      F toString(n) :: Int to text.
+      F fromString(s) :: Text to int option (SOME n or NONE).
+    `,
+    Real: `
+      F toString(x) :: Real to text.
+      F fromInt(n) :: Int to real.
+      F fmt(style, x) :: Format: Real.fmt (StringCvt.FIX (SOME 2)) x.
+    `,
+    TextIO: `
+      F inputLine(stream) :: Read a line: TextIO.inputLine TextIO.stdIn (string option).
+      V stdIn :: Standard input.
+    `,
+    List: `
+      F filter(f, list) :: Keep the elements where f is true.
+      F nth(list, n) :: Element n (from 0); raises Subscript.
+      F foldl(f, init, list) :: Combine from the left.
+    `,
+  },
+  snippets: `
+@fun | function
+fun \${1:square} \${2:x} = $0
+@case | case expression
+case \${1:value} of
+    \${2:pattern} => $0
+  | _ => ()
+@let | let block
+let
+\tval \${1:x} = \${2:1}
+in
+\t$0
+end
+@read | read a line
+val \${1:line} = valOf (TextIO.inputLine TextIO.stdIn)$0
+  `,
+});
+
+export const RACKET = extend(SCHEME, {
+  id: "racket",
+  keywords: `define lambda let let* letrec if cond case when unless and or begin define-struct struct for for/list
+    for/sum match require provide module`,
+  known: `displayln printf read-line string->number number->string`,
+  builtins: `
+    F displayln(v) :: Print a value and a newline.
+    F printf(format, v ...) :: Print formatted: (printf "~a\\n" x).
+    F read-line() :: Read a line of input.
+    F string->number(s) :: Text to number (#f if it is not one).
+    F number->string(n) :: Number to text.
+    F filter(f, lst) :: Keep the elements where f is true.
+    F foldl(f, init, lst) :: Combine from the left.
+    F list-ref(lst, n) :: Element n (from 0).
+    F range(n) :: The list 0 .. n-1.
+  `,
+  snippets: `
+@define | function
+(define (\${1:square} \${2:x})
+  $0)
+@for | for/list
+(for/list ([\${1:i} (in-range \${2:10})])
+  $0)
+@cond | cond
+(cond
+  [\${1:test} $0]
+  [else ])
+  `,
+});
+
+export const VHDL = spec({
+  id: "vhdl",
+  caseInsensitive: true,
+  keywords: `library use entity is port end architecture of begin signal variable constant process if then else elsif
+    case when others for loop in out inout downto to generic map component wait until report severity assert
+    function procedure return type array record file note warning error failure`,
+  types: `std_logic std_logic_vector bit bit_vector integer natural positive boolean string line time real unsigned signed`,
+  known: `ieee std_logic_1164 numeric_std textio std work`,
+  builtins: `
+    F rising_edge(clk) :: True on a 0 -> 1 change of clk.
+    F to_unsigned(n, width) :: Integer to unsigned (numeric_std).
+    F to_integer(v) :: unsigned/signed to integer (numeric_std).
+    F to_string(v) :: Value as text (VHDL-2008).
+    F write(l, value) :: Add text to a line (std.textio).
+    F writeline(output, l) :: Print the line (std.textio).
+    F readline(input, l) :: Read a line of input (std.textio).
+  `,
+  snippets: `
+@entity | entity and architecture
+entity \${1:main} is
+end entity \${1:main};
+
+architecture \${2:sim} of \${1:main} is
+begin
+\t$0
+end architecture \${2:sim};
+@process | process with wait
+process
+begin
+\t$0
+\twait;
+end process;
+@print | print a line (textio)
+write(\${1:l}, string'("\${2:text}"));
+writeline(output, \${1:l});$0
+@assert | assertion
+assert \${1:condition} report "\${2:message}" severity error;$0
+  `,
+});
+
+export const OBJC = extend(C, {
+  id: "objc",
+  keywords: `@interface @implementation @end @property @synthesize @autoreleasepool @try @catch @finally @throw
+    @selector @protocol @class self super nil YES NO id instancetype`,
+  types: `NSString NSArray NSMutableArray NSDictionary NSMutableDictionary NSNumber NSInteger NSUInteger BOOL id NSObject`,
+  known: `NSLog NSString NSArray NSDictionary NSNumber`,
+  builtins: `
+    F NSLog(format, ...) :: Print a message with a timestamp to the error stream.
+    T NSString :: Text object: @"hello", [NSString stringWithFormat:@"%@", x].
+    T NSArray :: Fixed list: @[@1, @2], objectAtIndex:, count.
+    T NSDictionary :: Key/value table: @{@"key": @1}, objectForKey:.
+    T NSNumber :: Number object: @42, integerValue.
+  `,
+  snippets: `
+@main | main with autorelease pool
+#import <Foundation/Foundation.h>
+
+int main(void) {
+\t@autoreleasepool {
+\t\t$0
+\t}
+\treturn 0;
+}
+@interface | class
+@interface \${1:Counter} : NSObject {
+\tNSInteger \${2:count};
+}
+- (void)\${3:increment};
+@end
+
+@implementation \${1:Counter}
+- (void)\${3:increment} { \${2:count} += 1; }
+@end
+  `,
+});
+
+export const CRYSTAL = extend(RUBY, {
+  id: "crystal",
+  keywords: `def end if elsif else unless while until case when then do begin rescue ensure return class struct
+    module require include extend property getter setter of as nil true false self yield loop`,
+  types: `Int32 Int64 Float64 String Bool Char Array Hash Nil Symbol`,
+  known: `puts print gets p pp`,
+  builtins: `
+    F puts(value) :: Print values and a newline.
+    F print(value) :: Print without a newline.
+    F gets() :: Read a line (String | Nil): gets.not_nil!.strip.
+    F p(value) :: Print a value for debugging.
+  `,
+  snippets: `
+@def | method
+def \${1:square}(\${2:x} : Int32) : Int32
+\t$0
+end
+@read | read a number
+\${1:n} = gets.not_nil!.strip.to_i$0
+  `,
+});
+
+export const AWK = spec({
+  id: "awk",
+  keywords: `BEGIN END function if else while for do break continue next exit return delete in getline print printf`,
+  types: ``,
+  known: `NR NF FS OFS RS ORS FILENAME FNR length substr index split sub gsub match sprintf tolower toupper`,
+  builtins: `
+    V NR :: Number of the current input line.
+    V NF :: Number of fields on the current line ($NF is the last one).
+    V FS :: Field separator (BEGIN { FS = "," } for CSV).
+    V OFS :: Separator print puts between fields.
+    F length(s) :: Length of s (of $0 without an argument).
+    F substr(s, start, n) :: Part of s from start (counting from 1).
+    F index(s, t) :: Where t starts in s (0 if absent).
+    F split(s, array, sep) :: Split s into array; returns the count.
+    F sub(regex, replacement, target) :: Replace the first match.
+    F gsub(regex, replacement, target) :: Replace every match.
+    F tolower(s) :: Lower-case copy.
+    F toupper(s) :: Upper-case copy.
+    F printf(format, ...) :: Print formatted text.
+    F sprintf(format, ...) :: Formatted text as a string.
+    F int(x) :: Whole-number part.
+  `,
+  snippets: `
+@begin | BEGIN rule
+BEGIN {
+\t$0
+}
+@end | END rule
+END {
+\t$0
+}
+@sum | sum a column
+{ \${1:total} += \\\$\${2:2} }
+END { print "\${1:total}:", \${1:total} }$0
+@csv | comma-separated input
+BEGIN { FS = "," }$0
   `,
 });

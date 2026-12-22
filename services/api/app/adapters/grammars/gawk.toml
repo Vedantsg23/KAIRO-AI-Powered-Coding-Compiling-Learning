@@ -1,0 +1,21 @@
+# GNU Awk 5.2: syntax errors (from the --pretty-print check or the run) and
+# fatal run-time errors.
+#   gawk: main.awk:4:   if (x > 0 {
+#   gawk: main.awk:4:             ^ syntax error
+#   gawk: /workspace/main.awk:4: (FILENAME=- FNR=1) fatal: division by zero attempted
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = false
+severity_map = { "fatal" = "error" }
+
+[[rules]]
+id = "gawk.located"
+action = "block"
+parser = "gawk-error"
+pattern = '''^gawk: (?P<file>[^:\s][^:]*):(?P<line>\d+): (?P<rest>.*)$'''
+
+[[rules]]
+id = "gawk.unlocated"        # gawk: fatal: cannot open file `x' for reading: No such file or directory
+action = "diagnostic"
+pattern = '''^gawk: (?:(?P<severity>fatal|error|warning): )?(?P<message>.+)$'''

@@ -41,6 +41,7 @@ from ..schemas.assistant import (
     ExplanationOut,
     FixIn,
     FixOut,
+    FixSourceIn,
     PatchEditOut,
     VerifyIn,
     VerifyOut,
@@ -49,7 +50,7 @@ from ..schemas.diagnostics import Severity
 from ..services.evidence import EvidenceSeal, execution_from_payload
 from ..services.presenters import summarize
 from . import prompts
-from .context import build_evidence, build_source_only, defuse, pick_focus
+from .context import build_editor_evidence, build_evidence, build_source_only, defuse, pick_focus
 from .providers import Provider, ProviderError
 
 # ------------------------------------------------------------------ errors
@@ -199,6 +200,10 @@ class FixProposal:
 
 
 FIX_TTL_S = 2 * 3600  # how long a proposed fix can still be verified
+# Languages that run in the browser's preview (no server profile); the editor checks them.
+BROWSER_LANGUAGES = {"html": "HTML", "css": "CSS", "react": "React (JSX)"}
+# A fix for a failed run that had no diagnostic targets the run's final state.
+RUN_STATE_PREFIX = "STATE_"
 
 
 @dataclass
@@ -403,17 +408,75 @@ class AssistantService:
         provider = self._require_provider()
         execution, profile = self._finished_execution(request.execution_id, request.source_hash, request.evidence)
         focus = pick_focus(execution, request.diagnostic_id)
-        if focus is None:
+        if request.diagnostic_id and focus is None:
+            raise NotFound("That diagnostic is not part of this run.")
+        if focus is None and execution.state is ExecutionState.SUCCEEDED:
             raise NothingToDo("This run has no error or warning to fix.")
         headline = summarize(execution, profile, None)
         evidence = build_evidence(execution, profile, headline, focus)
-        key = self._cache_key("fix", execution.source_hash, execution.id, focus.id)
+        key = self._cache_key("fix", execution.source_hash, execution.id, focus.id if focus else "-")
         cached = self.cache.get(key)
         if isinstance(cached, FixOut):
             return cached.model_copy(update={"cached": True})
 
-        data = await self._call(provider, client, prompts.FIX_TASK, evidence.text, prompts.FIX_TOOL,
+        # Without a diagnostic (a failed run the tools did not explain), the fix targets the run itself.
+        task = prompts.FIX_TASK if focus is not None else prompts.FIX_RUN_TASK
+        data = await self._call(provider, client, task, evidence.text, prompts.FIX_TOOL,
                                 max_tokens=self.settings.ai_max_output_tokens)
+        patched, draft = self._patch(execution.source, data)
+        errors_before = sum(d.severity is Severity.ERROR for d in execution.diagnostics)
+        target = focus.code if focus is not None else RUN_STATE_PREFIX + execution.state.value
+        proposal = FixProposal(
+            fix_id="fix_" + secrets.token_hex(12), execution_id=execution.id, language_id=execution.language_id,
+            base_hash=execution.source_hash, patched_hash=source_hash(patched), target_codes=[target],
+            before_state=execution.state.value, before_errors=errors_before,
+        )
+        answer = self._fix_answer(proposal, provider, draft, patched, basis="run")
+        self.cache.put(key, answer)
+        return answer
+
+    async def fix_source(self, request: FixSourceIn, client: str) -> FixOut:
+        """Fix a problem the editor found before any run (live syntax check, Typo Guard,
+        or the TypeScript/HTML/CSS checkers in the browser)."""
+        if self.settings.saarthi_help != "full":
+            raise NotAllowed(NO_PATCHES)
+        provider = self._require_provider()
+        if source_hash(request.source) != request.source_hash:
+            raise Conflict("The code changed while the request was sent. Please try again.")
+        profile = self.registry.get(request.language_id)
+        if profile is not None:
+            language = f"{profile.display_name} ({profile.toolchain.name} {profile.toolchain.declared_version})"
+            file_name = profile.source_file
+        elif request.language_id in BROWSER_LANGUAGES:
+            language = f"{BROWSER_LANGUAGES[request.language_id]} (runs in the browser preview)"
+            file_name = request.file_name or {"html": "index.html", "css": "style.css"}.get(request.language_id, "App.jsx")
+        else:
+            raise NotFound("Unknown language.")
+        cell = request.context == "notebook-cell"
+        evidence = build_editor_evidence(request.source, language, file_name, request.problems, notebook_cell=cell)
+        focus = request.problems[0]
+        key = self._cache_key("fix-source", request.source_hash, request.language_id, request.context,
+                              f"{focus.line}:{focus.column}:{focus.message}")
+        cached = self.cache.get(key)
+        if isinstance(cached, FixOut):
+            return cached.model_copy(update={"cached": True})
+
+        task = prompts.FIX_CELL_TASK if cell else prompts.FIX_EDITOR_TASK
+        data = await self._call(provider, client, task, evidence.text, prompts.FIX_TOOL,
+                                max_tokens=self.settings.ai_max_output_tokens)
+        patched, draft = self._patch(request.source, data)
+        proposal = FixProposal(
+            fix_id="fix_" + secrets.token_hex(12), execution_id="", language_id=request.language_id,
+            base_hash=request.source_hash, patched_hash=source_hash(patched),
+            target_codes=[focus.code or "EDITOR_PROBLEM"], before_state="NOT_RUN",
+            before_errors=sum(p.severity == "error" for p in request.problems),
+        )
+        answer = self._fix_answer(proposal, provider, draft, patched, basis="editor")
+        self.cache.put(key, answer)
+        return answer
+
+    def _patch(self, source: str, data: dict) -> tuple[str, _FixDraft]:
+        """The patched source from the model's answer, or a clear error."""
         try:
             draft = _FixDraft.model_validate(data)
         except ValidationError as exc:
@@ -422,32 +485,28 @@ class AssistantService:
             raise NothingToDo(draft.summary or "Saarthi could not find a small, safe fix for this problem. "
                               "Try asking for an explanation instead.")
         try:
-            patched = apply_edits(execution.source, draft.edits)
+            patched = apply_edits(source, draft.edits)
         except ValueError as exc:
             raise BadAnswer(f"Saarthi suggested a change that does not fit your code ({exc}). "
                             "Please try again or ask for an explanation.") from exc
-        if patched == execution.source:
+        if patched == source:
             raise BadAnswer("Saarthi's suggestion would not change your code. Try asking for an explanation.")
         if len(patched.encode("utf-8")) > self.settings.max_source_bytes:
             raise BadAnswer("Saarthi's suggestion would make the file too large.")
+        return patched, draft
 
-        errors_before = sum(d.severity is Severity.ERROR for d in execution.diagnostics)
-        proposal = FixProposal(
-            fix_id="fix_" + secrets.token_hex(12), execution_id=execution.id, language_id=execution.language_id,
-            base_hash=execution.source_hash, patched_hash=source_hash(patched), target_codes=[focus.code],
-            before_state=execution.state.value, before_errors=errors_before,
-        )
+    def _fix_answer(self, proposal: FixProposal, provider: Provider, draft: _FixDraft, patched: str,
+                    basis: str) -> FixOut:
         self.fixes.put(proposal.fix_id, proposal)
-        answer = FixOut(
-            fix_id=proposal.fix_id, execution_id=execution.id, base_source_hash=execution.source_hash,
+        return FixOut(
+            fix_id=proposal.fix_id, execution_id=proposal.execution_id, base_source_hash=proposal.base_hash,
             patched_source=patched, patched_source_hash=proposal.patched_hash, summary=draft.summary,
             edits=[PatchEditOut(start_line=e.start_line, end_line=e.end_line, replacement=e.replacement)
                    for e in sorted(draft.edits, key=lambda e: e.start_line)],
             target_codes=proposal.target_codes, confidence=draft.confidence,
             provider=provider.name, model=provider.model, fix_token=self.seal.seal("fix", proposal.payload()),
+            basis=basis,
         )
-        self.cache.put(key, answer)
-        return answer
 
     # -------------------------------------------------------------- verify
 
@@ -476,7 +535,15 @@ class AssistantService:
         if execution.state is ExecutionState.SUCCEEDED and errors_after == 0:
             return VerifyOut(verdict="fixed", verified=True, **base,
                              message="The patched program ran and finished without errors.")
-        still = any(d.severity is Severity.ERROR and d.code in proposal.target_codes for d in execution.diagnostics)
+        if all(code.startswith(RUN_STATE_PREFIX) for code in proposal.target_codes):
+            # A fix for a failed run without a diagnostic: did the run's outcome change?
+            still = execution.state.value == proposal.before_state
+        elif proposal.before_state == "NOT_RUN":
+            # A fix for a problem the editor found (mostly syntax): it worked if the code now compiles.
+            still = execution.state is ExecutionState.COMPILE_ERROR
+        else:
+            still = any(d.severity is Severity.ERROR and d.code in proposal.target_codes
+                        for d in execution.diagnostics)
         if not still and execution.state is not ExecutionState.INTERNAL_ERROR:
             return VerifyOut(verdict="improved", verified=False, **base,
                              message="The problem the fix targeted is gone, but the run still reports "

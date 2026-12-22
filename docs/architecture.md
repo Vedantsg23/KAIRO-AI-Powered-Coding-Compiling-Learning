@@ -219,8 +219,8 @@ never asked whether its own fix worked.
 |---|---|---|
 | A1 incremental syntax analysis | **Done**: Tree-sitter in a Web Worker, 14 languages | `apps/web/src/live` |
 | A2 debounced two-speed scheduler | **Done**: 150 ms live check on every edit, full compile on Run; generation numbers drop stale answers | `apps/web/src/live/useLiveCheck.ts`, `App.tsx` |
-| A3 diagnostic normalization | **Done** for 32 languages (+ Swift, unverified) | `services/api/app/analysis/`, `adapters/grammars/` |
-| A4 fault classification | **Done** for 32 languages | `services/api/app/analysis/classify.py`, profiles |
+| A3 diagnostic normalization | **Done** for 44 languages (+ Swift, unverified) | `services/api/app/analysis/`, `adapters/grammars/` |
+| A4 fault classification | **Done** for 44 languages | `services/api/app/analysis/classify.py`, profiles |
 | A5 evidence selection | **Done** (first form): focus diagnostic, windows around relevant lines, bounded output | `services/api/app/ai/context.py` |
 | A6 binding-site backtracking | Partly: deterministic "missing ';' belongs on the line before" hints and related locations | grammars |
 | A7 response validation | **Done**: schema, lengths, line range, source hash, patch applies to the snapshot, patch size policy | `services/api/app/ai/service.py` |

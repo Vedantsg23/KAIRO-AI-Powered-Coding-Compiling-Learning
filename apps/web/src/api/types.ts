@@ -20,7 +20,11 @@ export type Category = Schemas["Category"];
 export type AssistantStatus = Schemas["AssistantStatusOut"];
 export type Explanation = Schemas["ExplanationOut"];
 export type FixProposal = Schemas["FixOut"];
-export type FixVerdict = Schemas["VerifyOut"];
+/** The server's verdict on a fix after a run, or "checked": the editor's own checker no longer
+ * reports the problem (for code that is not run on the server, such as HTML and CSS). */
+export type FixVerdict = Omit<Schemas["VerifyOut"], "verdict"> & { verdict: Schemas["VerifyOut"]["verdict"] | "checked" };
+/** A problem the editor found before any run, sent to Saarthi for a fix. */
+export type SourceProblem = Schemas["SourceProblemIn"];
 export type AskAnswer = Schemas["AskOut"];
 export type ChatTurn = Schemas["ChatTurnIn"];
 

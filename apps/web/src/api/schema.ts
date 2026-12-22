@@ -183,6 +183,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assistant/fix-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fix Source
+         * @description Propose the smallest patch for a problem the editor found before any run (live syntax
+         *     check, Typo Guard, or the TypeScript/HTML/CSS checkers). The student must approve it.
+         */
+        post: operations["fix_source_api_v1_assistant_fix_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assistant/verify": {
         parameters: {
             query?: never;
@@ -738,6 +759,45 @@ export interface components {
              * @description The sealed proposal; send it back to /verify.
              */
             fixToken?: string | null;
+            /**
+             * Basis
+             * @description run: grounded in a finished run; editor: in problems the editor found before any run.
+             * @default run
+             * @enum {string}
+             */
+            basis: "run" | "editor";
+        };
+        /** FixSourceIn */
+        FixSourceIn: {
+            /** Languageid */
+            languageId: string;
+            /**
+             * Source
+             * @description The code in the editor.
+             */
+            source: string;
+            /**
+             * Sourcehash
+             * @description Hash of `source`; the patch applies to exactly this code.
+             */
+            sourceHash: string;
+            /**
+             * Filename
+             * @description The editor's file name, e.g. index.html.
+             */
+            fileName?: string | null;
+            /**
+             * Problems
+             * @description The problem to fix first, then (optionally) the others nearby.
+             */
+            problems: components["schemas"]["SourceProblemIn"][];
+            /**
+             * Context
+             * @description editor: problems the editor's checkers found before any run. notebook-cell: `source` is one cell of a Python notebook whose run (in the browser kernel) raised the problem; earlier cells already ran.
+             * @default editor
+             * @enum {string}
+             */
+            context: "editor" | "notebook-cell";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -848,6 +908,39 @@ export interface components {
          * @enum {string}
          */
         Severity: "error" | "warning" | "info";
+        /**
+         * SourceProblemIn
+         * @description A problem the editor found before any run: the live syntax check, the Typo Guard, or a
+         *     language checker in the browser (TypeScript, HTML, CSS).
+         */
+        SourceProblemIn: {
+            /** Message */
+            message: string;
+            /** Line */
+            line: number;
+            /** Column */
+            column?: number | null;
+            /** Endline */
+            endLine?: number | null;
+            /** Endcolumn */
+            endColumn?: number | null;
+            /**
+             * Severity
+             * @default error
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+            /**
+             * Code
+             * @description The checker's own code, if any.
+             */
+            code?: string | null;
+            /**
+             * Checker
+             * @description Who reported it, in plain words, e.g. "HTML checker" or "live syntax check".
+             */
+            checker?: string | null;
+        };
         /** SourceRange */
         SourceRange: {
             /** Startline */
@@ -1316,6 +1409,93 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FixIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    fix_source_api_v1_assistant_fix_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixSourceIn"];
             };
         };
         responses: {

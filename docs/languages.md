@@ -1,10 +1,14 @@
 # Languages
 
-KAIRO runs **32 languages** with their real toolchains in sandbox images:
-the 15 it started with, and 17 more from the Ubuntu 24.04 archive in two
-extra images (`sandbox-native` for compiled lab languages, `sandbox-extra`
-for interpreters). **Swift** is prepared as an experimental 33rd that stays
-hidden until it has been built and verified (see [Enabling Swift](#enabling-swift)).
+KAIRO runs **44 languages** with their real toolchains in sandbox images:
+the 15 it started with, 17 more from the Ubuntu 24.04 archive in two extra
+images (`sandbox-native` for compiled lab languages, `sandbox-extra` for
+interpreters), and 12 more added in December 2026: functional programming
+(`sandbox-functional`: Haskell, OCaml, Standard ML, Racket, Clojure), F# and
+Visual Basic .NET (in `sandbox-dotnet` next to C#), GNU Octave
+(`sandbox-science`) and `sandbox-systems` (VHDL, Objective-C, Crystal, AWK).
+**Swift** is prepared as an experimental 45th that stays hidden until it has
+been built and verified (see [Enabling Swift](#enabling-swift)).
 
 Every language is a *profile* (`services/api/app/adapters/profiles/<id>.toml`:
 trusted argument arrays, limits, error grammars and codes) and a sandbox image
@@ -51,6 +55,18 @@ processes, output and file size ([threat model](threat-model.md)).
 | D | GDC 13 | `sandbox-native:24.04` | compile, run | no | 4 |
 | Ada | GNAT 13 (`gnatmake`) | `sandbox-native:24.04` | compile, run | no | 4 |
 | Tcl | Tcl 8.6 (`tclsh`) | `sandbox-extra:24.04` | run | no | 3 |
+| Haskell | GHC 9.4 | `sandbox-functional:24.04` | compile, run | no | 3 |
+| OCaml | OCaml 4.14 (`ocamlopt`, backtraces on) | `sandbox-functional:24.04` | compile, run | no | 3 |
+| Standard ML | Poly/ML 5.7 | `sandbox-functional:24.04` | run | no | 3 |
+| Racket | Racket 8.10 (with `errortrace`) | `sandbox-functional:24.04` | run | no | 3 |
+| Clojure | Clojure 1.11 on a Java 21 runtime | `sandbox-functional:24.04` | run | no | 3 |
+| F# | .NET 8 (`fsc`) | `sandbox-dotnet:8.0` | compile, run | no | 3 |
+| Visual Basic .NET | .NET 8 (Roslyn `vbc`) | `sandbox-dotnet:8.0` | compile, run | no | 3 |
+| Octave | GNU Octave 8.4 (`octave-cli`) | `sandbox-science:24.04` | syntax check, run | no | 3 |
+| Objective-C | Clang 17 + GNUstep Base 1.29 | `sandbox-systems:24.04` | compile, run | no | 3 |
+| Crystal | Crystal 1.11 | `sandbox-systems:24.04` | compile, run | no | 3 |
+| AWK | GNU Awk 5.2 | `sandbox-systems:24.04` | syntax check, run | no | 3 |
+| VHDL | GHDL 4.1 (VHDL-2008) | `sandbox-systems:24.04` | analyse, simulate | no | 3 |
 | Swift *(experimental)* | Swift 6.1 | `sandbox-swift:6.1` (opt-in) | compile, run | no | 3 |
 
 Images are named `compiler-copilot/sandbox-<name>:<tag>`. All but Swift are
@@ -71,8 +87,9 @@ a *syntax* check only: names, types and everything else a compiler checks are
 reported when the code is run. For Python it adds the rules the grammar does
 not enforce but Python 3 does: a missing `:` after `if`/`def`/`for`/...,
 unexpected or inconsistent indentation, mixed tabs and spaces, blocks without
-a body, and Python 2's `print "x"`. SQL (dialects differ), Swift and the 17
-languages of the native and extra images have no live syntax check yet: their
+a body, and Python 2's `print "x"`. SQL (dialects differ), Swift and the 29
+languages of the native, extra, functional, science and systems images (and
+F# and Visual Basic) have no live syntax check yet: their
 editor still has syntax colouring, completions, snippets and hover help, and
 the compiler checks everything when the code runs. Measured latency: [the milestone report](milestones/M3-M6-report.md#4-live-checking-while-typing).
 
@@ -147,6 +164,27 @@ at most 16 MB to its scratch directory.
 | Ada | compile | `gnatmake -q -g -gnata -gnatW8 -o main main.adb -bargs -E` | 30 s, 30 s CPU, 1024 MB, 64 |
 | | run | `stdbuf -oL /workspace/main` | 5 s, 5 s CPU, 256 MB, 32 |
 | Tcl | run | `tclsh /workspace/main.tcl` | 5 s, 5 s CPU, 256 MB, 32 |
+| Haskell | compile | `ghc -O0 -v0 -ferror-spans -outputdir /tmp/ghc -rtsopts=some "-with-rtsopts=-K64m -M256m" -o main main.hs` | 45 s, 45 s CPU, 1024 MB, 64 |
+| | run | `/workspace/main` | 5 s, 10 s CPU, 384 MB, 32 |
+| OCaml | compile | `ocamlopt -g -color never -o main main.ml` (run with `OCAMLRUNPARAM=b`) | 30 s, 30 s CPU, 512 MB, 32 |
+| | run | `/workspace/main` | 5 s, 10 s CPU, 256 MB, 32 |
+| Standard ML | run | `poly --maxheap 200 --gcthreads 1 --script /workspace/main.sml` | 5 s, 10 s CPU, 384 MB, 32 |
+| Racket | run | `racket -l errortrace -t /workspace/main.rkt` | 8 s, 10 s CPU, 384 MB, 32 |
+| Clojure | run | `java -XX:SharedArchiveFile=.../clojure.jsa -Xmx192m -XX:+UseSerialGC ... clojure.main /workspace/main.clj` | 10 s, 15 s CPU, 384 MB, 64 |
+| F# | compile | `dotnet .../fsharp/fsc.dll --noframework --targetprofile:netcore --target:exe ... --out:main.dll main.fs` | 45 s, 45 s CPU, 1024 MB, 64 |
+| | run | `dotnet exec --runtimeconfig ... /workspace/main.dll` | 5 s, 10 s CPU, 384 MB, 64 |
+| Visual Basic .NET | compile | `dotnet .../vb/vbc.dll -nologo -noconfig @vbc.rsp -target:exe -optionexplicit+ -optionstrict- -optioninfer+ ... main.vb` | 30 s, 30 s CPU, 768 MB, 64 |
+| | run | `dotnet exec --runtimeconfig ... /workspace/main.dll` | 5 s, 10 s CPU, 384 MB, 64 |
+| Octave | check | `octave-cli --norc --quiet --no-history --no-window-system /usr/local/lib/kairo/kairo_check.m` (parses, does not run) | 15 s, 15 s CPU, 384 MB, 32 |
+| | run | `octave-cli --norc --quiet --no-history --no-window-system /workspace/main.m` | 8 s, 10 s CPU, 384 MB, 32 |
+| Objective-C | compile | `clang-17 @objc-compile.rsp -g -O0 -Wall ... main.m @objc-link.rsp -o main` (GNU runtime, GNUstep Base) | 30 s, 30 s CPU, 512 MB, 32 |
+| | run | `/workspace/main` | 5 s, 10 s CPU, 256 MB, 32 |
+| Crystal | compile | `crystal build --no-color --threads 1 -o main main.cr` | 60 s, 60 s CPU, 1024 MB, 64 |
+| | run | `/workspace/main` | 5 s, 10 s CPU, 256 MB, 32 |
+| AWK | check | `gawk --pretty-print=/dev/null -f main.awk` | 10 s, 10 s CPU, 128 MB, 16 |
+| | run | `gawk -f /workspace/main.awk` | 5 s, 10 s CPU, 256 MB, 32 |
+| VHDL | analyse | `ghdl -a --std=08 --workdir=/workspace main.vhd` | 15 s, 15 s CPU, 256 MB, 16 |
+| | simulate | `ghdl -r --std=08 <top entity> --stop-time=1ms` (`/usr/local/lib/kairo/ghdl-run` finds the top entity) | 5 s, 10 s CPU, 256 MB, 16 |
 | Swift | compile | `swiftc -swift-version 5 -diagnostic-style llvm -Onone ... -o /workspace/main main.swift` | 45 s, 45 s CPU, 1024 MB, 64 |
 | | run | `/workspace/main` | 5 s, 5 s CPU, 256 MB, 32 |
 
@@ -216,6 +254,51 @@ The runner refuses any job above its own ceilings (60 s wall, 60 s CPU,
   be reached where the project was developed; the CI job builds them from the
   official image.
 
+### The functional, science and systems images
+
+* **Haskell** is compiled by GHC with `-ferror-spans`, so an error underlines
+  its whole span. The run-time system is limited to a 64 MB stack and a 256 MB
+  heap (`-K64m -M256m`): `head []`, a non-exhaustive pattern or a stack
+  overflow end with their own codes (`HS_EMPTY_LIST`, ...). Type errors keep
+  GHC's bullet points; the "Suggested fix" lines become their own line.
+* **OCaml** is compiled to native code with backtraces on (`OCAMLRUNPARAM=b`),
+  so `Not_found`, `Invalid_argument "index out of bounds"` and
+  `Division_by_zero` point at the student's line.
+* **Standard ML** runs as a script in Poly/ML (`--script`): type errors are
+  reported before anything runs and the run stops; an uncaught `Match`,
+  `Div`, `Subscript` or `Empty` gets its own code.
+* **Racket** loads `errortrace`, so a run-time error names the exact
+  expression (and its line) instead of only the procedure. `#lang racket` is
+  required on the first line.
+* **Clojure** starts the JVM from a class-data archive made when the image is
+  built (about 0.5 s instead of 0.65 s); unresolved symbols, arity and cast
+  errors are pointed at their line.
+* **F# and Visual Basic .NET** use the compilers of the .NET 8 SDK directly
+  (no `dotnet build`, no NuGet), like C#. Visual Basic runs with
+  `Option Explicit On`, `Option Strict Off` and `Option Infer On` (Visual
+  Studio's defaults) and the usual imports (`System`, `System.Linq`, ...).
+* **Octave** checks the script with Octave's own parser before running it.
+  `octave-cli` has no display: `plot` reports `OCT_NO_DISPLAY`. A script file
+  must not start with a function definition (Octave would treat the file as a
+  function file); KAIRO warns with `OCT_SCRIPT_STARTS_WITH_FUNCTION`.
+* **Objective-C** is compiled by Clang 17 for the GNU Objective-C runtime with
+  GNUstep Base (Foundation: `NSString`, `NSArray`, `NSDictionary`,
+  `NSLog`, `@try`/`@catch`). That runtime has no automatic property synthesis
+  and no `array[i]` subscripting of objects: use `@synthesize` and
+  `objectAtIndex:` / `objectForKey:` (both mistakes get their own codes and
+  notes).
+* **Crystal** compiles with one thread (2-3 s for a small program); a nil
+  that is not ruled out is a compile error (`CR_NIL_ERROR`), as in Crystal.
+* **AWK** is GNU Awk. The check step pretty-prints the program to
+  `/dev/null`, which parses it without reading any input. The program reads
+  the Input tab.
+* **VHDL** is analysed by GHDL (VHDL-2008, mcode backend), then the top
+  entity (the one nothing instantiates, usually the testbench) is simulated
+  for at most 1 ms of simulated time. `report` and failed `assert`s print
+  with their line; severity `error` or `failure` makes the run fail.
+  Processes and sockets cannot be started from VHDL, so those sandbox tests
+  are skipped for it.
+
 ## HTML, CSS and React in the browser
 
 HTML, CSS and React are not run on the server at all: they are rendered in a
@@ -244,33 +327,55 @@ Markdown cells, `In [n]` numbers, the value of a cell's last line as
 `Out[n]`, tracebacks under the failing cell, and `.ipynb` import and export
 (nbformat 4.5, which Jupyter, VS Code and Google Colab open).
 
-* **How cells run.** Running a cell sends the code cells from the first one
-  to it to the sandbox, where a fresh CPython 3.12 runs them in order in one
-  namespace (`infra/containers/python/notebook.py`, the unlisted `notebook`
-  profile). This is "restart and run to here" every time: an output never
-  depends on state left over from an earlier run, at the cost of repeating
-  the cells above (each run is limited to 10 s and 256 MB, like a Python program).
-* **Outputs.** The runner prints a marker before each cell on standard output
-  and standard error, so every printed line, warning, `Out[n]` value and error
-  is put back under its own cell. Cells after a failing one are marked "Not
-  run". A cell stopped by the time or memory limit gets that reason as its
-  error. An output whose cell was edited since is marked "edited since this ran".
-* **Errors.** The server classifies the error (`NB_NAME_ERROR`,
-  `NB_INDEX_ERROR`, `NB_ZERO_DIVISION`, ...); the cell shows the line in the
-  cell, Python's own hint ("Did you mean: 'value'?"), the traceback, a quick
-  note and, when an AI model is configured, "Ask Saarthi why".
+It has two kernels, chosen in the notebook's header:
+
+| | **Python in this browser** (default) | **Server sandbox** |
+|---|---|---|
+| Python | 3.14, [Pyodide](https://pyodide.org) 314.0.8 (WebAssembly) in a Web Worker | CPython 3.12 in `sandbox-python:3.12` |
+| A cell run | Runs that cell only; variables, imports and functions stay, as in Jupyter | Replays the code cells from the first one to this one in a fresh interpreter |
+| Packages | The standard library, plus numpy, pandas, matplotlib, scipy, Pillow and the other [Pyodide packages](https://pyodide.org/en/stable/usage/packages-in-pyodide.html), loaded when a cell imports them; `%pip install name` adds pure-Python packages from PyPI | Standard library only (no network) |
+| Files | Upload (button or drag and drop) into the kernel's folder; files cells write are listed and can be downloaded | None |
+| Rich output | Matplotlib figures, `display(...)`, HTML (pandas tables), Markdown, SVG and PNG | Text |
+| Stop | **Stop** (or I, I) ends a runaway cell by restarting the kernel; **Restart** (0, 0) and **Restart & run all** | The time limit (10 s) |
+| Needs | A first download of about 10 MB from the jsDelivr CDN (cached afterwards) | The Python sandbox image on the server |
+
+* **The browser kernel** never sends the code to KAIRO's server: it runs in
+  the student's own browser tab, inside a Web Worker (so a long cell does not
+  freeze the page), and its outputs are shown like Jupyter's: printed text as
+  it is printed, `display()` outputs and figures, then `Out[n]`. HTML outputs
+  are cleaned with DOMPurify (no scripts, styles, forms or event handlers)
+  before they are shown. The **Variables** tab lists the kernel's names with
+  their type, size and value; the **Files** tab uploads, downloads, deletes
+  and inserts code that opens a file ("Use in a cell": `pd.read_csv(...)` for
+  a CSV, `json.load` for JSON, `Image.open` for a picture). A school without
+  Internet access can host a copy of the Pyodide distribution itself and
+  build the web app with `VITE_PYODIDE_URL` pointing at it.
+* **The sandbox kernel** sends the code cells from the first one to the cell
+  being run to the sandbox, where a fresh CPython 3.12 runs them in order in
+  one namespace (`infra/containers/python/notebook.py`, the unlisted
+  `notebook` profile). This is "restart and run to here" every time: an
+  output never depends on state left over from an earlier run, at the cost of
+  repeating the cells above (each run is limited to 10 s and 256 MB, like a
+  Python program). The runner prints a marker before each cell, so every line
+  is put back under its own cell; cells after a failing one are marked "Not
+  run", and a cell stopped by the time or memory limit gets that reason.
+* **Errors.** The error is classified (`NB_NAME_ERROR`, `NB_INDEX_ERROR`,
+  `NB_ZERO_DIVISION`, `NB_MODULE_NOT_FOUND`, ...); the cell shows the line in
+  the cell, Python's own hint ("Did you mean: 'value'?"), the traceback, a
+  quick note and, when an AI model is configured, **Suggest a fix** (Saarthi
+  proposes a change to the cell, shown line by line; **Apply and run** runs
+  the cell again, and the new output says whether it worked) and **Ask
+  Saarthi why**.
 * **While typing.** Each cell gets the live syntax check, Typo Guard and
   Saarthi Tips; names defined in the cells above count, so a typo of a
   variable from an earlier cell is caught. Completions include the names
   defined anywhere in the notebook.
 * **The notebook's own terminal.** A run log, the input for `input()` (one
-  line per call), and a `>>>` console: a line typed there runs after all the
-  cells, with their variables, and its result appears in the terminal only.
-* **Magics.** `%matplotlib inline`, `!pip install ...` and other IPython
-  commands are not Python and cannot run in the sandbox; when a cell only fails
-  to parse because of them, those lines are skipped with a note.
-* **Limits.** Standard library only: the sandbox has no network, so pip
-  packages, NumPy, pandas and plotting libraries are not available.
+  line per call), and a `>>>` console that runs with the kernel's variables.
+* **Magics.** `%pip install ...` / `!pip install ...` install packages in the
+  browser kernel; `%matplotlib inline` is accepted (figures always show
+  inline). In the sandbox kernel, magics cannot run: when a cell only fails to
+  parse because of them, those lines are skipped with a note.
 
 ## Formatters
 

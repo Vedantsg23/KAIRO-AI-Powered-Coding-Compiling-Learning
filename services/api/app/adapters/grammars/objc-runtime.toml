@@ -1,0 +1,16 @@
+# Run-time messages of Objective-C programs (GNUstep Base, GNU runtime), plus
+# the C library's messages.
+#   main: Uncaught exception NSRangeException, reason: Index 5 is out of range 3 (in 'objectAtIndex:')
+# NSLog lines ("2026-12-17 14:15:55.598 main[1:1] ...") are the program's own
+# output and are not reported.
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = false
+extends = ["glibc-runtime"]
+
+[[rules]]
+id = "objc.uncaught"
+action = "block"
+parser = "objc-exception"
+pattern = '''^(?:[^:]*: )?Uncaught exception (?P<type>\w+), reason: (?P<message>.*)$'''

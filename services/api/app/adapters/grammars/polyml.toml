@@ -1,0 +1,34 @@
+# Poly/ML 5.7 running a script (poly --script main.sml): compile errors of a
+# top-level declaration and uncaught exceptions.
+#   /workspace/main.sml:2: error: Value or constructor (totl) has not been declared
+#   Found near print (Int.toString totl ^ "\n")
+#   Exception- Div raised
+
+streams = ["stdout", "stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "polyml.diagnostic"
+action = "block"
+parser = "polyml-error"
+pattern = '''^(?P<file>[^\s:][^:]*):(?P<line>\d+): (?P<severity>error|warning): (?P<message>.+)$'''
+
+[[rules]]
+id = "polyml.exception"
+action = "diagnostic"
+severity = "error"
+template = "Uncaught exception {message}"
+pattern = '''^Exception- (?P<message>.+) raised$'''
+
+[[rules]]
+id = "polyml.out-of-store"   # the heap reached --maxheap; Poly/ML then raises Interrupt
+action = "diagnostic"
+severity = "error"
+template = "Out of memory: {message}"
+pattern = '''^(?P<message>Run out of store)(?: - interrupting threads)?$'''
+
+[[rules]]
+id = "polyml.static-errors"  # printed after the errors of a declaration
+action = "ignore"
+pattern = '''^Static Errors$'''

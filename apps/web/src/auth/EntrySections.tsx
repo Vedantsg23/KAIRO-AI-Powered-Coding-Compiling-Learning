@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFx } from "../fx/context";
 import { Counter, Marquee, Reveal, ScrubText } from "../fx/scroll";
 import { SplitText } from "../fx/text";
-import { LANGUAGE_BADGE, LANGUAGE_NAMES } from "../layout/LanguagePicker";
+import { LANGUAGE_BADGE, LANGUAGE_NAMES, VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
 import { LIVE_LANGUAGES } from "../live/support";
 import { SaarthiMascot, type MascotMood } from "../mascot/SaarthiMascot";
 import { CodeTypewriter } from "./CodeTypewriter";
@@ -111,7 +111,7 @@ export function Numbers({ stats }: { stats: { value: number; label: string; body
 const SERVICES: { title: string; kicker: string; body: string; art: ScreenSpec | "verified" }[] = [
   {
     title: "Real compilers",
-    kicker: "32 toolchains, one sandbox",
+    kicker: `${VERIFIED_LANGUAGES.length} toolchains, one sandbox`,
     body: "GCC, javac, CPython, rustc, .NET and more. Every step runs in a fresh sandbox with no network, a read-only system and strict time, memory and output limits.",
     art: {
       kind: "term",
@@ -324,7 +324,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Which languages can I use?",
-    a: "32 languages with their real toolchains, from C, C++, Java and Python to Rust, Go, SQL, Assembly, Verilog and COBOL, plus HTML, CSS and React in a live preview and Python in a Jupyter-style notebook.",
+    a: `${VERIFIED_LANGUAGES.length} languages with their real toolchains, from C, C++, Java and Python to Rust, Go, Haskell, F#, SQL, Assembly, Verilog, VHDL and COBOL, plus HTML, CSS and React in a live preview and a Jupyter-style Python notebook whose kernel runs in your browser.`,
   },
   {
     q: "What does Saarthi do, and can it be wrong?",

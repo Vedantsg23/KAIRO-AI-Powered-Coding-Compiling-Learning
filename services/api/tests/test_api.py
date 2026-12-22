@@ -25,8 +25,9 @@ def test_languages_lists_every_language_with_limits(make_client):
     assert [lang["id"] for lang in body] == [
         "c", "cpp", "java", "python", "javascript", "typescript", "go", "rust",
         "csharp", "kotlin", "swift", "php", "ruby", "lua", "bash", "sql",
-        "r", "asm", "lex", "verilog", "prolog", "fortran", "pascal", "cobol", "perl",
-        "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl"]
+        "r", "asm", "lex", "verilog", "vhdl", "prolog", "fortran", "pascal", "cobol", "perl",
+        "lisp", "scheme", "erlang", "elixir", "nim", "d", "ada", "tcl",
+        "haskell", "ocaml", "sml", "racket", "clojure", "fsharp", "vbnet", "octave", "objc", "crystal", "awk"]
     assert {lang["id"] for lang in body if lang["status"] == "experimental"} == {"swift"}
     by_id = {lang["id"]: lang for lang in body}
     c = by_id["c"]

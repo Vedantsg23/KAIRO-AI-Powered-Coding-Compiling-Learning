@@ -1,4 +1,4 @@
-import { CheckCircle2, History, Loader2, RotateCw, ShieldCheck, Wrench, Zap } from "lucide-react";
+import { CheckCircle2, History, Loader2, RotateCw, ShieldCheck, Wand2, Wrench, Zap } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import type { Execution, Language, RawOutputReference } from "../api/types";
 import type { LiveProblem } from "../live/analyze";
@@ -22,11 +22,13 @@ interface Props {
   onShowRaw(ref: RawOutputReference): void;
   onRun(): void;
   onOpenExamples(): void;
-  onExplain(diagnosticId: string): void;
-  onFix(diagnosticId: string): void;
+  onExplain(diagnosticId: string | null): void;
+  onFix(diagnosticId: string | null): void;
   canFix?: boolean;
   /** Apply a live problem's rule-based quick fix. */
   onApplyLiveFix?(problem: LiveProblem): void;
+  /** Ask Saarthi (AI) for a fix of a live problem, without running the code. */
+  onSaarthiLiveFix?(problem: LiveProblem): void;
   /** Hide the panel header (on phones the tab already names it). */
   bare?: boolean;
   /** Buttons at the right end of the header (maximize and hide the panel). */
@@ -119,6 +121,17 @@ export function ProblemsPanel(props: Props) {
                       <Wrench size={11} /> {p.fix.label}
                     </button>
                   )}
+                  {!p.fix && p.kind !== "tip" && props.saarthi && props.canFix !== false && props.onSaarthiLiveFix && (
+                    <button
+                      type="button"
+                      onClick={() => props.onSaarthiLiveFix?.(p)}
+                      data-testid="live-saarthi-fix"
+                      title="Saarthi (AI) proposes a small patch for this problem; nothing changes until you apply it"
+                      className="mt-0.5 flex shrink-0 items-center gap-1 rounded border border-ai/40 bg-ai/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ai-fg hover:bg-ai/20"
+                    >
+                      <Wand2 size={11} /> Fix
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -175,7 +188,19 @@ export function ProblemsPanel(props: Props) {
             </EmptyState>
           ) : (
             <EmptyState icon={<ShieldCheck size={20} />} title={execution.summary} className={props.bare ? "!h-auto" : ""}>
-              {execution.error ?? "No diagnostics were produced for this run."}
+              {execution.error ?? "The tools reported no specific problem for this run."}
+              {props.saarthi && !stale && ["COMPILE_ERROR", "RUNTIME_ERROR", "TIMEOUT", "MEMORY_LIMIT"].includes(execution.state) && (
+                <span className="mt-2 flex flex-wrap justify-center gap-2">
+                  <Button size="sm" variant="ai" onClick={() => props.onExplain(null)} data-testid="explain-run">
+                    Explain this run
+                  </Button>
+                  {props.canFix !== false && (
+                    <Button size="sm" variant="ghost" onClick={() => props.onFix(null)} data-testid="fix-run">
+                      <Wand2 size={13} /> Suggest fix
+                    </Button>
+                  )}
+                </span>
+              )}
             </EmptyState>
           ))}
         {execution?.terminal && shown.length > 0 && (

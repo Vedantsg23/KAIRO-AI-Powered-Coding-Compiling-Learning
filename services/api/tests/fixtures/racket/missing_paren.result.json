@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "run",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "/workspace/main.rkt:2:0: read-syntax: expected a `)` to close `(`\n  possible cause: indentation suggests a missing `)` before line 4\n  errortrace...:\n  context...:\n   /usr/share/racket/collects/syntax/module-reader.rkt:214:17: body\n   /usr/share/racket/collects/syntax/module-reader.rkt:211:2: wrap-internal\n   /usr/share/racket/collects/racket/../syntax/module-reader.rkt:76:9: wrap-internal/wrapper\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# GHC 9.4 (ghc -ferror-spans -fdiagnostics-color=never main.hs).
+#   main.hs:4:9-12: error:
+#       • Variable not in scope: totl :: Integer
+#       • Perhaps use ‘total’ (line 3)
+#     |
+#   4 |   print totl
+#     |         ^^^^
+# The indented message lines (with • bullets) are folded into one message by
+# the "ghc-diagnostic" block parser; the source excerpt is skipped.
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = true
+
+[[rules]]
+id = "ghc.diagnostic"
+action = "block"
+parser = "ghc-diagnostic"
+pattern = '''^(?P<file>[^\s:][^:]*):(?:\d+:\d+(?:-\d+)?|\(\d+,\d+\)-\(\d+,\d+\)): (?:error|warning)'''
+
+[[rules]]
+id = "ghc.excerpt"           # "  |", "4 |   print totl", "  |         ^^^^"
+action = "ignore"
+pattern = '''^\s*\d*\s*\|'''
+
+[[rules]]
+id = "ghc.linking"           # "[1 of 2] Compiling Main ( main.hs, ... )" / "Linking main ..." (only without -v0)
+action = "ignore"
+pattern = '''^(?:\[\d+ of \d+\] Compiling|Linking) '''
+
+[[rules]]
+id = "ghc.unlocated"         # e.g. "<no location info>: error:"
+action = "block"
+parser = "ghc-diagnostic"
+pattern = '''^<no location info>: (?:error|warning)'''

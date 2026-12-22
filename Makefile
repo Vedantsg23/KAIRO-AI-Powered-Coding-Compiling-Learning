@@ -6,7 +6,7 @@ BIN := $(CURDIR)/$(VENV)/bin
 TOKEN ?= dev-token
 
 # <image directory>:<tag>. Every image is FROM ubuntu:24.04 (see infra/containers).
-SANDBOX_IMAGES := gcc:13 java:21 python:3.12 node:18 go:1.23 rust:1.75 dotnet:8.0 kotlin:2.4 scripting:24.04 native:24.04 extra:24.04
+SANDBOX_IMAGES := gcc:13 java:21 python:3.12 node:18 go:1.23 rust:1.75 dotnet:8.0 kotlin:2.4 scripting:24.04 native:24.04 extra:24.04 functional:24.04 science:24.04 systems:24.04
 
 .PHONY: help setup browsers images image-% image-swift runner api api-mock mock-ai web lint test test-docker test-languages e2e contracts check
 
@@ -21,7 +21,7 @@ setup: ## create .venv and install backend + web dependencies
 browsers: ## install the Chromium build the browser tests use (once)
 	cd apps/web && npx playwright install --with-deps chromium
 
-images: ## build every sandbox image student code runs in (about 11 GB, 20-40 min)
+images: ## build every sandbox image student code runs in (about 16 GB, 30-50 min)
 	@set -e; for spec in $(SANDBOX_IMAGES); do \
 	  name=$${spec%%:*}; echo "==> compiler-copilot/sandbox-$$spec"; \
 	  docker build -t compiler-copilot/sandbox-$$spec infra/containers/$$name; \

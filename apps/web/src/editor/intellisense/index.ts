@@ -1,6 +1,9 @@
 import { C, CPP } from "./data/c";
 import { CSHARP, JAVA, KOTLIN } from "./data/jvm";
-import { ADA, ASM, CLOJURE, COBOL, D, ELIXIR, ERLANG, FORTRAN, FSHARP, HASKELL, LEX, LISP, NIM, OCTAVE, PASCAL, PROLOG, SCHEME, VBNET, VERILOG } from "./data/more";
+import {
+  ADA, ASM, AWK, CLOJURE, COBOL, CRYSTAL, D, ELIXIR, ERLANG, FORTRAN, FSHARP, HASKELL, LEX, LISP, NIM, OBJC, OCAML, OCTAVE,
+  PASCAL, PROLOG, RACKET, SCHEME, SML, VBNET, VERILOG, VHDL,
+} from "./data/more";
 import { PYTHON } from "./data/python";
 import { BASH, LUA, PERL, PHP, R, RUBY, SQL, TCL } from "./data/scripting";
 import { GO, RUST, SWIFT } from "./data/systems";
@@ -13,7 +16,7 @@ const ALL: LanguageSpec[] = [
   C, CPP, JAVA, KOTLIN, CSHARP, PYTHON, GO, RUST, SWIFT, PHP, RUBY, LUA, BASH, SQL, PERL, R, TCL,
   JAVASCRIPT, TYPESCRIPT, REACT, HTML, CSS,
   ASM, FORTRAN, PASCAL, PROLOG, COBOL, LEX, VERILOG, ELIXIR, ERLANG, LISP, SCHEME, CLOJURE, HASKELL, D, ADA, NIM,
-  OCTAVE, VBNET, FSHARP,
+  OCTAVE, VBNET, FSHARP, OCAML, SML, RACKET, VHDL, OBJC, CRYSTAL, AWK,
 ];
 
 export const SPECS: Record<string, LanguageSpec> = Object.fromEntries(ALL.map((s) => [s.id, s]));

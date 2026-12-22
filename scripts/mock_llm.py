@@ -7,7 +7,9 @@ put in the prompt, and fills the answer from it with fixed rules:
 
   explain  restates the focused diagnostic in the explanation schema
   fix      handles "missing ';'" (appends ';' to the line the compiler's hint
-           points at); anything else gets an empty edit list
+           points at), a missing ':' and "Did you mean: 'x'?" suggestions, an HTML
+           stray end tag and a CSS "semi-colon expected" (problems the editor or a
+           notebook cell reported); anything else gets an empty edit list
   ask      echoes the question with a fixed, clearly labelled reply
   complete continues "printf(", "for (" and "print(" with fixed text, else nothing
 
@@ -31,6 +33,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 FOCUS = re.compile(
     r"^\[\d+\] (?P<severity>\w+) (?P<code>[A-Z0-9_]+) \((?P<category>\w+), from the (?P<source>\w+)\)"
     r"(?: at line (?P<line>\d+), column (?P<column>\d+))?: (?P<message>.*?)  \(focus\)$",
+    re.MULTILINE,
+)
+EDITOR_FOCUS = re.compile(
+    r"^\[\d+\] (?P<severity>\w+)(?: (?P<code>[A-Z0-9_]+))? \(editor, from the (?P<source>[^)]*)\)"
+    r"(?: at line (?P<line>\d+)(?:, column (?P<column>\d+))?)?: (?P<message>.*?)  \(focus\)$",
     re.MULTILINE,
 )
 RELATED = re.compile(r"^\s+related, line (?P<line>\d+): ", re.MULTILINE)
@@ -67,7 +74,36 @@ def fix(evidence: str) -> dict:
             return {"summary": f"(mock) Adds the missing ';' at the end of line {target}.",
                     "edits": [{"start_line": target, "end_line": target, "replacement": text.rstrip() + ";"}],
                     "confidence": "high"}
-    return {"summary": "(mock) The mock provider only knows how to fix a missing ';'.", "edits": [], "confidence": "low"}
+    focus = focus or EDITOR_FOCUS.search(evidence)
+    line = int(focus["line"] or 0) if focus else 0
+    text = listing.get(line, "")
+    if focus and text:
+        meant = re.search(r"name '(\w+)' is not defined\. Did you mean: '(\w+)'\?", focus["message"])
+        if meant and re.search(rf"\b{meant[1]}\b", text):
+            return {"summary": f"(mock) Uses '{meant[2]}', the name Python suggests, instead of '{meant[1]}'.",
+                    "edits": [{"start_line": line, "end_line": line,
+                               "replacement": re.sub(rf"\b{meant[1]}\b", meant[2], text)}],
+                    "confidence": "high"}
+        stray = re.search(r"Stray end tag '</(\w+)>'", focus["message"])
+        opened = re.search(r"<(\w+)[\s>]", text)
+        if stray and opened and opened[1] != stray[1] and f"</{opened[1]}>" not in text:
+            return {"summary": f"(mock) Closes <{opened[1]}> with </{opened[1]}> instead of </{stray[1]}>.",
+                    "edits": [{"start_line": line, "end_line": line,
+                               "replacement": text.replace(f"</{stray[1]}>", f"</{opened[1]}>", 1)}],
+                    "confidence": "high"}
+        if focus["message"].startswith("semi-colon expected"):
+            before = max((n for n, t in listing.items() if n < line and t.strip()), default=0)
+            prior = listing.get(before, "")
+            if prior and not prior.rstrip().endswith((";", "{", "}")):
+                return {"summary": f"(mock) Ends the declaration on line {before} with ';'.",
+                        "edits": [{"start_line": before, "end_line": before, "replacement": prior.rstrip() + ";"}],
+                        "confidence": "high"}
+        if re.search(r"expected ':'", focus["message"]) and not text.rstrip().endswith(":"):
+            return {"summary": f"(mock) Adds the missing ':' at the end of line {line}.",
+                    "edits": [{"start_line": line, "end_line": line, "replacement": text.rstrip() + ":"}],
+                    "confidence": "high"}
+    return {"summary": "(mock) The mock provider only knows how to fix a missing ';' or ':' and suggested names.",
+            "edits": [], "confidence": "low"}
 
 
 def complete(evidence: str) -> str:
@@ -104,7 +140,8 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("content-length", "0"))) or b"{}")
         evidence = body["messages"][-1]["content"]
         if body.get("response_format", {}).get("type") == "json_object":
-            content = json.dumps(fix(evidence) if "Task: propose the smallest edit" in evidence else explain(evidence))
+            wants_fix = "propose the smallest edit" in evidence.lower()
+            content = json.dumps(fix(evidence) if wants_fix else explain(evidence))
         elif "Task: you are an inline code completion engine" in evidence:
             content = complete(evidence)
         else:

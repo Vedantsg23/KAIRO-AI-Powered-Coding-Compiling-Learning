@@ -1,0 +1,20 @@
+{
+  "toolchain": "8.0.134",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "",
+      "stderr": "\n/workspace/main.fs(3,1): error FS0010: Incomplete structured construct at or before this point in expression. Expected ']' or other token.\n\n/workspace/main.fs(1,15): error FS0598: Unmatched '['\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

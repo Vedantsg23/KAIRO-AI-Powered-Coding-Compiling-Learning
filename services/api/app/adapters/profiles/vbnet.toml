@@ -1,0 +1,169 @@
+# Language profile: Visual Basic .NET with the .NET 8 SDK (Ubuntu 24.04 package).
+#
+# main.vb is compiled with the SDK's Roslyn Visual Basic compiler (vbc)
+# directly: no project file, no MSBuild and no NuGet (so no network). The
+# options are Visual Studio's defaults for a new console project: Option
+# Explicit On, Option Strict Off, Option Infer On, and the usual imports
+# (System, System.Collections.Generic, System.Linq, Microsoft.VisualBasic, ...).
+# The "My" namespace is off: it needs Windows-only types .NET 8 does not have.
+# The program needs a Sub Main (in a Module, usually Module Program).
+
+schema_version = 2
+id = "vbnet"
+display_name = "Visual Basic .NET"
+editor_mode = "vb"
+source_file = "main.vb"
+code_prefix = "VB"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = ".NET"
+declared_version = "8"
+image = "compiler-copilot/sandbox-dotnet:8.0"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["dotnet", "/opt/code-drishti/vb/vbc.dll", "-nologo", "-noconfig", "@/opt/code-drishti/vb/vbc.rsp",
+        "-target:exe", "-debug:portable", "-optionexplicit+", "-optionstrict-", "-optioninfer+",
+        "-out:/workspace/main.dll", "main.vb"]
+workdir = "/workspace"
+workspace_mode = "rw"
+env = { DOTNET_EnableWriteXorExecute = "0" }
+grammar = "vbc"
+[steps.limits]
+wall_time_ms = 30000
+cpu_time_s = 30
+memory_mb = 768
+pids = 64
+output_kb = 64
+tmp_mb = 64
+file_size_mb = 64
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["dotnet", "exec", "--runtimeconfig", "/opt/code-drishti/csharp/app.runtimeconfig.json", "/workspace/main.dll"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+env = { DOTNET_EnableWriteXorExecute = "0" }
+grammar = "dotnet-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 384
+pids = 64
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "not-declared"
+pattern = '''\[BC30451\]$|\[BC30002\]$|\[BC30456\]$|\[BC30469\]$'''
+category = "name"
+code = "VB_NOT_DECLARED"
+
+[[classify]]
+id = "no-main"
+pattern = '''\[BC30420\]$|\[BC30737\]$'''
+category = "name"
+code = "VB_NO_SUB_MAIN"
+
+[[classify]]
+id = "block-end"
+pattern = '''\[BC30081\]$|\[BC30082\]$|\[BC30083\]$|\[BC30084\]$|\[BC30085\]$|\[BC30086\]$|\[BC30087\]$|\[BC30088\]$|\[BC30089\]$|\[BC30090\]$|\[BC30091\]$|\[BC30092\]$|\[BC30093\]$|\[BC30626\]$|\[BC30625\]$|\[BC30026\]$|\[BC30027\]$|must end with a matching|must be preceded by a matching'''
+category = "syntax"
+code = "VB_MISSING_END"
+
+[[classify]]
+id = "syntax"
+pattern = '''\[BC30035\]$|\[BC30201\]$|\[BC30198\]$|\[BC30199\]$|\[BC30205\]$|\[BC30188\]$|\[BC30037\]$|\[BC30648\]$|\[BC30203\]$|[Ss]yntax error|expected\.'''
+category = "syntax"
+code = "VB_SYNTAX_ERROR"
+
+[[classify]]
+id = "argument-count"
+pattern = '''\[BC30057\]$|\[BC30455\]$|\[BC30516\]$'''
+category = "type"
+code = "VB_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "conversion"
+pattern = '''\[BC30311\]$|\[BC30512\]$|\[BC30452\]$|\[BC36754\]$|cannot be converted to'''
+category = "type"
+code = "VB_TYPE_MISMATCH"
+
+[[classify]]
+id = "unused"
+pattern = '''\[BC42024\]$|\[BC42099\]$'''
+category = "other"
+code = "VB_UNUSED"
+
+[[classify]]
+id = "no-return"
+pattern = '''\[BC42105\]$|\[BC42106\]$|\[BC42107\]$'''
+category = "other"
+code = "VB_MISSING_RETURN"
+
+[[classify]]
+id = "used-before-assigned"
+pattern = '''\[BC42104\]$|\[BC42108\]$|\[BC42109\]$'''
+category = "other"
+code = "VB_USED_BEFORE_ASSIGNED"
+
+[[classify]]
+id = "duplicate"
+pattern = '''\[BC30288\]$|\[BC30269\]$|\[BC30260\]$'''
+category = "name"
+code = "VB_DUPLICATE_DEFINITION"
+
+[[classify]]
+id = "divide"
+pattern = '''^DivideByZeroException'''
+category = "runtime"
+code = "VB_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "index"
+pattern = '''^(?:IndexOutOfRangeException|ArgumentOutOfRangeException)'''
+category = "runtime"
+code = "VB_INDEX_OUT_OF_RANGE"
+
+[[classify]]
+id = "null"
+pattern = '''^NullReferenceException'''
+category = "runtime"
+code = "VB_NULL_REFERENCE"
+
+[[classify]]
+id = "cast"
+pattern = '''^(?:InvalidCastException|FormatException)'''
+category = "runtime"
+code = "VB_INVALID_CONVERSION"
+
+[[classify]]
+id = "stack"
+pattern = '''^StackOverflowException|^Stack overflow'''
+category = "memory"
+code = "VB_STACK_OVERFLOW"
+
+[[classify]]
+id = "arithmetic-overflow"
+pattern = '''^OverflowException'''
+category = "runtime"
+code = "VB_ARITHMETIC_OVERFLOW"
+
+[[classify]]
+id = "oom"
+pattern = '''^OutOfMemoryException|^Out of memory'''
+category = "memory"
+code = "VB_OUT_OF_MEMORY"
+
+[[classify]]
+id = "uncaught"
+pattern = '''^\w*Exception\b'''
+category = "runtime"
+code = "VB_UNHANDLED_EXCEPTION"

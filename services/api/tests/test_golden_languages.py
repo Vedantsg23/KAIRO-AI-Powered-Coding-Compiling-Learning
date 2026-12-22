@@ -6,8 +6,10 @@ OpenJDK 21, CPython 3.12, Node.js 18 + TypeScript 7, Go 1.23, rustc 1.75,
 .NET 8, Kotlin 2.4, PHP 8.3, Ruby 3.2, Lua 5.4, Bash 5.2, SQLite 3.45,
 gfortran 13, NASM 2.16, Free Pascal 3.2, GnuCOBOL 3.1, flex 2.6, Icarus
 Verilog 12, Nim 1.6, GDC 13, GNAT 13, R 4.3, Perl 5.38, SWI-Prolog 9, Tcl 8.6,
-Guile 3.0, SBCL 2.2, Erlang/OTP 25, Elixir 1.14; captured with
-scripts/capture_fixtures.py). These
+Guile 3.0, SBCL 2.2, Erlang/OTP 25, Elixir 1.14, GHC 9.4, OCaml 4.14,
+Poly/ML 5.7, Racket 8.10, Clojure 1.11, GNU Octave 8.4, F# and Visual Basic
+(.NET 8), GHDL 4.1, Clang 17 with GNUstep Base 1.29, Crystal 1.11 and GNU Awk
+5.2; captured with scripts/capture_fixtures.py). These
 tests replay the recorded output through the whole diagnostics pipeline
 (grammar A3, block parsers, classification A4, crash/limit synthesis) and the
 final-state rules, without Docker. Every expectation below was checked by
@@ -32,7 +34,9 @@ EXT = {"cpp": ".cpp", "java": ".java", "python": ".py", "javascript": ".js", "ty
        "bash": ".sh", "sql": ".sql",
        "fortran": ".f90", "asm": ".asm", "pascal": ".pas", "cobol": ".cob", "lex": ".l", "verilog": ".v",
        "nim": ".nim", "d": ".d", "ada": ".adb", "r": ".R", "perl": ".pl", "prolog": ".pro", "tcl": ".tcl",
-       "scheme": ".scm", "lisp": ".lisp", "erlang": ".erl", "elixir": ".exs"}
+       "scheme": ".scm", "lisp": ".lisp", "erlang": ".erl", "elixir": ".exs",
+       "haskell": ".hs", "ocaml": ".ml", "sml": ".sml", "racket": ".rkt", "clojure": ".clj", "octave": ".m",
+       "fsharp": ".fs", "vbnet": ".vb", "vhdl": ".vhd", "objc": ".m", "crystal": ".cr", "awk": ".awk"}
 REGISTRY = LanguageRegistry.from_directory()
 
 
@@ -593,6 +597,182 @@ EXPECTED = {
         ('warning', 'name', 'EX_UNDEFINED_VARIABLE', (2, 1, 14)),
         ('error', 'name', 'EX_UNDEFINED_VARIABLE', (2, 1, 14)),
     ]),
+    # ------------------------------------------- Haskell (GHC 9.4)
+    ("haskell", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'HS_DIVIDE_BY_ZERO', None)]),
+    ("haskell", "empty_list"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'HS_EMPTY_LIST', (4, 10, 14))]),
+    ("haskell", "hello_input"): ("SUCCEEDED", []),
+    ("haskell", "incomplete"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'HS_NON_EXHAUSTIVE_PATTERNS', (2, 1, 9))]),
+    ("haskell", "no_instance"): ("COMPILE_ERROR", [
+        ('error', 'type', 'HS_NO_INSTANCE', (3, 15, 16))]),
+    ("haskell", "not_in_scope"): ("COMPILE_ERROR", [
+        ('error', 'name', 'HS_NOT_IN_SCOPE', (4, 9, 13))]),
+    ("haskell", "parse_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'HS_PARSE_ERROR', (4, 3, 8))]),
+    ("haskell", "type_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'HS_TYPE_MISMATCH', (5, 21, 26))]),
+    # -------------------------------------------------- OCaml 4.14
+    ("ocaml", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'ML_DIVIDE_BY_ZERO', (4, 13, 21))]),
+    ("ocaml", "hello_input"): ("SUCCEEDED", []),
+    ("ocaml", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'ML_INDEX_OUT_OF_BOUNDS', (4, 13, 18))]),
+    ("ocaml", "not_found"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'ML_NOT_FOUND', (2, 3, 47))]),
+    ("ocaml", "syntax_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'ML_SYNTAX_ERROR', (2, 18, 20))]),
+    ("ocaml", "type_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'ML_TYPE_MISMATCH', (2, 27, 32))]),
+    ("ocaml", "unbound"): ("COMPILE_ERROR", [
+        ('error', 'name', 'ML_UNBOUND', (3, 13, 17))]),
+    ("ocaml", "unused"): ("SUCCEEDED", [
+        ('warning', 'other', 'ML_UNUSED', (2, 7, 13))]),
+    # ----------------------------------- Standard ML (Poly/ML 5.7)
+    ("sml", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'SML_DIVIDE_BY_ZERO', None)]),
+    ("sml", "hello_input"): ("SUCCEEDED", []),
+    ("sml", "non_exhaustive"): ("RUNTIME_ERROR", [
+        ('warning', 'other', 'SML_NON_EXHAUSTIVE_MATCH', (1, 1, 4)),
+        ('error', 'runtime', 'SML_MATCH_FAILURE', None)]),
+    ("sml", "subscript"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'SML_SUBSCRIPT', None)]),
+    ("sml", "syntax_error"): ("RUNTIME_ERROR", [
+        ('error', 'syntax', 'SML_SYNTAX_ERROR', (2, 1, 4))]),
+    ("sml", "type_error"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'SML_ARGUMENT_TYPE', (2, 10, 15))]),
+    ("sml", "undeclared"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'SML_UNDECLARED', (2, 30, 34))]),
+    # ------------------------------------------------- Racket 8.10
+    ("racket", "arity"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'RKT_WRONG_ARGUMENT_COUNT', (4, 12, 24))]),
+    ("racket", "contract"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'RKT_CONTRACT_VIOLATION', (3, 19, 26))]),
+    ("racket", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'RKT_DIVISION_BY_ZERO', (4, 12, 20))]),
+    ("racket", "hello_input"): ("SUCCEEDED", []),
+    ("racket", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'RKT_INDEX_OUT_OF_RANGE', (3, 12, 13))]),
+    ("racket", "missing_paren"): ("RUNTIME_ERROR", [
+        ('error', 'syntax', 'RKT_UNBALANCED_PARENS', (2, 1, 2))]),
+    ("racket", "unbound"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'RKT_UNBOUND_IDENTIFIER', (3, 12, 16))]),
+    # ------------------------------------------------ Clojure 1.11
+    ("clojure", "arity"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'CLJ_WRONG_ARGUMENT_COUNT', (3, 1, 23))]),
+    ("clojure", "cast"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'CLJ_TYPE_ERROR', (2, 1, 22))]),
+    ("clojure", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'CLJ_DIVIDE_BY_ZERO', (3, 1, 19))]),
+    ("clojure", "hello_input"): ("SUCCEEDED", []),
+    ("clojure", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'CLJ_INDEX_OUT_OF_BOUNDS', (2, 1, 26))]),
+    ("clojure", "missing_paren"): ("RUNTIME_ERROR", [
+        ('error', 'syntax', 'CLJ_UNBALANCED_PARENS', (1, 1, 16))]),
+    ("clojure", "unresolved"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'CLJ_UNRESOLVED_SYMBOL', (2, 10, 14))]),
+    # ---------------------------------------------- GNU Octave 8.4
+    ("octave", "dimensions"): ("RUNTIME_ERROR", [
+        ('error', 'type', 'OCT_DIMENSION_MISMATCH', (3, 1, 5))]),
+    ("octave", "function_in_script"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'OCT_UNDEFINED', (3, 11, 12))]),
+    ("octave", "hello_input"): ("SUCCEEDED", []),
+    ("octave", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'OCT_INDEX_OUT_OF_BOUNDS', (3, 1, 5))]),
+    ("octave", "parse_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'OCT_PARSE_ERROR', (5, 11, 12))]),
+    ("octave", "starts_with_function"): ("SUCCEEDED", [
+        ('warning', 'syntax', 'OCT_SCRIPT_STARTS_WITH_FUNCTION', None)]),
+    ("octave", "undefined"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'OCT_UNDEFINED', (4, 6, 10))]),
+    # ------------------------------------------------- F# (.NET 8)
+    ("fsharp", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'FS_DIVIDE_BY_ZERO', (3, 1, 22))]),
+    ("fsharp", "hello_input"): ("SUCCEEDED", []),
+    ("fsharp", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'FS_INDEX_OUT_OF_RANGE', (3, 1, 20))]),
+    ("fsharp", "mutable"): ("COMPILE_ERROR", [
+        ('error', 'other', 'FS_NOT_MUTABLE', (2, 1, 6))]),
+    ("fsharp", "not_defined"): ("COMPILE_ERROR", [
+        ('error', 'name', 'FS_NOT_DEFINED', (2, 14, 18))]),
+    ("fsharp", "syntax_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'FS_SYNTAX_ERROR', (3, 1, 2)),
+        ('error', 'syntax', 'FS_SYNTAX_ERROR', (1, 15, 16))]),
+    ("fsharp", "type_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'FS_TYPE_MISMATCH', (2, 21, 26))]),
+    # --------------------------------------- Visual Basic (.NET 8)
+    ("vbnet", "conversion"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'VB_INVALID_CONVERSION', (4, 9, 39))]),
+    ("vbnet", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'VB_DIVIDE_BY_ZERO', (5, 9, 34))]),
+    ("vbnet", "hello_input"): ("SUCCEEDED", []),
+    ("vbnet", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'VB_INDEX_OUT_OF_RANGE', (5, 9, 37))]),
+    ("vbnet", "missing_end_if"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'VB_MISSING_END', (4, 9, 22))]),
+    ("vbnet", "no_main"): ("COMPILE_ERROR", [
+        ('error', 'name', 'VB_NO_SUB_MAIN', None)]),
+    ("vbnet", "not_declared"): ("COMPILE_ERROR", [
+        ('error', 'name', 'VB_NOT_DECLARED', (4, 27, 31))]),
+    # --------------------------------------------- VHDL (GHDL 4.1)
+    ("vhdl", "assertion"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'VHDL_ASSERTION_FAILED', (9, 5, 11))]),
+    ("vhdl", "hello_input"): ("SUCCEEDED", []),
+    ("vhdl", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'VHDL_INDEX_OUT_OF_BOUNDS', (16, 5, 15))]),
+    ("vhdl", "missing_semicolon"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'VHDL_MISSING_SEMICOLON', (5, 30, 31))]),
+    # A process that loops without `wait`: GHDL warns (-Wmissing-wait), then the
+    # simulation never advances time and hits the limit. Not a syntax error.
+    ("vhdl", "missing_wait"): ("TIMEOUT", [
+        ('warning', 'other', 'VHDL_MISSING_WAIT', (8, 3, 10)),
+        ('error', 'timeout', 'LIMIT_TIMEOUT', None)]),
+    ("vhdl", "no_declaration"): ("COMPILE_ERROR", [
+        ('error', 'name', 'VHDL_NOT_DECLARED', (9, 14, 17))]),
+    ("vhdl", "type_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'VHDL_TYPE_MISMATCH', (9, 13, 14))]),
+    # ---------------------------- Objective-C (Clang 17 + GNUstep)
+    ("objc", "class_example"): ("SUCCEEDED", []),
+    ("objc", "hello_input"): ("SUCCEEDED", []),
+    ("objc", "method_not_found"): ("RUNTIME_ERROR", [
+        ('warning', 'name', 'OBJC_METHOD_NOT_FOUND', (6, 31, 45)),
+        ('error', 'runtime', 'OBJC_UNRECOGNIZED_SELECTOR', (6, 31, 45))]),
+    ("objc", "missing_semicolon"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'OBJC_MISSING_SEMICOLON', (5, 38, 39))]),
+    ("objc", "range_exception"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'OBJC_RANGE_EXCEPTION', (7, 30, 43))]),
+    ("objc", "subscripting"): ("COMPILE_ERROR", [
+        ('warning', 'other', 'OBJC_PROPERTY_NOT_SYNTHESIZED', (8, 17, 24)),
+        ('warning', 'other', 'OBJC_PROPERTY_NOT_SYNTHESIZED', (8, 17, 24)),
+        ('error', 'type', 'OBJC_SUBSCRIPTING_UNSUPPORTED', (18, 65, 66))]),
+    ("objc", "undeclared"): ("COMPILE_ERROR", [
+        ('error', 'name', 'OBJC_UNDECLARED', (6, 31, 35))]),
+    # ------------------------------------------------ Crystal 1.11
+    ("crystal", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'CR_DIVISION_BY_ZERO', (3, 6, 8))]),
+    ("crystal", "hello_input"): ("SUCCEEDED", []),
+    ("crystal", "index_error"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'CR_INDEX_OUT_OF_BOUNDS', (3, 6, 12))]),
+    ("crystal", "nil_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'CR_NIL_ERROR', (2, 11, 17))]),
+    ("crystal", "syntax_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'CR_SYNTAX_ERROR', (5, 1, 2))]),
+    ("crystal", "type_error"): ("COMPILE_ERROR", [
+        ('error', 'type', 'CR_WRONG_ARGUMENT', (4, 13, 18))]),
+    ("crystal", "undefined"): ("COMPILE_ERROR", [
+        ('error', 'name', 'CR_UNDEFINED', (5, 6, 10))]),
+    # ------------------------------------------- AWK (GNU Awk 5.2)
+    ("awk", "divide_by_zero"): ("RUNTIME_ERROR", [
+        ('error', 'runtime', 'AWK_DIVISION_BY_ZERO', (6, 3, 34))]),
+    ("awk", "hello_input"): ("SUCCEEDED", []),
+    ("awk", "sum_columns"): ("SUCCEEDED", []),
+    ("awk", "syntax_error"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'AWK_SYNTAX_ERROR', (4, 13, 14))]),
+    ("awk", "undefined_function"): ("RUNTIME_ERROR", [
+        ('error', 'name', 'AWK_UNDEFINED_FUNCTION', (3, 3, 18))]),
+    ("awk", "unterminated"): ("COMPILE_ERROR", [
+        ('error', 'syntax', 'AWK_UNEXPECTED_NEWLINE', (3, 23, 24))]),
 }
 
 

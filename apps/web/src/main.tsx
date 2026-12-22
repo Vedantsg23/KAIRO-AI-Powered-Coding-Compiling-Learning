@@ -1,5 +1,7 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/jetbrains-mono";
+// The comic display face of the coaster ride and the shouts (latin only, about 23 KB).
+import "@fontsource/bangers/latin-400.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
@@ -8,6 +10,7 @@ import "./styles/kairo.css";
 import "./styles/fx.css";
 import "./styles/astra.css";
 import "./styles/entry.css";
+import "./styles/comic.css";
 import { registerPwa } from "./pwa/install";
 import { ToastProvider } from "./ui/Toast";
 

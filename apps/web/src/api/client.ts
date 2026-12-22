@@ -8,6 +8,7 @@ import type {
   FixVerdict,
   Health,
   Language,
+  SourceProblem,
 } from "./types";
 
 export class ApiError extends Error {
@@ -211,6 +212,16 @@ export const api = {
     post<Explanation>("/api/v1/assistant/explain", body),
   fix: (body: { executionId: string; sourceHash: string; diagnosticId?: string | null; evidence?: string | null }) =>
     post<FixProposal>("/api/v1/assistant/fix", body),
+  fixSource: (body: {
+    languageId: string;
+    source: string;
+    sourceHash: string;
+    fileName?: string | null;
+    problems: SourceProblem[];
+    /** notebook-cell: the source is a notebook cell whose run raised the problem. */
+    context?: "editor" | "notebook-cell";
+  }) =>
+    post<FixProposal>("/api/v1/assistant/fix-source", body),
   verify: (body: { fixId: string; executionId: string; fixToken?: string | null; evidence?: string | null }) =>
     post<FixVerdict>("/api/v1/assistant/verify", body),
   ask: (body: AskRequest) => post<AskAnswer>("/api/v1/assistant/ask", body),

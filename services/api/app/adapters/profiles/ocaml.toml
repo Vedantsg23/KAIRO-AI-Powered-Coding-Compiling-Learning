@@ -1,0 +1,156 @@
+# Language profile: OCaml 4.14 (Ubuntu 24.04 package ocaml-nox).
+#
+# main.ml is compiled to native code with ocamlopt; -g keeps line numbers in
+# the program, and OCAMLRUNPARAM=b makes an uncaught exception print where it
+# was raised ("Raised at Main in file "main.ml", line 4, ...").
+
+schema_version = 2
+id = "ocaml"
+display_name = "OCaml"
+editor_mode = "ocaml"
+source_file = "main.ml"
+code_prefix = "ML"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "OCaml"
+declared_version = "4.14"
+image = "compiler-copilot/sandbox-functional:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["ocamlopt", "-g", "-color", "never", "-o", "/workspace/main", "main.ml"]
+workdir = "/workspace"
+workspace_mode = "rw"
+grammar = "ocaml"
+[steps.limits]
+wall_time_ms = 30000
+cpu_time_s = 30
+memory_mb = 512
+pids = 32
+output_kb = 64
+tmp_mb = 64
+file_size_mb = 64
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["/workspace/main"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+env = { OCAMLRUNPARAM = "b" }
+grammar = "ocaml-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 256
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "unbound"
+pattern = '''^Unbound (?:value|constructor|module|record field|type constructor)'''
+category = "name"
+code = "ML_UNBOUND"
+
+[[classify]]
+id = "syntax"
+pattern = '''^Syntax error|^Illegal character|^This '.' might be unmatched|unterminated|String literal not terminated|Comment not terminated'''
+category = "syntax"
+code = "ML_SYNTAX_ERROR"
+
+[[classify]]
+id = "unit-expected"
+pattern = '''but an expression was expected of type\s+unit|because it is in the left-hand side of a sequence'''
+category = "type"
+code = "ML_UNIT_EXPECTED"
+
+[[classify]]
+id = "argument-count"
+pattern = '''is applied to too many arguments|This function has type .* It is applied to too many arguments|This expression has type .* -> .*\s+but an expression was expected of type'''
+category = "type"
+code = "ML_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "type"
+pattern = '''^This expression has type|^This (?:constant|pattern|variant expression|record expression) has type|has type .* but an expression was expected'''
+category = "type"
+code = "ML_TYPE_MISMATCH"
+
+[[classify]]
+id = "not-a-function"
+pattern = '''This expression has type .* This is not a function|is not a function; it cannot be applied'''
+category = "type"
+code = "ML_NOT_A_FUNCTION"
+
+[[classify]]
+id = "unused"
+pattern = '''^Warning \d+(?: \[[\w-]+\])?: unused|^Warning 2[67]|unused variable'''
+category = "other"
+code = "ML_UNUSED"
+
+[[classify]]
+id = "partial-match"
+pattern = '''this pattern-matching is not exhaustive|Warning 8'''
+category = "other"
+code = "ML_NON_EXHAUSTIVE_MATCH"
+
+[[classify]]
+id = "match-failure"
+pattern = '''^Match_failure'''
+category = "runtime"
+code = "ML_MATCH_FAILURE"
+
+[[classify]]
+id = "divide"
+pattern = '''^Division_by_zero'''
+category = "runtime"
+code = "ML_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "index"
+pattern = '''^Invalid_argument\("index out of bounds"\)|^Invalid_argument\("(?:List\.nth|String\.sub|Bytes\.sub|String\.get|Array\.get)'''
+category = "runtime"
+code = "ML_INDEX_OUT_OF_BOUNDS"
+
+[[classify]]
+id = "not-found"
+pattern = '''^Not_found'''
+category = "runtime"
+code = "ML_NOT_FOUND"
+
+[[classify]]
+id = "failure"
+pattern = '''^Failure\("(?:hd|tl|nth|int_of_string|float_of_string)'''
+category = "runtime"
+code = "ML_BAD_ARGUMENT"
+
+[[classify]]
+id = "end-of-input"
+pattern = '''^End_of_file'''
+category = "runtime"
+code = "ML_END_OF_INPUT"
+
+[[classify]]
+id = "stack"
+pattern = '''^Stack_overflow'''
+category = "memory"
+code = "ML_STACK_OVERFLOW"
+
+[[classify]]
+id = "memory"
+pattern = '''^Out_of_memory|^[Oo]ut of memory'''
+category = "memory"
+code = "ML_OUT_OF_MEMORY"
+
+[[classify]]
+id = "exception"
+pattern = '''^\w+(?:\.\w+)*(?:\s*\(|$)'''
+category = "runtime"
+code = "ML_UNCAUGHT_EXCEPTION"

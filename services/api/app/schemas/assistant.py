@@ -65,6 +65,35 @@ class FixIn(ApiModel):
     evidence: str | None = Field(default=None, max_length=EVIDENCE_MAX, description=EVIDENCE_HELP)
 
 
+class SourceProblemIn(ApiModel):
+    """A problem the editor found before any run: the live syntax check, the Typo Guard, or a
+    language checker in the browser (TypeScript, HTML, CSS)."""
+
+    message: str = Field(min_length=1, max_length=500)
+    line: int = Field(ge=1, le=100_000)
+    column: int | None = Field(default=None, ge=1, le=100_000)
+    end_line: int | None = Field(default=None, ge=1, le=100_000)
+    end_column: int | None = Field(default=None, ge=1, le=100_000)
+    severity: Literal["error", "warning", "info"] = "error"
+    code: str | None = Field(default=None, max_length=64, description="The checker's own code, if any.")
+    checker: str | None = Field(default=None, max_length=40,
+                                description='Who reported it, in plain words, e.g. "HTML checker" or "live syntax check".')
+
+
+class FixSourceIn(ApiModel):
+    language_id: str = Field(max_length=32)
+    source: str = Field(max_length=64 * 1024, description="The code in the editor.")
+    source_hash: str = Field(pattern=SOURCE_HASH, description="Hash of `source`; the patch applies to exactly this code.")
+    file_name: str | None = Field(default=None, max_length=64, description="The editor's file name, e.g. index.html.")
+    problems: list[SourceProblemIn] = Field(min_length=1, max_length=8,
+                                            description="The problem to fix first, then (optionally) the others nearby.")
+    context: Literal["editor", "notebook-cell"] = Field(
+        default="editor",
+        description="editor: problems the editor's checkers found before any run. notebook-cell: `source` is one "
+                    "cell of a Python notebook whose run (in the browser kernel) raised the problem; earlier cells "
+                    "already ran.")
+
+
 class PatchEditOut(ApiModel):
     start_line: int = Field(ge=1, description="First replaced line (1-based, in the original source).")
     end_line: int = Field(ge=1, description="Last replaced line, inclusive.")
@@ -86,6 +115,8 @@ class FixOut(ApiModel):
     model: str
     cached: bool = False
     fix_token: str | None = Field(default=None, description="The sealed proposal; send it back to /verify.")
+    basis: Literal["run", "editor"] = Field(
+        default="run", description="run: grounded in a finished run; editor: in problems the editor found before any run.")
 
 
 class VerifyIn(ApiModel):

@@ -1,0 +1,131 @@
+# Language profile: Standard ML with Poly/ML 5.7 (Ubuntu 24.04 package).
+#
+# The program runs as a script (poly --script): Poly/ML compiles and runs one
+# top-level declaration at a time, so a type error stops the program at that
+# declaration (output from the declarations before it has already appeared).
+# The heap is capped at 200 MB and the collector uses one thread, so a memory
+# hog ends with Poly/ML's own error inside the sandbox's limits.
+
+schema_version = 2
+id = "sml"
+display_name = "Standard ML"
+editor_mode = "sml"
+source_file = "main.sml"
+code_prefix = "SML"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "Poly/ML"
+declared_version = "5.7"
+image = "compiler-copilot/sandbox-functional:24.04"
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["poly", "--maxheap", "200", "--gcthreads", "1", "--script", "/workspace/main.sml"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "polyml"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 384
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "undeclared"
+pattern = '''has not been declared'''
+category = "name"
+code = "SML_UNDECLARED"
+
+[[classify]]
+id = "expected-but-found"
+pattern = '''expected but .* was found'''
+category = "syntax"
+code = "SML_SYNTAX_ERROR"
+hint = "previous_line_end"
+hint_message = "The missing token probably belongs at the end of this line"
+
+[[classify]]
+id = "syntax"
+pattern = '''[Ss]yntax error|unexpected|Unexpected|unmatched|Unmatched|ended with|end of file|Missing|Not in conventional|expected'''
+category = "syntax"
+code = "SML_SYNTAX_ERROR"
+
+[[classify]]
+id = "argument"
+pattern = '''Type error in function application'''
+category = "type"
+code = "SML_ARGUMENT_TYPE"
+
+[[classify]]
+id = "type"
+pattern = '''Type error|Type mismatch|Can't unify|type vars not generalized|different types'''
+category = "type"
+code = "SML_TYPE_MISMATCH"
+
+[[classify]]
+id = "not-exhaustive"
+pattern = '''Matches are not exhaustive'''
+category = "other"
+code = "SML_NON_EXHAUSTIVE_MATCH"
+
+[[classify]]
+id = "match"
+pattern = '''^Uncaught exception (?:Match|Bind)\b'''
+category = "runtime"
+code = "SML_MATCH_FAILURE"
+
+[[classify]]
+id = "divide"
+pattern = '''^Uncaught exception Div\b'''
+category = "runtime"
+code = "SML_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "subscript"
+pattern = '''^Uncaught exception Subscript\b'''
+category = "runtime"
+code = "SML_SUBSCRIPT"
+
+[[classify]]
+id = "empty"
+pattern = '''^Uncaught exception Empty\b'''
+category = "runtime"
+code = "SML_EMPTY_LIST"
+
+[[classify]]
+id = "option"
+pattern = '''^Uncaught exception Option\b'''
+category = "runtime"
+code = "SML_OPTION_NONE"
+
+[[classify]]
+id = "overflow"
+pattern = '''^Uncaught exception Overflow\b'''
+category = "runtime"
+code = "SML_OVERFLOW"
+
+[[classify]]
+id = "memory"
+pattern = '''^Uncaught exception Size\b|Insufficient memory|[Oo]ut of memory|^Uncaught exception Interrupt\b'''
+category = "memory"
+code = "SML_OUT_OF_MEMORY"
+
+[[classify]]
+id = "exception"
+pattern = '''^Uncaught exception'''
+category = "runtime"
+code = "SML_UNCAUGHT_EXCEPTION"
+
+[[classify]]
+id = "compile"               # any other message from the compiler (the run step also compiles)
+pattern = '''.'''
+category = "other"
+code = "SML_COMPILER_ERROR"

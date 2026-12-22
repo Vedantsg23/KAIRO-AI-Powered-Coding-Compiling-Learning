@@ -1,0 +1,20 @@
+{
+  "toolchain": "8.0.134",
+  "error": null,
+  "steps": [
+    {
+      "name": "compile",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "/workspace/main.vb(4) : error BC30451: 'totl' is not declared. It may be inaccessible due to its protection level.\n\n        Console.WriteLine(totl)\n                          ~~~~ \n",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

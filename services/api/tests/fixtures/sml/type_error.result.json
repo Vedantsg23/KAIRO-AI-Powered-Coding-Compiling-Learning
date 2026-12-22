@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "run",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "/workspace/main.sml:2: error: Type error in function application.\n   Function: add 1 : int -> int\n   Argument: \"two\" : string\n   Reason:\n      Can't unify int (*In Basis*) with string (*In Basis*)\n         (Different type constructors)\nFound near print (Int.toString (add 1 \"two\") ^ \"\\n\")\n",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

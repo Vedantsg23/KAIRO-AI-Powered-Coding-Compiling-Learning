@@ -1,0 +1,128 @@
+# Language profile: VHDL-2008 with GHDL 4.1 (mcode back end, Ubuntu 24.04 package).
+#
+# The "analyse" step checks main.vhd and stores the design in GHDL's work
+# library in the workspace. The run step (a fixed script in the image,
+# /usr/local/lib/kairo/ghdl-run) finds the top-level entity, the one no
+# other unit instantiates, and simulates it. A testbench ends when every
+# process waits forever (`wait;`), when it calls std.env.stop/finish, or after
+# 1 ms of simulated time. Text output uses std.textio (write/writeline to
+# `output`); `report` messages appear on the error stream.
+
+schema_version = 2
+id = "vhdl"
+display_name = "VHDL"
+editor_mode = "vhdl"
+source_file = "main.vhd"
+code_prefix = "VHDL"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "GHDL"
+declared_version = "4.1"
+image = "compiler-copilot/sandbox-systems:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+label = "Analyse"
+argv = ["ghdl", "-a", "--std=08", "--workdir=/workspace", "main.vhd"]
+workdir = "/workspace"
+workspace_mode = "rw"
+grammar = "ghdl"
+[steps.limits]
+wall_time_ms = 15000
+cpu_time_s = 15
+memory_mb = 256
+pids = 16
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["/usr/local/lib/kairo/ghdl-run"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "ghdl-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 256
+pids = 16
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "missing-semicolon"
+pattern = '''missing ";"|";" expected'''
+category = "syntax"
+code = "VHDL_MISSING_SEMICOLON"
+
+[[classify]]
+id = "no-declaration"
+pattern = '''no declaration for|is not declared|unknown entity|cannot find entity|no function declarations for|no overloaded function found|unit .* not found in library'''
+category = "name"
+code = "VHDL_NOT_DECLARED"
+
+# GHDL's -Wmissing-wait: a process that loops forever without a `wait`
+# never lets simulated time advance, so the run hits the time limit. It is a
+# warning, and its option name contains "missing", so it must come before the
+# syntax rule.
+[[classify]]
+id = "missing-wait"
+pattern = '''without a wait statement|-Wmissing-wait'''
+category = "other"
+code = "VHDL_MISSING_WAIT"
+
+[[classify]]
+id = "syntax"
+pattern = '''expected|unexpected|missing|[Ss]yntax|misspelling|end of file|unknown character|bad character|identifier .* does not match'''
+category = "syntax"
+code = "VHDL_SYNTAX_ERROR"
+
+[[classify]]
+id = "type"
+pattern = '''type of .* (?:is|does) not|type mismatch|can't match|not compatible|incompatible|no matching|cannot be|is not a'''
+category = "type"
+code = "VHDL_TYPE_MISMATCH"
+
+[[classify]]
+id = "no-top"
+pattern = '''no top entity|several top|top entity'''
+category = "name"
+code = "VHDL_NO_TOP_ENTITY"
+
+[[classify]]
+id = "bounds"
+pattern = '''out of bounds|bound check failure|index .* out of|index check failure|range check'''
+category = "runtime"
+code = "VHDL_INDEX_OUT_OF_BOUNDS"
+
+[[classify]]
+id = "assertion"
+pattern = '''^assertion (?:failure|error)|\(assertion (?:failure|error)\)|^report (?:failure|error)'''
+category = "runtime"
+code = "VHDL_ASSERTION_FAILED"
+
+[[classify]]
+id = "assertion-warning"
+pattern = '''^assertion warning|^report warning|\(assertion warning\)|\(report warning\)'''
+category = "other"
+code = "VHDL_ASSERTION_WARNING"
+
+[[classify]]
+id = "divide"
+pattern = '''division by 0|division by zero|divide by zero'''
+category = "runtime"
+code = "VHDL_DIVIDE_BY_ZERO"
+
+[[classify]]
+id = "overflow"
+pattern = '''overflow'''
+category = "runtime"
+code = "VHDL_OVERFLOW"

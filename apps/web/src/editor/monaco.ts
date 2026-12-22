@@ -11,6 +11,7 @@ import "monaco-editor/languages/definitions/elixir/register";
 import "monaco-editor/languages/definitions/fsharp/register";
 import "monaco-editor/languages/definitions/html/register";
 import "monaco-editor/languages/definitions/markdown/register";
+import "monaco-editor/languages/definitions/objective-c/register";
 import "monaco-editor/languages/definitions/pascal/register";
 import "monaco-editor/languages/definitions/perl/register";
 import "monaco-editor/languages/definitions/r/register";

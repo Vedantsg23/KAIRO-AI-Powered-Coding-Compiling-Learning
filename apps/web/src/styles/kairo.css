@@ -742,3 +742,51 @@
 
 /* Simple view (ui/mode.ts): no section numbers; the panels speak for themselves. */
 [data-ui="simple"] .k-index { display: none; }
+
+/* Notebook: the kernel chip, and HTML outputs (pandas tables, display(HTML(...))). */
+.k-nb-kernel {
+  display: inline-flex;
+  max-width: 16rem;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--cd-fg) 6%, transparent);
+  padding: 2px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--cd-muted);
+}
+.k-nb-html {
+  font-size: 12px;
+  color: var(--cd-fg);
+}
+.k-nb-html table {
+  border-collapse: collapse;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.k-nb-html th,
+.k-nb-html td {
+  border-bottom: 1px solid var(--cd-line);
+  padding: 3px 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+.k-nb-html thead th {
+  border-bottom-color: var(--cd-line-strong);
+  font-weight: 600;
+}
+.k-nb-html tbody th {
+  font-weight: 600;
+  color: var(--cd-muted);
+}
+.k-nb-html tbody tr:nth-child(even) {
+  background: color-mix(in oklab, var(--cd-fg) 3%, transparent);
+}
+.k-nb-html a {
+  color: var(--cd-brand-fg);
+  text-decoration: underline;
+}
+.k-nb-html img {
+  max-width: 100%;
+}

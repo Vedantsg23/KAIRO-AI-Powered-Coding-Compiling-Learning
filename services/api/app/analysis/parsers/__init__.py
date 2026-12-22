@@ -7,6 +7,15 @@ from collections.abc import Callable
 
 from ..records import BlockContext, BlockResult
 from .dotnet import dotnet_exception
+from .functional import (
+    clojure_error,
+    ghc_diagnostic,
+    ghc_runtime,
+    ocaml_diagnostic,
+    ocaml_exception,
+    polyml_error,
+    racket_error,
+)
 from .jvm import jvm_exception
 from .more import (
     elixir_error,
@@ -25,6 +34,15 @@ from .more import (
 from .native import cxx_terminate, go_panic, rust_panic, rustc
 from .python import python_traceback
 from .scripting import lua_error, ruby_exception, sqlite_error
+from .systems import (
+    crystal_error,
+    crystal_exception,
+    fsc_diagnostic,
+    gawk_error,
+    objc_exception,
+    octave_error,
+    vbc_diagnostic,
+)
 from .web import node_error, php_fatal
 
 BlockParser = Callable[[list[str], int, re.Match[str], BlockContext], BlockResult]
@@ -54,4 +72,18 @@ BLOCK_PARSERS: dict[str, BlockParser] = {
     "r-error": r_error,
     "elixir-warning": elixir_warning,
     "gfortran-multi": gfortran_multi,
+    "ghc-diagnostic": ghc_diagnostic,
+    "ghc-runtime": ghc_runtime,
+    "ocaml-diagnostic": ocaml_diagnostic,
+    "ocaml-exception": ocaml_exception,
+    "polyml-error": polyml_error,
+    "racket-error": racket_error,
+    "clojure-error": clojure_error,
+    "octave-error": octave_error,
+    "fsc-diagnostic": fsc_diagnostic,
+    "vbc-diagnostic": vbc_diagnostic,
+    "objc-exception": objc_exception,
+    "crystal-error": crystal_error,
+    "crystal-exception": crystal_exception,
+    "gawk-error": gawk_error,
 }

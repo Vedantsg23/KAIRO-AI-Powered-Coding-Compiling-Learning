@@ -1,0 +1,22 @@
+# Clojure 1.11 (clojure.main main.clj): the two-line error summary.
+#   Syntax error compiling at (main.clj:2:1).
+#   Unable to resolve symbol: totl in this context
+#   Execution error (ArithmeticException) at user/eval3 (main.clj:3).
+#   Divide by zero
+#   Full report at:
+#   /tmp/clojure-4211.edn
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "clojure.error"
+action = "block"
+parser = "clojure-error"
+pattern = '''^(?:Syntax error|Execution error)\b.*\.$'''
+
+[[rules]]
+id = "clojure.report"
+action = "ignore"
+pattern = '''^Full report at:$|^/tmp/clojure-\d+\.edn$'''

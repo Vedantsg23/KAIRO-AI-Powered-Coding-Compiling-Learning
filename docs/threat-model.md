@@ -1,7 +1,7 @@
 # Threat model
 
 The platform compiles and runs code written by people we do not control, in
-32 languages (plus Python notebooks, and formatters that reformat code in the
+44 languages (plus Python notebooks, and formatters that reformat code in the
 sandbox), and can send a student's code to an AI provider when the student
 asks Saarthi for help or switches on AI autocomplete. HTML, CSS and React run in
 the student's own browser, in a sandboxed frame with an opaque origin. This document states what is protected, from whom, how,
@@ -20,7 +20,7 @@ not treated as a perfect security boundary.
 
 | Actor | Capability |
 |---|---|
-| Student, curious or malicious | Submits arbitrary source and input in any of the 32 languages or a notebook; asks Saarthi anything |
+| Student, curious or malicious | Submits arbitrary source and input in any of the 44 languages or a notebook; asks Saarthi anything |
 | Someone on the lab network | Can reach the published API port (there are no accounts yet) |
 | Text inside a program | Comments, strings or output written to steer Saarthi ("ignore your instructions...") |
 | A bug or compromise in the API | Can send arbitrary jobs to the runner |
@@ -88,7 +88,7 @@ On the live site (Vercel) there is no Docker:
 | T13 | Seeing other processes or host secrets | PID namespace; `/etc/shadow` unreadable to UID 10001 | `hostile_proc_snoop.c` |
 | T14 | Flooding the service with jobs | Bounded API queue (503 + Retry-After), bounded dispatch workers, runner capacity check | `test_api.py::test_full_queue_is_refused_with_retry_after`, `test_app.py::test_capacity_is_enforced_with_retry_after` |
 | T15 | Hijacking the runner from the network | Not published; token checked in constant time | `test_app.py::test_wrong_token_is_rejected` |
-| T16 | Script injection in the browser through program output, compiler messages or AI answers | React renders all output, messages and Saarthi's text as text; no raw-HTML rendering | Code review (no `dangerouslySetInnerHTML` in `apps/web`) |
+| T16 | Script injection in the browser through program output, compiler messages or AI answers | React renders all output, messages and Saarthi's text as text. The one raw-HTML rendering is a notebook cell's HTML output (a pandas table, `display(HTML(...))`), which DOMPurify cleans first: no scripts, styles, forms, frames or event handlers | Code review (`dangerouslySetInnerHTML` only in `notebook/NotebookView.tsx`, behind `safeHtml`); `notebook/outputs.test.ts`; `e2e/notebook-kernel.spec.ts` (a `<script>` in a cell's HTML never runs) |
 | T17 | Showing results or fixes for code the student has since changed | SHA-256 source hash comparison in the UI; the API refuses Saarthi requests with a different hash (409); fixes apply only to their base hash | `e2e/ide.spec.ts` ("editing after a run..."), `test_assistant.py::test_explain_refuses_stale_code_and_unknown_runs`, `e2e/saarthi.spec.ts` |
 | T18 | Prompt injection: text in the program, input or output tells Saarthi what to do | Evidence is wrapped in tags the system prompt declares to be data; tag names inside it are defused; answers must match a strict schema; Saarthi has no tools or actions, cannot run code or change files; fixes are shown as a diff and applied only by the student; verification is a real run, never the model's word | `test_assistant.py::test_ask_about_unrun_code_defuses_tags...`, `test_defuse_neutralizes_our_tags_only`, `test_fix_rejects_patches_that_do_not_fit` |
 | T19 | Leaking the AI key | Only in the API's environment (`.env` is git-ignored, Codespaces secrets); never in the browser bundle, responses or logs; `/assistant/status` reports provider and model only | `test_assistant.py::test_status_names_provider_and_model_but_never_the_key` |
@@ -101,6 +101,7 @@ On the live site (Vercel) there is no Docker:
 | T26 | Forged run evidence or fix tokens (the browser hands them back to Saarthi on serverless hosts) | Signed with HMAC-SHA256 (`CC_EVIDENCE_SECRET`, or a random key the Vercel build writes into the function only) and checked in constant time; bound to the run id and the source hash; tampered or foreign tokens are refused (404), old ones for changed code too (409); fix tokens expire after 2 h | `test_vercel.py::test_another_instance_explains_a_run_from_its_sealed_evidence`, `test_instances_of_one_deployment_share_the_key_its_build_generated`, `test_a_fix_proposed_on_one_instance_is_verified_on_another` |
 | T27 | Reading or changing another account's saved code, progress or settings | Row Level Security on every table (`auth.uid()` must own the row); the anonymous role has no table privileges; only the publishable key is in the browser and the repository | Supabase security advisor: no findings (15 Oct 2026); catalog check that every table has RLS on and `anon` cannot select |
 | T28 | Abusing the daily keep-alive | With `CRON_SECRET` set, only Vercel Cron may call it (constant-time check); without it, it does its work at most once every 10 minutes per instance, and the work is two harmless pings | `test_vercel.py::test_keepalive_needs_the_cron_secret_when_one_is_set` |
+| T29 | A notebook (perhaps one someone shared) whose cells, run in the browser kernel, read or change KAIRO's data in the student's browser: `localStorage` (the sign-in session), Cache Storage (the offline copy of the app, which could be poisoned) or the API | The kernel never runs on KAIRO's origin: Pyodide runs in a Web Worker started from a `data:` URL inside an `<iframe sandbox="allow-scripts">` (no `allow-same-origin`), so the worker's origin is opaque. It has no access to KAIRO's storage, Cache Storage, IndexedDB or cookies, and talks to the notebook only over a `MessagePort`. The code never reaches KAIRO's server. Like any web page it can make CORS requests (that is how `%pip install` works) | `e2e/notebook-kernel.spec.ts` ("the kernel runs at an opaque origin": `location.origin` is `null`, Cache Storage is refused with a SecurityError) |
 
 ## 5. Test results
 

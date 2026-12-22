@@ -1,6 +1,7 @@
 /**
  * Syntax colouring for languages Monaco has no tokenizer for (NASM, Fortran,
- * Prolog, COBOL, Lex, Erlang, Haskell, Octave, Lisp, Ada, D, Nim, VHDL).
+ * Prolog, COBOL, Lex, Erlang, Haskell, Octave, Lisp, Ada, D, Nim, VHDL, OCaml,
+ * Standard ML, AWK).
  * Each is a small Monarch tokenizer built from the language's keywords and
  * comment/string rules, plus brackets and auto-closing pairs.
  */
@@ -213,6 +214,36 @@ export function registerExtraLanguages(monaco: typeof Monaco) {
       from include type object enum tuple discard echo true false nil and or not div mod shl shr iterator template macro`,
     types: "int float string bool char seq array int64 uint",
     builtins: "echo readLine stdin parseInt len add inc strip",
+  });
+  define(monaco, {
+    id: "ocaml",
+    blockComment: ["(*", "*)"],
+    identChars: "'",
+    keywords: `let rec in and fun function match with when if then else begin end type of module struct sig open
+      include val mutable ref try raise exception for to downto do done while not true false assert lazy`,
+    types: "int float string bool char unit list array option exn bytes",
+    builtins: `print_string print_endline print_int print_float print_newline read_line read_int Printf printf sprintf
+      List Array String Hashtbl Option failwith invalid_arg fst snd ignore string_of_int int_of_string float_of_int`,
+    strings: ['"'],
+  });
+  define(monaco, {
+    id: "sml",
+    blockComment: ["(*", "*)"],
+    identChars: "'",
+    keywords: `val fun fn let in end local if then else case of datatype type and andalso orelse raise handle exception
+      structure struct signature sig functor open rec as op while do true false nil`,
+    types: "int real string bool char unit list option exn",
+    builtins: "print TextIO Int Real String List Array Option map foldl foldr filter length rev hd tl null inputLine toString",
+    strings: ['"'],
+  });
+  define(monaco, {
+    id: "awk",
+    lineComment: "#",
+    keywords: "BEGIN END function if else while for do break continue next nextfile exit return delete in getline print printf",
+    builtins: `NR NF FS OFS RS ORS FILENAME FNR SUBSEP RSTART RLENGTH ENVIRON ARGV ARGC length substr index split sub
+      gsub match sprintf tolower toupper int sqrt exp log sin cos rand srand system close`,
+    extra: [[/\$\w+|\$\(/, "variable.predefined"]],
+    strings: ['"'],
   });
   define(monaco, {
     id: "vhdl",

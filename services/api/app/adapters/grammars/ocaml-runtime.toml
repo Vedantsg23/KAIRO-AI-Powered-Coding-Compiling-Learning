@@ -1,0 +1,13 @@
+# Uncaught exceptions of OCaml programs (native code, -g, OCAMLRUNPARAM=b).
+#   Fatal error: exception Invalid_argument("index out of bounds")
+#   Raised by primitive operation at Main in file "main.ml", line 4, characters 12-17
+
+streams = ["stderr"]
+column_unit = "byte"
+report_unmatched = false
+
+[[rules]]
+id = "ocaml.exception"
+action = "block"
+parser = "ocaml-exception"
+pattern = '''^Fatal error: (?:exception )?(?P<message>.+)$'''

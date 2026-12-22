@@ -31,7 +31,8 @@ VERCEL_SANDBOX_IMAGES = [
     "compiler-copilot/sandbox-node:18", "compiler-copilot/sandbox-go:1.23", "compiler-copilot/sandbox-rust:1.75",
     "compiler-copilot/sandbox-dotnet:8.0", "compiler-copilot/sandbox-kotlin:2.4",
     "compiler-copilot/sandbox-scripting:24.04", "compiler-copilot/sandbox-native:24.04",
-    "compiler-copilot/sandbox-extra:24.04",
+    "compiler-copilot/sandbox-extra:24.04", "compiler-copilot/sandbox-functional:24.04",
+    "compiler-copilot/sandbox-science:24.04", "compiler-copilot/sandbox-systems:24.04",
 ]
 
 def find_repo_root(module_file: Path) -> Path:

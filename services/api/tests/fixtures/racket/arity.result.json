@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "run",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "start\n",
+      "stderr": "square: arity mismatch;\n the expected number of arguments does not match the given number\n  expected: 1\n  given: 2\n  errortrace...:\n   /workspace/main.rkt:4:11: (square 2 3)\n   /workspace/main.rkt:4:0: (displayln (square 2 3))\n  context...:\n   /workspace/main.rkt:4:0\n   body of \"/workspace/main.rkt\"\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

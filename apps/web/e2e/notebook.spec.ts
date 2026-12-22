@@ -10,12 +10,14 @@ async function addCodeCell(page: Page) {
   await expect(page.getByTestId("nb-cell").nth(before).locator(".monaco-editor.focused")).toBeVisible();
 }
 
-// The Python notebook: cells run in the sandbox (each run replays the code
-// cells from the top), outputs and errors sit under their cells, and the
-// notebook has a terminal of its own with a console.
+// The Python notebook with the server sandbox as its kernel: each run replays
+// the code cells from the top, outputs and errors sit under their cells, and
+// the notebook has a terminal of its own with a console. The browser kernel
+// (Pyodide) has its own tests in notebook-kernel.spec.ts.
 
 test.beforeEach(async ({ page, request }) => {
   test.skip(!(await isInstalled(request, "python")), "the Python sandbox image is not installed");
+  await page.addInitScript(() => localStorage.setItem("k.nb.kernel", JSON.stringify("sandbox")));
   await skipWelcome(page);
   await openApp(page);
   await page.getByTestId("rail-notebook").click();

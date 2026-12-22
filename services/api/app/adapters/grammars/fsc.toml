@@ -1,0 +1,21 @@
+# The F# compiler (fsc --consolecolors-) of the .NET 8 SDK.
+#   /workspace/main.fs(2,14): error FS0039: The value or constructor 'totl' is not defined. Maybe you want one of the following:
+#      total
+# A message can continue on the following lines; the "fsc-diagnostic" block
+# parser folds them in. The code is kept at the end ("... [FS0039]").
+
+streams = ["stdout", "stderr"]
+column_unit = "utf16"
+report_unmatched = true
+
+[[rules]]
+id = "fsc.located"
+action = "block"
+parser = "fsc-diagnostic"
+pattern = '''^(?P<file>[^(\s][^(]*)\((?P<line>\d+),(?P<column>\d+)\): (?P<severity>error|warning|info) (?P<code>FS\d+): (?P<message>.*)$'''
+
+[[rules]]
+id = "fsc.unlocated"         # error FS2008: ...
+action = "block"
+parser = "fsc-diagnostic"
+pattern = '''^(?P<severity>error|warning|info) (?P<code>FS\d+): (?P<message>.*)$'''

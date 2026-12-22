@@ -1,0 +1,141 @@
+# Language profile: Crystal 1.11 (Ruby-like syntax, compiled with LLVM),
+# Ubuntu 24.04 package.
+#
+# main.cr is compiled to a native program with debug information, so an
+# unhandled exception lists the lines it passed through. Crystal type-checks
+# the whole program first; most mistakes are found before the program runs.
+# The compiler's cache lives in /tmp (CRYSTAL_CACHE_DIR in the image) and is
+# thrown away with the sandbox; one code-generation thread keeps the build
+# inside the memory limit.
+
+schema_version = 2
+id = "crystal"
+display_name = "Crystal"
+editor_mode = "ruby"
+source_file = "main.cr"
+code_prefix = "CR"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "Crystal"
+declared_version = "1.11"
+image = "compiler-copilot/sandbox-systems:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["crystal", "build", "--no-color", "--threads", "1", "-o", "/workspace/main", "main.cr"]
+workdir = "/workspace"
+workspace_mode = "rw"
+grammar = "crystal"
+[steps.limits]
+wall_time_ms = 60000
+cpu_time_s = 60
+memory_mb = 1024
+pids = 64
+output_kb = 64
+tmp_mb = 256
+file_size_mb = 128
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["/workspace/main"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "crystal-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 256
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "nil"
+pattern = '''(?:for|of) Nil\b|Nil trace|\(compile-time type is \(?\w+ \| Nil\)?\)|not_nil!'''
+category = "type"
+code = "CR_NIL_ERROR"
+
+[[classify]]
+id = "undefined"
+pattern = '''undefined (?:local variable or method|method|constant)|undefined macro'''
+category = "name"
+code = "CR_UNDEFINED"
+
+[[classify]]
+id = "argument"
+pattern = '''expected argument #\d+ to .* to be|no overload matches|wrong number of arguments'''
+category = "type"
+code = "CR_WRONG_ARGUMENT"
+
+[[classify]]
+id = "type"
+pattern = '''type must be|can't infer|expected .* to return|is not a|doesn't match|no implicit conversion'''
+category = "type"
+code = "CR_TYPE_MISMATCH"
+
+[[classify]]
+id = "syntax"
+pattern = '''^(?:expecting|unexpected|unterminated)|expecting token|unexpected token|expecting identifier|unterminated|Syntax error|expecting any of these tokens'''
+category = "syntax"
+code = "CR_SYNTAX_ERROR"
+
+[[classify]]
+id = "index"
+pattern = '''\(IndexError\)|Index out of bounds'''
+category = "runtime"
+code = "CR_INDEX_OUT_OF_BOUNDS"
+
+[[classify]]
+id = "divide"
+pattern = '''\(DivisionByZeroError\)|Division by 0'''
+category = "runtime"
+code = "CR_DIVISION_BY_ZERO"
+
+[[classify]]
+id = "nil-assertion"
+pattern = '''\(NilAssertionError\)|Nil assertion failed'''
+category = "runtime"
+code = "CR_NIL_ASSERTION"
+
+[[classify]]
+id = "key"
+pattern = '''\(KeyError\)|Missing hash key'''
+category = "runtime"
+code = "CR_KEY_ERROR"
+
+[[classify]]
+id = "parse"
+pattern = '''\(ArgumentError\).*(?:Invalid Int|Invalid Float)|Invalid Int\d*:|Invalid Float'''
+category = "runtime"
+code = "CR_INVALID_NUMBER"
+
+[[classify]]
+id = "overflow"
+pattern = '''\(OverflowError\)|Arithmetic overflow'''
+category = "runtime"
+code = "CR_ARITHMETIC_OVERFLOW"
+
+[[classify]]
+id = "stack"
+pattern = '''Stack overflow'''
+category = "memory"
+code = "CR_STACK_OVERFLOW"
+
+[[classify]]
+id = "memory"
+pattern = '''out of memory|GC Warning: Out of Memory|Out of memory'''
+category = "memory"
+code = "CR_OUT_OF_MEMORY"
+
+[[classify]]
+id = "exception"
+pattern = '''^Unhandled exception|\(\w+(?:::\w+)*\)$'''
+category = "runtime"
+code = "CR_UNHANDLED_EXCEPTION"

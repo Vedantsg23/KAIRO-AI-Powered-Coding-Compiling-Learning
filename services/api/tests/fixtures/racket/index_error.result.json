@@ -1,0 +1,20 @@
+{
+  "toolchain": "ghc 9.4.7, ocaml 4.14.1, poly 5.7.1, racket 8.10, clojure 1.11.1",
+  "error": null,
+  "steps": [
+    {
+      "name": "run",
+      "termination": "EXITED",
+      "exitCode": 1,
+      "signal": null,
+      "durationMs": null,
+      "wallMs": 100,
+      "stdout": "start\n",
+      "stderr": "list-ref: index too large for list\n  index: 5\n  in: '(1 2 3)\n  errortrace...:\n   /workspace/main.rkt:3:11: (list-ref (quote (1 2 3)) 5)\n   /workspace/main.rkt:3:0: (displayln (list-ref (quote (1 2 3)) 5))\n  context...:\n   /workspace/main.rkt:3:0\n   body of \"/workspace/main.rkt\"\n",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "oomKilled": false,
+      "peakMemoryBytes": null
+    }
+  ]
+}

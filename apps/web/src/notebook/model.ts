@@ -2,11 +2,14 @@
  * Python notebooks: cells, their outputs, the Jupyter .ipynb format, and the
  * parsing of a run of the notebook runner (infra/containers/python/notebook.py).
  *
- * A notebook runs in the sandbox like any program ("notebook" profile): each
- * run starts a fresh interpreter and replays the code cells from the first
- * one to the cell being run. The runner prints a marker before each cell's
- * output, so the output can be split back into cells here.
+ * A notebook runs in one of two kernels. The browser kernel (Pyodide, see
+ * kernel/) keeps the notebook's variables between cells, like Jupyter. The
+ * sandbox kernel runs on the server like any program ("notebook" profile):
+ * each run starts a fresh interpreter and replays the code cells from the
+ * first one to the cell being run; the runner prints a marker before each
+ * cell's output, so the output can be split back into cells here.
  */
+import type { MimeBundle } from "./kernel/protocol";
 
 export type CellType = "code" | "markdown";
 
@@ -15,6 +18,10 @@ export interface CellOutput {
   stderr: string;
   /** repr of the cell's last expression (Out[n]), if any. */
   result: string | null;
+  /** Every form of that value (HTML for a pandas table, an image for a figure...), browser kernel only. */
+  resultData?: MimeBundle;
+  /** display(...) outputs and Matplotlib figures, in order. */
+  displays?: MimeBundle[];
   error: CellError | null;
   /** Why the output is incomplete or missing ("Not run: ...", "Output cut at ..."). */
   note?: string;
@@ -224,8 +231,13 @@ export function fromIpynb(text: string, name = "Imported.ipynb"): Notebook {
             if (raw.name === "stderr") output.stderr += joinText(raw.text as IpynbText);
             else output.stdout += joinText(raw.text as IpynbText);
           } else if (raw.output_type === "execute_result" || raw.output_type === "display_data") {
-            const plain = (raw.data as Record<string, IpynbText> | undefined)?.["text/plain"];
-            if (plain !== undefined) output.result = joinText(plain);
+            const data = bundleOf(raw.data as Record<string, IpynbText> | undefined);
+            if (raw.output_type === "execute_result") {
+              if (data["text/plain"] !== undefined) output.result = data["text/plain"];
+              if (Object.keys(data).some((k) => k !== "text/plain")) output.resultData = data;
+            } else if (Object.keys(data).length) {
+              output.displays = [...(output.displays ?? []), data];
+            }
           } else if (raw.output_type === "error") {
             output.error = {
               line: 0,
@@ -246,8 +258,31 @@ export function fromIpynb(text: string, name = "Imported.ipynb"): Notebook {
   return { name: name.endsWith(".ipynb") ? name : `${name}.ipynb`, cells: cells.length ? cells : [newCell()] };
 }
 
+const MIME_KEYS = ["text/plain", "text/html", "text/markdown", "image/svg+xml", "image/png"] as const;
+
+/** The MIME types KAIRO shows, from an .ipynb output's "data" (images stay base64). */
+function bundleOf(data: Record<string, IpynbText> | undefined): MimeBundle {
+  const bundle: MimeBundle = {};
+  for (const key of MIME_KEYS) {
+    const value = data?.[key];
+    if (value !== undefined) bundle[key] = key === "image/png" ? joinText(value).replace(/\s+/g, "") : joinText(value);
+  }
+  return bundle;
+}
+
+/** A bundle as .ipynb "data": text split into lines, images as one base64 string. */
+function ipynbData(bundle: MimeBundle): Record<string, IpynbText> {
+  const data: Record<string, IpynbText> = {};
+  for (const key of MIME_KEYS) {
+    const value = bundle[key];
+    if (value !== undefined) data[key] = key === "image/png" ? value : splitText(value);
+  }
+  return data;
+}
+
 /** Write a Jupyter notebook (nbformat 4.5) that Jupyter, VS Code and Colab open. */
-export function toIpynb(notebook: Notebook): string {
+/** The notebook as a Jupyter .ipynb file; `python` is the kernel's Python version (the sandbox runs 3.12). */
+export function toIpynb(notebook: Notebook, python = "3.12"): string {
   const cells = notebook.cells.map((cell) => {
     if (cell.type === "markdown") return { cell_type: "markdown", id: cell.id, metadata: {}, source: splitText(cell.source) };
     const outputs: object[] = [];
@@ -255,8 +290,14 @@ export function toIpynb(notebook: Notebook): string {
     if (o) {
       if (o.stdout) outputs.push({ output_type: "stream", name: "stdout", text: splitText(o.stdout + "\n") });
       if (o.stderr) outputs.push({ output_type: "stream", name: "stderr", text: splitText(o.stderr + "\n") });
+      for (const shown of o.displays ?? []) outputs.push({ output_type: "display_data", metadata: {}, data: ipynbData(shown) });
       if (o.result !== null)
-        outputs.push({ output_type: "execute_result", execution_count: cell.count, metadata: {}, data: { "text/plain": splitText(o.result) } });
+        outputs.push({
+          output_type: "execute_result",
+          execution_count: cell.count,
+          metadata: {},
+          data: ipynbData({ ...(o.resultData ?? {}), "text/plain": o.result }),
+        });
       if (o.error) {
         const [ename, ...rest] = o.error.summary.split(": ");
         outputs.push({ output_type: "error", ename, evalue: rest.join(": "), traceback: o.error.traceback.split("\n") });
@@ -269,7 +310,7 @@ export function toIpynb(notebook: Notebook): string {
       cells,
       metadata: {
         kernelspec: { display_name: "Python 3", language: "python", name: "python3" },
-        language_info: { name: "python", version: "3.12" },
+        language_info: { name: "python", version: python },
       },
       nbformat: 4,
       nbformat_minor: 5,

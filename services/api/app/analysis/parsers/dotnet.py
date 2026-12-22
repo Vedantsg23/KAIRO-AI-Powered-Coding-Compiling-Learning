@@ -1,4 +1,4 @@
-"""Uncaught .NET exceptions (C#): block parser "dotnet-exception".
+"""Uncaught .NET exceptions (C#, F#, Visual Basic): block parser "dotnet-exception".
 
     Unhandled exception. System.DivideByZeroException: Attempted to divide by zero.
        at Program.<<Main>$>g__Divide|0_0(Int32 a, Int32 b) in /workspace/main.cs:line 3
@@ -74,4 +74,5 @@ def _method_name(method: str) -> str | None:
     if local:
         return local.group("name")
     name = method.split("(", 1)[0].rsplit(".", 1)[-1]
-    return None if name.startswith("<") else name
+    # Compiler-made names: C#'s "<Main>$", F#'s "main@" / "$Main" (top-level code).
+    return None if name.startswith(("<", "$")) or name.endswith("@") else name

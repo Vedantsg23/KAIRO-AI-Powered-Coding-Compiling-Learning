@@ -1,0 +1,23 @@
+# The Visual Basic compiler (vbc, Roslyn) of the .NET 8 SDK.
+#   /workspace/main.vb(4) : error BC30451: 'totl' is not declared. It may be inaccessible due to its protection level.
+#
+#           Console.WriteLine(totl)
+#                             ~~~~
+# vbc gives the line only; the column and length come from the "~~~~" line
+# under the source excerpt (the "vbc-diagnostic" block parser).
+
+streams = ["stdout", "stderr"]
+column_unit = "utf16"
+report_unmatched = true
+
+[[rules]]
+id = "vbc.located"
+action = "block"
+parser = "vbc-diagnostic"
+pattern = '''^(?P<file>[^(\s][^(]*)\((?P<line>\d+)\) : (?P<severity>error|warning|info) (?P<code>BC\d+): (?P<message>.*)$'''
+
+[[rules]]
+id = "vbc.unlocated"         # vbc : error BC30420: 'Sub Main' was not found in 'main'.
+action = "diagnostic"
+template = "{message} [{code}]"
+pattern = '''^(?:vbc : )?(?P<severity>error|warning|info) (?P<code>BC\d+): (?P<message>.*)$'''

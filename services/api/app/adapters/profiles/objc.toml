@@ -1,0 +1,150 @@
+# Language profile: Objective-C with Clang 17 and GNUstep Base 1.29 (Foundation),
+# Ubuntu 24.04 packages.
+#
+# Modern syntax works: @autoreleasepool, @[...] / @{...} / @42 literals,
+# @property and blocks. The compile and link flags (GNU runtime, GNUstep
+# headers and libraries) are in two response files made when the image was
+# built. No ARC: memory is managed with retain/release or an autorelease
+# pool. Print with printf or NSLog (NSLog writes to the error stream, with a
+# timestamp).
+
+schema_version = 2
+id = "objc"
+display_name = "Objective-C"
+editor_mode = "objective-c"
+source_file = "main.m"
+code_prefix = "OBJC"
+workspace_prefix = "/workspace/"
+
+[toolchain]
+name = "Clang + GNUstep"
+declared_version = "17"
+image = "compiler-copilot/sandbox-systems:24.04"
+
+[[steps]]
+name = "compile"
+kind = "compile"
+argv = ["clang-17", "@/usr/local/lib/kairo/objc-compile.rsp", "-g", "-O0", "-Wall", "-fno-color-diagnostics",
+        "-fno-caret-diagnostics", "main.m", "@/usr/local/lib/kairo/objc-link.rsp", "-o", "/workspace/main"]
+workdir = "/workspace"
+workspace_mode = "rw"
+grammar = "clang"
+[steps.limits]
+wall_time_ms = 30000
+cpu_time_s = 30
+memory_mb = 512
+pids = 32
+output_kb = 64
+tmp_mb = 64
+file_size_mb = 64
+
+[[steps]]
+name = "run"
+kind = "run"
+argv = ["/workspace/main"]
+workdir = "/tmp"
+workspace_mode = "ro"
+stdin = true
+grammar = "objc-runtime"
+[steps.limits]
+wall_time_ms = 5000
+cpu_time_s = 10
+memory_mb = 256
+pids = 32
+output_kb = 64
+tmp_mb = 16
+file_size_mb = 16
+
+# ------------------------------------------------------- classification
+
+[[classify]]
+id = "missing-semicolon"
+pattern = '''expected ';'|expected ';' (?:after|at end of)'''
+category = "syntax"
+code = "OBJC_MISSING_SEMICOLON"
+hint = "previous_line_end"
+hint_message = "The ';' probably belongs at the end of this line"
+
+[[classify]]
+id = "undeclared"
+pattern = '''use of undeclared identifier|unknown type name|undeclared|receiver .* for class message is not an Objective-C class|cannot find interface declaration|unknown receiver'''
+category = "name"
+code = "OBJC_UNDECLARED"
+
+[[classify]]
+id = "method-not-found"
+pattern = '''(?:instance|class) method .* not found|no visible @interface for|does not respond to'''
+category = "name"
+code = "OBJC_METHOD_NOT_FOUND"
+
+[[classify]]
+id = "format"
+pattern = '''format specifies type|-Wformat'''
+category = "type"
+code = "OBJC_FORMAT_MISMATCH"
+
+[[classify]]
+id = "incompatible"
+pattern = '''incompatible (?:pointer|integer)? ?(?:types|to)|initializing .* with an expression of incompatible type|-Wincompatible'''
+category = "type"
+code = "OBJC_INCOMPATIBLE_TYPES"
+
+[[classify]]
+id = "arguments"
+pattern = '''too (?:many|few) arguments'''
+category = "type"
+code = "OBJC_WRONG_ARGUMENT_COUNT"
+
+[[classify]]
+id = "subscripting"           # a[0] / d[@"key"] need the non-fragile runtime ABI
+pattern = '''array subscript is not an integer|subscripted value is not an array|indexing expression is invalid|expected method to read (?:array|dictionary) element'''
+category = "type"
+code = "OBJC_SUBSCRIPTING_UNSUPPORTED"
+
+[[classify]]
+id = "synthesize"             # no automatic @synthesize with the GNU runtime
+pattern = '''requires method .* to be defined|-Wobjc-property-implementation|default synthesis'''
+category = "other"
+code = "OBJC_PROPERTY_NOT_SYNTHESIZED"
+
+[[classify]]
+id = "syntax"
+pattern = '''^expected|expected expression|missing '@end'|extraneous|unterminated|missing terminating'''
+category = "syntax"
+code = "OBJC_SYNTAX_ERROR"
+
+[[classify]]
+id = "unused"
+pattern = '''-Wunused'''
+category = "other"
+code = "OBJC_UNUSED"
+
+[[classify]]
+id = "uninitialized"
+pattern = '''-Wuninitialized|-Wsometimes-uninitialized|is uninitialized when used'''
+category = "other"
+code = "OBJC_UNINITIALIZED"
+
+[[classify]]
+id = "range"
+pattern = '''NSRangeException|out of range|beyond bounds'''
+category = "runtime"
+code = "OBJC_RANGE_EXCEPTION"
+
+[[classify]]
+id = "unrecognized-selector"
+pattern = '''does not recognize the selector|unrecognized selector|forwardInvocation'''
+category = "runtime"
+code = "OBJC_UNRECOGNIZED_SELECTOR"
+
+[[classify]]
+id = "invalid-argument"
+pattern = '''NSInvalidArgumentException'''
+category = "runtime"
+code = "OBJC_INVALID_ARGUMENT"
+
+[[classify]]
+id = "exception"
+pattern = '''Uncaught exception|^\w+Exception\b'''
+category = "runtime"
+code = "OBJC_UNCAUGHT_EXCEPTION"

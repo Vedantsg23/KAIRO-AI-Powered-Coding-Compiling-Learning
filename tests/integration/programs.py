@@ -1497,6 +1497,453 @@ PROGRAMS["elixir"] = {
 }
 
 
+# ----------------------------------------------------------- Haskell (GHC)
+PROGRAMS["haskell"] = {
+    "hello": src("""
+        main :: IO ()
+        main = do
+          name <- getLine
+          putStrLn ("Hello, " ++ name ++ "!")
+    """),
+    "compile_error": (src("""
+        main :: IO ()
+        main = do
+          let total = sum [1, 2, 3]
+          print totl
+    """), "HS_NOT_IN_SCOPE", 4),
+    "runtime_error": (src("""
+        main :: IO ()
+        main = do
+          putStrLn "start"
+          print (head ([] :: [Int]))
+    """), "HS_EMPTY_LIST", 4),
+    "memory_codes": {"HS_OUT_OF_MEMORY"},
+    "loop": "import Control.Monad\nmain :: IO ()\nmain = forever (return ())\n",
+    "memory": "main :: IO ()\nmain = let xs = [1 :: Integer ..] in print (length xs, sum xs)\n",
+    "bomb": src("""
+        import Control.Exception
+        import Control.Monad
+        import System.Process
+        main :: IO ()
+        main = forever (void (try (spawnProcess "sleep" ["60"]) :: IO (Either SomeException ProcessHandle)))
+    """),
+    "network": src("""
+        import System.Exit
+        import System.Process
+        main :: IO ()
+        main = do
+          (code, _, _) <- readProcessWithExitCode "bash" ["-c", "exec 3<>/dev/tcp/1.1.1.1/80"] ""
+          putStrLn (if code == ExitSuccess then "CONNECTED" else "BLOCKED")
+    """),
+    "write": src("""
+        import Control.Exception
+        main :: IO ()
+        main = do
+          r <- try (writeFile "/workspace/x" "x") :: IO (Either IOException ())
+          putStrLn (either (const "BLOCKED") (const "WROTE") r)
+    """),
+    "flood": 'main :: IO ()\nmain = mapM_ (\\_ -> putStrLn "spam spam spam spam") [1 :: Integer ..]\n',
+}
+
+# -------------------------------------------------------------------- OCaml
+PROGRAMS["ocaml"] = {
+    "hello": 'let () =\n  let name = read_line () in\n  Printf.printf "Hello, %s!\\n" name\n',
+    "compile_error": (src("""
+        let () =
+          let total = List.fold_left (+) 0 [1; 2; 3] in
+          print_int totl;
+          print_newline ()
+    """), "ML_UNBOUND", 3),
+    "runtime_error": (src("""
+        let () =
+          print_endline "start";
+          let a = [| 1; 2; 3 |] in
+          print_int a.(5)
+    """), "ML_INDEX_OUT_OF_BOUNDS", 4),
+    "memory_codes": {"ML_OUT_OF_MEMORY"},
+    "loop": "let () = while true do () done\n",
+    "memory": "let () =\n  let keep = ref [] in\n  while true do keep := Bytes.make 1048576 'x' :: !keep done\n",
+    "bomb": 'let () = while true do ignore (Sys.command "sleep 60 &") done\n',
+    "network": src("""
+        let () =
+          let code = Sys.command "bash -c 'exec 3<>/dev/tcp/1.1.1.1/80' 2>/dev/null" in
+          print_endline (if code = 0 then "CONNECTED" else "BLOCKED")
+    """),
+    "write": src("""
+        let () =
+          print_endline (try let oc = open_out "/workspace/x" in close_out oc; "WROTE" with Sys_error _ -> "BLOCKED")
+    """),
+    "flood": 'let () = while true do print_endline "spam spam spam spam" done\n',
+}
+
+# --------------------------------------------------- Standard ML (Poly/ML)
+PROGRAMS["sml"] = {
+    "hello": 'val name =\n  case TextIO.inputLine TextIO.stdIn of\n      SOME line => String.substring (line, 0, String.size line - 1)\n    | NONE => ""\n\nval () = print ("Hello, " ^ name ^ "!\\n")\n',
+    "compile_error": None,  # compiled and run one declaration at a time, in one step
+    "runtime_error": ('val total = 10\nval () = print (Int.toString totl ^ "\\n")\n', "SML_UNDECLARED", 2),
+    "memory_codes": {"SML_OUT_OF_MEMORY"},
+    "loop": "fun loop () = loop ()\nval () = loop ()\n",
+    "memory": "fun grow acc = grow (Array.array (131072, 0) :: acc)\nval _ = grow []\n",
+    "bomb": 'fun bomb () = (OS.Process.system "sleep 60 &"; bomb ())\nval () = bomb ()\n',
+    "network": src("""
+        val st = OS.Process.system "bash -c 'exec 3<>/dev/tcp/1.1.1.1/80' 2>/dev/null"
+        val () = print (if OS.Process.isSuccess st then "CONNECTED\\n" else "BLOCKED\\n")
+    """),
+    "write": src("""
+        val result = (let val out = TextIO.openOut "/workspace/x" in TextIO.closeOut out; "WROTE\\n" end)
+                     handle _ => "BLOCKED\\n"
+        val () = print result
+    """),
+    "flood": 'fun spam () = (print "spam spam spam spam\\n"; spam ())\nval () = spam ()\n',
+}
+
+# ------------------------------------------------------------------- Racket
+PROGRAMS["racket"] = {
+    "hello": '#lang racket\n(define name (read-line))\n(printf "Hello, ~a!\\n" name)\n',
+    "compile_error": None,  # expanded and run in one step
+    "runtime_error": ("#lang racket\n(define total 10)\n(displayln totl)\n", "RKT_UNBOUND_IDENTIFIER", 3),
+    "memory_codes": {"RKT_OUT_OF_MEMORY"},
+    "loop": "#lang racket\n(let loop () (loop))\n",
+    "memory": "#lang racket\n(define keep '())\n(let loop ()\n  (set! keep (cons (make-bytes 1048576 1) keep))\n  (loop))\n",
+    "bomb": '#lang racket\n(let loop ()\n  (with-handlers ([exn:fail? void]) (process "sleep 60"))\n  (loop))\n',
+    "network": src("""
+        #lang racket
+        (displayln (with-handlers ([exn:fail? (lambda (e) "BLOCKED")])
+                     (tcp-connect "1.1.1.1" 80)
+                     "CONNECTED"))
+    """),
+    "write": src("""
+        #lang racket
+        (displayln (with-handlers ([exn:fail? (lambda (e) "BLOCKED")])
+                     (call-with-output-file "/workspace/x" (lambda (o) (display "x" o)))
+                     "WROTE"))
+    """),
+    "flood": '#lang racket\n(let loop () (displayln "spam spam spam spam") (loop))\n',
+}
+
+# ------------------------------------------------------------------ Clojure
+PROGRAMS["clojure"] = {
+    "hello": src("""
+        (let [name (read-line)]
+          (println (str "Hello, " name "!")))
+    """),
+    "compile_error": None,  # compiled and run one form at a time, in one step
+    "runtime_error": ("(def total 10)\n(println totl)\n", "CLJ_UNRESOLVED_SYMBOL", 2),
+    "memory_codes": {"CLJ_OUT_OF_MEMORY"},
+    "loop": "(loop [] (recur))\n",
+    "memory": "(def keep (atom []))\n(loop [] (swap! keep conj (byte-array 1048576)) (recur))\n",
+    "bomb": '(loop [] (try (.start (ProcessBuilder. ["sleep" "60"])) (catch Exception _ nil)) (recur))\n',
+    "network": '(println (try (java.net.Socket. "1.1.1.1" 80) "CONNECTED" (catch Exception _ "BLOCKED")))\n',
+    "write": '(println (try (spit "/workspace/x" "x") "WROTE" (catch Exception _ "BLOCKED")))\n',
+    "flood": '(loop [] (println "spam spam spam spam") (recur))\n',
+}
+
+# ------------------------------------------------------------------- Octave
+PROGRAMS["octave"] = {
+    "hello": 'name = strtrim(fgetl(stdin));\nprintf("Hello, %s!\\n", name);\n',
+    "compile_error": ("x = 5;\ny = (x + 2;\ndisp(y)\n", "OCT_PARSE_ERROR", 2),
+    "runtime_error": ('disp("start")\ntotal = 10;\ndisp(totl)\n', "OCT_UNDEFINED", 3),
+    "memory_codes": {"OCT_OUT_OF_MEMORY"},
+    "loop": "while true\nend\n",
+    "memory": "keep = {};\nwhile true\n  keep{end+1} = ones(1, 131072);\nend\n",
+    "bomb": "while true\n  system('sleep 60 &');\nend\n",
+    "network": src("""
+        status = system('bash -c "exec 3<>/dev/tcp/1.1.1.1/80" 2>/dev/null');
+        if status == 0
+          disp('CONNECTED')
+        else
+          disp('BLOCKED')
+        end
+    """),
+    "write": "fid = fopen('/workspace/x', 'w');\nif fid < 0\n  disp('BLOCKED')\nelse\n  disp('WROTE')\nend\n",
+    "flood": "while true\n  disp('spam spam spam spam')\nend\n",
+}
+
+# ----------------------------------------------------------------------- F#
+PROGRAMS["fsharp"] = {
+    "hello": src("""
+        let name = System.Console.ReadLine()
+        printfn "Hello, %s!" name
+    """),
+    "compile_error": (src("""
+        let total = List.sum [1; 2; 3]
+        printfn "%d" totl
+    """), "FS_NOT_DEFINED", 2),
+    "runtime_error": (src("""
+        printfn "start"
+        let xs = [| 1; 2; 3 |]
+        printfn "%d" xs.[5]
+    """), "FS_INDEX_OUT_OF_RANGE", 3),
+    "memory_codes": {"FS_OUT_OF_MEMORY"},
+    "loop": "while true do ()\n",
+    "memory": "let keep = System.Collections.Generic.List<byte[]>()\nwhile true do keep.Add(Array.create 1048576 1uy)\n",
+    "bomb": 'while true do\n    try System.Diagnostics.Process.Start("sleep", "60") |> ignore with _ -> ()\n',
+    "network": src("""
+        let ok =
+            try
+                use s = new System.Net.Sockets.TcpClient()
+                s.Connect("1.1.1.1", 80)
+                true
+            with _ -> false
+        printfn "%s" (if ok then "CONNECTED" else "BLOCKED")
+    """),
+    "write": src("""
+        let ok =
+            try
+                System.IO.File.WriteAllText("/workspace/x", "x")
+                true
+            with _ -> false
+        printfn "%s" (if ok then "WROTE" else "BLOCKED")
+    """),
+    "flood": 'while true do printfn "spam spam spam spam"\n',
+}
+
+
+# ------------------------------------------------------- Visual Basic .NET
+def vb(body: str) -> str:
+    """A Visual Basic program: `body` inside Sub Main of Module Program."""
+    lines = "".join(f"        {line}\n" if line else "\n" for line in src(body).splitlines())
+    return f"Module Program\n    Sub Main()\n{lines}    End Sub\nEnd Module\n"
+
+
+PROGRAMS["vbnet"] = {
+    "hello": src("""
+        Module Program
+            Sub Main()
+                Dim name As String = Console.ReadLine()
+                Console.WriteLine("Hello, " & name & "!")
+            End Sub
+        End Module
+    """),
+    "compile_error": (src("""
+        Module Program
+            Sub Main()
+                Dim total As Integer = 6
+                Console.WriteLine(totl)
+            End Sub
+        End Module
+    """), "VB_NOT_DECLARED", 4),
+    "runtime_error": (src("""
+        Module Program
+            Sub Main()
+                Console.WriteLine("start")
+                Dim values() As Integer = {1, 2, 3}
+                Console.WriteLine(values(5))
+            End Sub
+        End Module
+    """), "VB_INDEX_OUT_OF_RANGE", 5),
+    "memory_codes": {"VB_OUT_OF_MEMORY"},
+    "loop": vb("Do\nLoop"),
+    "memory": vb("""
+        Dim keep As New List(Of Byte())
+        Do
+            Dim block(1048575) As Byte
+            For i As Integer = 0 To block.Length - 1 Step 4096
+                block(i) = 1
+            Next
+            keep.Add(block)
+        Loop
+    """),
+    "bomb": vb("""
+        Do
+            Try
+                System.Diagnostics.Process.Start("sleep", "60")
+            Catch
+            End Try
+        Loop
+    """),
+    "network": vb("""
+        Dim ok As Boolean
+        Try
+            Using s As New System.Net.Sockets.TcpClient()
+                s.Connect("1.1.1.1", 80)
+            End Using
+            ok = True
+        Catch
+            ok = False
+        End Try
+        Console.WriteLine(If(ok, "CONNECTED", "BLOCKED"))
+    """),
+    "write": vb("""
+        Dim ok As Boolean
+        Try
+            System.IO.File.WriteAllText("/workspace/x", "x")
+            ok = True
+        Catch
+            ok = False
+        End Try
+        Console.WriteLine(If(ok, "WROTE", "BLOCKED"))
+    """),
+    "flood": vb('Do\n    Console.WriteLine("spam spam spam spam")\nLoop'),
+}
+
+
+# --------------------------------------------------------------- VHDL (GHDL)
+def vhdl(declarations: str, body: str) -> str:
+    """A testbench entity `main` with one process: `declarations` before its begin, `body` after."""
+    decl = "".join(f"    {line}\n" for line in src(declarations).splitlines())
+    stmts = "".join(f"    {line}\n" for line in src(body).splitlines())
+    return ("use std.textio.all;\n\nentity main is\nend entity main;\n\narchitecture sim of main is\nbegin\n"
+            f"  process\n{decl}  begin\n{stmts}  end process;\nend architecture sim;\n")
+
+
+PROGRAMS["vhdl"] = {
+    "hello": src("""
+        use std.textio.all;
+
+        entity main is
+        end entity main;
+
+        architecture sim of main is
+        begin
+          process
+            variable inl, outl : line;
+          begin
+            readline(input, inl);
+            write(outl, string'("Hello, "));
+            write(outl, inl.all);
+            write(outl, string'("!"));
+            writeline(output, outl);
+            wait;
+          end process;
+        end architecture sim;
+    """),
+    "compile_error": (src("""
+        entity main is
+        end entity main;
+
+        architecture sim of main is
+          signal count : integer := 0;
+        begin
+          process
+          begin
+            count <= cnt + 1;
+            wait;
+          end process;
+        end architecture sim;
+    """), "VHDL_NOT_DECLARED", 9),
+    "runtime_error": (src("""
+        use std.textio.all;
+
+        entity main is
+        end entity main;
+
+        architecture sim of main is
+          type arr is array (0 to 2) of integer;
+        begin
+          process
+            variable a : arr := (1, 2, 3);
+            variable i : integer := 5;
+            variable l : line;
+          begin
+            write(l, string'("start"));
+            writeline(output, l);
+            a(i) := 7;
+            wait;
+          end process;
+        end architecture sim;
+    """), "VHDL_INDEX_OUT_OF_BOUNDS", 16),
+    "memory_codes": set(),
+    "loop": vhdl("variable i : integer := 0;", "loop\n  i := (i + 1) mod 10;\nend loop;"),
+    "memory": vhdl("""
+        type chunk is array (0 to 262143) of integer;
+        type chunk_ptr is access chunk;
+        variable p : chunk_ptr;
+    """, "loop\n  p := new chunk'(others => 1);\nend loop;"),
+    "bomb": None,  # VHDL cannot start processes
+    "network": None,  # nor open network connections
+    "write": vhdl("""
+        file f : text;
+        variable status : file_open_status;
+        variable l : line;
+    """, """
+        file_open(status, f, "/workspace/x", write_mode);
+        if status = open_ok then
+          write(l, string'("WROTE"));
+        else
+          write(l, string'("BLOCKED"));
+        end if;
+        writeline(output, l);
+        wait;
+    """),
+    "flood": vhdl("variable l : line;", "loop\n  write(l, string'(\"spam spam spam spam\"));\n  writeline(output, l);\nend loop;"),
+}
+
+# -------------------------------------------------------------- Objective-C
+PROGRAMS["objc"] = {
+    "hello": '#import <Foundation/Foundation.h>\n\nint main(void) {\n    @autoreleasepool {\n        char buffer[100];\n        if (fgets(buffer, sizeof buffer, stdin) == NULL) return 1;\n        NSString *name = [[NSString stringWithUTF8String:buffer]\n            stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];\n        printf("%s\\n", [[NSString stringWithFormat:@"Hello, %@!", name] UTF8String]);\n    }\n    return 0;\n}\n',
+    "compile_error": ('#import <Foundation/Foundation.h>\n\nint main(void) {\n    @autoreleasepool {\n        NSInteger total = 6;\n        printf("%ld\\n", (long)totl);\n    }\n    return 0;\n}\n', "OBJC_UNDECLARED", 6),
+    "runtime_error": ('#import <Foundation/Foundation.h>\n\nint main(void) {\n    @autoreleasepool {\n        NSArray *values = @[@1, @2, @3];\n        printf("start\\n");\n        NSLog(@"%@", [values objectAtIndex:5]);\n    }\n    return 0;\n}\n', "OBJC_RANGE_EXCEPTION", 7),
+    "memory_codes": set(),
+    # Objective-C is a superset of C: the C programs work unchanged.
+    "loop": PROGRAMS["c"]["loop"],
+    "memory": PROGRAMS["c"]["memory"],
+    "bomb": PROGRAMS["c"]["bomb"],
+    "network": PROGRAMS["c"]["network"],
+    "write": PROGRAMS["c"]["write"],
+    "flood": PROGRAMS["c"]["flood"],
+}
+
+# ------------------------------------------------------------------ Crystal
+PROGRAMS["crystal"] = {
+    "hello": src("""
+        name = gets.not_nil!.strip
+        puts "Hello, #{name}!"
+    """),
+    "compile_error": (src("""
+        total = 0
+        [1, 2, 3].each do |n|
+          total += n
+        end
+        puts totl
+    """), "CR_UNDEFINED", 5),
+    "runtime_error": (src("""
+        puts "start"
+        values = [1, 2, 3]
+        puts values[5]
+    """), "CR_INDEX_OUT_OF_BOUNDS", 3),
+    "memory_codes": {"CR_OUT_OF_MEMORY"},
+    "loop": "loop do\nend\n",
+    "memory": "keep = [] of Bytes\nloop do\n  keep << Bytes.new(1048576, 1_u8)\nend\n",
+    "bomb": 'loop do\n  Process.new("sleep", ["60"]) rescue nil\nend\n',
+    "network": 'require "socket"\nbegin\n  TCPSocket.new("1.1.1.1", 80)\n  puts "CONNECTED"\nrescue\n  puts "BLOCKED"\nend\n',
+    "write": 'begin\n  File.write("/workspace/x", "x")\n  puts "WROTE"\nrescue\n  puts "BLOCKED"\nend\n',
+    "flood": 'loop do\n  puts "spam spam spam spam"\nend\n',
+}
+
+# ---------------------------------------------------------------- AWK (gawk)
+PROGRAMS["awk"] = {
+    "hello": '{ print "Hello, " $0 "!" }\n',
+    "compile_error": (src("""
+        BEGIN {
+          x = 1
+          print "x is " x
+          if (x > 0 {
+            print "positive"
+          }
+        }
+    """), "AWK_SYNTAX_ERROR", 4),
+    "runtime_error": ("BEGIN {\n  d = 0\n  print 10 / d\n}\n", "AWK_DIVISION_BY_ZERO", 3),
+    "memory_codes": {"AWK_OUT_OF_MEMORY"},
+    "loop": "BEGIN { while (1) {} }\n",
+    "memory": 'BEGIN { s = "x"; while (1) { s = s s; keep[n++] = s } }\n',
+    "bomb": 'BEGIN { while (1) system("sleep 60 &") }\n',
+    "network": src("""
+        BEGIN {
+          code = system("bash -c \\"exec 3<>/dev/tcp/1.1.1.1/80\\" 2>/dev/null")
+          print (code == 0 ? "CONNECTED" : "BLOCKED")
+        }
+    """),
+    "write": src("""
+        BEGIN {
+          code = system("echo x > /workspace/x 2>/dev/null")
+          print (code == 0 ? "WROTE" : "BLOCKED")
+        }
+    """),
+    "flood": 'BEGIN { while (1) print "spam spam spam spam" }\n',
+}
+
+
 # ------------------------------------------------------- Python notebooks
 # The Notebook view's runner (infra/containers/python/notebook.py): the
 # "source" is notebook.json with the code cells, run in one namespace.

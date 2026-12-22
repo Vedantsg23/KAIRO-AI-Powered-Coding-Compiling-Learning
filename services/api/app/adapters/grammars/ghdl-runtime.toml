@@ -1,0 +1,52 @@
+# GHDL 4.1 simulation (/usr/local/lib/kairo/ghdl-run). GHDL writes its own
+# messages to standard output, mixed with the design's output.
+#   main.vhd:16:5:@0ms:(report note): done
+#   main.vhd:8:5:@0ms:(assertion failure): math is broken
+#   ghdl:error: index (5) out of bounds (0 to 2) at main.vhd:16
+# Notes are the design talking (like a print); warnings and errors are
+# reported.
+
+streams = ["stdout", "stderr"]
+column_unit = "byte"
+report_unmatched = false
+
+[[rules]]
+id = "ghdl.note"
+action = "ignore"
+pattern = '''^[^\s:][^:]*:\d+:\d+:@[^:]*:\((?:report|assertion) note\): '''
+
+[[rules]]
+id = "ghdl.warning"
+action = "diagnostic"
+severity = "warning"
+template = "{kind} warning: {message}"
+pattern = '''^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+):@[^:]*:\((?P<kind>report|assertion) warning\): (?P<message>.*)$'''
+
+[[rules]]
+id = "ghdl.failure"
+action = "diagnostic"
+severity = "error"
+template = "{kind} {level}: {message}"
+pattern = '''^(?P<file>[^\s:][^:]*):(?P<line>\d+):(?P<column>\d+):@[^:]*:\((?P<kind>report|assertion) (?P<level>error|failure)\): (?P<message>.*)$'''
+
+[[rules]]
+id = "ghdl.summary"          # follows the failure above
+action = "ignore"
+pattern = '''^ghdl:error: (?:assertion failed|simulation failed|report failed)$'''
+
+[[rules]]
+id = "ghdl.info"             # e.g. "ghdl:info: simulation stopped by --stop-time @1ms"
+action = "ignore"
+pattern = '''^ghdl:info: '''
+
+[[rules]]
+id = "ghdl.located-error"    # ghdl:error: index (5) out of bounds (0 to 2) at main.vhd:16
+action = "diagnostic"
+severity = "error"
+pattern = '''^ghdl:error: (?P<message>.+?) at (?P<file>[^\s:]+):(?P<line>\d+)$'''
+
+[[rules]]
+id = "ghdl.error"            # e.g. "ghdl:error: no top entity found" (from ghdl-run)
+action = "diagnostic"
+severity = "error"
+pattern = '''^ghdl(?:-mcode)?:error: (?P<message>.+)$'''

@@ -1,7 +1,7 @@
 # One-command demo (Linux, GitHub Codespaces, or Windows/macOS with Docker Desktop):
 #
 #   cp .env.example .env                    # then set RUNNER_TOKEN (and the AI key, optional)
-#   docker compose --profile images build   # the sandbox images (about 8 GB) + api + runner
+#   docker compose --profile images build   # the sandbox images (about 16 GB) + api + runner
 #   docker compose up -d
 #   open http://localhost:8080
 #
@@ -42,7 +42,7 @@ services:
     build: infra/containers/rust
     image: compiler-copilot/sandbox-rust:1.75
 
-  sandbox-dotnet:         # C#
+  sandbox-dotnet:         # C#, F# and Visual Basic .NET
     profiles: ["images"]
     build: infra/containers/dotnet
     image: compiler-copilot/sandbox-dotnet:8.0
@@ -67,6 +67,21 @@ services:
     build: infra/containers/extra
     image: compiler-copilot/sandbox-extra:24.04
 
+  sandbox-functional:     # Haskell, OCaml, Standard ML, Racket, Clojure
+    profiles: ["images"]
+    build: infra/containers/functional
+    image: compiler-copilot/sandbox-functional:24.04
+
+  sandbox-science:        # Octave
+    profiles: ["images"]
+    build: infra/containers/science
+    image: compiler-copilot/sandbox-science:24.04
+
+  sandbox-systems:        # VHDL, Objective-C, Crystal, AWK
+    profiles: ["images"]
+    build: infra/containers/systems
+    image: compiler-copilot/sandbox-systems:24.04
+
   # Experimental, not built by default: `docker compose --profile swift build`,
   # then add the image to RUNNER_ALLOWED_IMAGES below. See docs/languages.md.
   sandbox-swift:
@@ -89,7 +104,8 @@ services:
          "compiler-copilot/sandbox-go:1.23", "compiler-copilot/sandbox-rust:1.75",
          "compiler-copilot/sandbox-dotnet:8.0", "compiler-copilot/sandbox-kotlin:2.4",
          "compiler-copilot/sandbox-scripting:24.04", "compiler-copilot/sandbox-native:24.04",
-         "compiler-copilot/sandbox-extra:24.04"]
+         "compiler-copilot/sandbox-extra:24.04", "compiler-copilot/sandbox-functional:24.04",
+         "compiler-copilot/sandbox-science:24.04", "compiler-copilot/sandbox-systems:24.04"]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks: [internal]

@@ -12,13 +12,23 @@
 #
 # Usage, from a checkout of this repository inside the VM:
 #     sudo bash infra/vercel/runner/build-snapshot.sh
+# or, in a VM started from the current runner snapshot, to rebuild or add only some images
+# (the others stay as they are):
+#     sudo bash infra/vercel/runner/build-snapshot.sh functional:24.04 dotnet:8.0
 # then snapshot the VM (Vercel API or CLI) and point the "kairo-runner" sandbox at that snapshot.
 # See infra/vercel/README.md.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 HERE="$REPO/infra/vercel/runner"
-SPECS="gcc:13 java:21 python:3.12 node:18 go:1.23 rust:1.75 dotnet:8.0 kotlin:2.4 scripting:24.04 native:24.04 extra:24.04"
+ALL_SPECS="gcc:13 java:21 python:3.12 node:18 go:1.23 rust:1.75 dotnet:8.0 kotlin:2.4 scripting:24.04 native:24.04 extra:24.04 functional:24.04 science:24.04 systems:24.04"
+SPECS="${*:-$ALL_SPECS}"
+for spec in $SPECS; do
+  case " $ALL_SPECS " in
+    *" $spec "*) ;;
+    *) echo "unknown image: $spec (known: $ALL_SPECS)" >&2; exit 2 ;;
+  esac
+done
 OUT=/opt/kairo/images
 LOGS=/var/log/kairo-build
 mkdir -p "$LOGS" "$OUT" /opt/kairo/etc
@@ -35,27 +45,21 @@ if ! docker info >/dev/null 2>&1; then
 fi
 docker info >/dev/null
 
-echo "==> building $(echo $SPECS | wc -w) images (logs in $LOGS)"
-pids=()
-for spec in $SPECS; do
-  name=${spec%%:*}
-  (docker build -q -t "compiler-copilot/sandbox-$spec" "$REPO/infra/containers/$name" >"$LOGS/$name.log" 2>&1 \
-     && echo "   built $spec" || { echo "   FAILED $spec (see $LOGS/$name.log)"; exit 1; }) &
-  pids+=($!)
-  # at most four builds at a time
-  while [ "$(jobs -rp | wc -l)" -ge 4 ]; do sleep 1; done
-done
-failed=0
-for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-[ "$failed" = 0 ] || { echo "image build failed"; exit 1; }
-
-echo "==> exporting root filesystems to $OUT"
-for spec in $SPECS; do
-  image="compiler-copilot/sandbox-$spec"
-  dir="$OUT/sandbox-${spec%%:*}"
-  rm -rf "$dir" && mkdir -p "$dir/rootfs"
+# Build one image, export its root filesystem and config, then delete the image, so the
+# disk holds the exported images plus at most two images being built.
+build_and_export() {
+  local spec=$1
+  local name=${spec%%:*}
+  local image="compiler-copilot/sandbox-$spec"
+  local dir="$OUT/sandbox-$name"
+  if ! docker build -q -t "$image" "$REPO/infra/containers/$name" >"$LOGS/$name.log" 2>&1; then
+    echo "   FAILED $spec (see $LOGS/$name.log)"
+    return 1
+  fi
+  rm -rf "$dir.new" && mkdir -p "$dir.new/rootfs"
+  local cid
   cid=$(docker create "$image" true)
-  docker export "$cid" | tar -C "$dir/rootfs" --numeric-owner -xpf -
+  docker export "$cid" | tar -C "$dir.new/rootfs" --numeric-owner -xpf -
   docker rm -f "$cid" >/dev/null
   docker image inspect "$image" --format '{{json .}}' | python3 -I -c '
 import json, sys
@@ -63,9 +67,25 @@ d = json.load(sys.stdin)
 c = d.get("Config") or {}
 print(json.dumps({"image": sys.argv[1], "id": d["Id"], "env": c.get("Env") or [],
                   "workingDir": c.get("WorkingDir") or "", "user": c.get("User") or ""}, indent=1))
-' "$image" >"$dir/config.json"
+' "$image" >"$dir.new/config.json"
+  docker rmi -f "$image" >/dev/null 2>&1 || true
+  # The previous copy of this image (an update) goes only once the new one is complete.
+  rm -rf "$dir" && mv "$dir.new" "$dir"
   echo "   $spec: $(du -sh "$dir/rootfs" | cut -f1)"
+}
+
+echo "==> building and exporting $(echo $SPECS | wc -w) images to $OUT, two at a time (logs in $LOGS)"
+pids=()
+for spec in $SPECS; do
+  build_and_export "$spec" &
+  pids+=($!)
+  while [ "$(jobs -rp | wc -l)" -ge 2 ]; do sleep 1; done
 done
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+[ "$failed" = 0 ] || { echo "image build failed"; exit 1; }
+docker image prune -af >/dev/null 2>&1 || true
+docker builder prune -af >/dev/null 2>&1 || true
 
 echo "==> files for the sandboxes"
 printf '127.0.0.1\tlocalhost sandbox\n::1\tlocalhost ip6-localhost ip6-loopback\n' >/opt/kairo/etc/hosts
@@ -74,7 +94,8 @@ chmod 644 /opt/kairo/etc/hosts /opt/kairo/etc/hostname
 python3 -I - <<'PY'
 import json, pathlib
 root = pathlib.Path("/opt/kairo/images")
-manifest = {json.loads((d / "config.json").read_text())["image"]: d.name for d in sorted(root.glob("sandbox-*"))}
+manifest = {json.loads((d / "config.json").read_text())["image"]: d.name for d in sorted(root.glob("sandbox-*"))
+            if (d / "config.json").is_file() and not d.name.endswith(".new")}
 (root / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
 print("   " + ", ".join(manifest))
 PY

@@ -1,0 +1,20 @@
+# Racket 8.10 (racket -l errortrace -t main.rkt): syntax errors and run-time
+# errors, each a message line followed by indented details and frames.
+#   main.rkt:3:11: totl: unbound identifier
+#     in: totl
+#   +: contract violation
+#     expected: number?
+#     given: "two"
+#     errortrace...:
+#      /workspace/main.rkt:3:18: (+ a b)
+# Columns in Racket locations count from 0.
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "racket.error"
+action = "block"
+parser = "racket-error"
+pattern = '''^\S.*$'''

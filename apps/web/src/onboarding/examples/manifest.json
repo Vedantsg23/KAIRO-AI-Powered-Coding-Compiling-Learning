@@ -2068,6 +2068,590 @@
       }
     ]
   },
+  "haskell": {
+    "starter": "starter.hs",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.hs",
+        "title": "Hello, input",
+        "description": "getLine reads a line from the Input tab inside a do block.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "not-in-scope",
+        "file": "not-in-scope.hs",
+        "title": "Variable not in scope",
+        "description": "totl is not defined; GHC suggests the name you meant.",
+        "outcome": "compile-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "HS_NOT_IN_SCOPE"
+        }
+      },
+      {
+        "id": "empty-list",
+        "file": "empty-list.hs",
+        "title": "head of an empty list",
+        "description": "head [] stops the program; the call stack points at the line.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "lists"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "HS_EMPTY_LIST"
+        }
+      }
+    ]
+  },
+  "ocaml": {
+    "starter": "starter.ml",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.ml",
+        "title": "Hello, input",
+        "description": "read_line reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "unbound",
+        "file": "unbound.ml",
+        "title": "Unbound value",
+        "description": "totl was never defined; the compiler offers a hint.",
+        "outcome": "compile-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "ML_UNBOUND"
+        }
+      },
+      {
+        "id": "index-error",
+        "file": "index-error.ml",
+        "title": "Index out of bounds",
+        "description": "a.(5) on a three-element array raises Invalid_argument.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arrays",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "ML_INDEX_OUT_OF_BOUNDS"
+        }
+      }
+    ]
+  },
+  "sml": {
+    "starter": "starter.sml",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.sml",
+        "title": "Hello, input",
+        "description": "TextIO.inputLine reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "undeclared",
+        "file": "undeclared.sml",
+        "title": "Undeclared value",
+        "description": "Poly/ML stops at the declaration that uses totl.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "SML_UNDECLARED"
+        }
+      },
+      {
+        "id": "divide-by-zero",
+        "file": "divide-by-zero.sml",
+        "title": "Division by zero",
+        "description": "10 div 0 raises the exception Div.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arithmetic",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "SML_DIVIDE_BY_ZERO"
+        }
+      }
+    ]
+  },
+  "racket": {
+    "starter": "starter.rkt",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.rkt",
+        "title": "Hello, input",
+        "description": "read-line reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "unbound",
+        "file": "unbound.rkt",
+        "title": "Unbound identifier",
+        "description": "Racket checks every name before the program starts.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "RKT_UNBOUND_IDENTIFIER"
+        }
+      },
+      {
+        "id": "contract",
+        "file": "contract.rkt",
+        "title": "Contract violation",
+        "description": "+ was given a string; the error names what it expected.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "functions",
+          "types"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "RKT_CONTRACT_VIOLATION"
+        }
+      }
+    ]
+  },
+  "clojure": {
+    "starter": "starter.clj",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.clj",
+        "title": "Hello, input",
+        "description": "read-line reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "unresolved",
+        "file": "unresolved.clj",
+        "title": "Unable to resolve symbol",
+        "description": "totl was never defined with def.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "CLJ_UNRESOLVED_SYMBOL"
+        }
+      },
+      {
+        "id": "divide-by-zero",
+        "file": "divide-by-zero.clj",
+        "title": "Division by zero",
+        "description": "(/ 10 0) throws an ArithmeticException.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arithmetic",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "CLJ_DIVIDE_BY_ZERO"
+        }
+      }
+    ]
+  },
+  "octave": {
+    "starter": "starter.m",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.m",
+        "title": "Hello, input",
+        "description": "fgetl(stdin) reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "parse-error",
+        "file": "parse-error.m",
+        "title": "Parse error",
+        "description": "The syntax check finds the missing ')' before anything runs.",
+        "outcome": "compile-error",
+        "concepts": [
+          "syntax"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "OCT_PARSE_ERROR"
+        }
+      },
+      {
+        "id": "index-error",
+        "file": "index-error.m",
+        "title": "Index out of bound",
+        "description": "v(5) on a 1x3 vector: Octave indexes from 1 to numel(v).",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arrays"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "OCT_INDEX_OUT_OF_BOUNDS"
+        }
+      }
+    ]
+  },
+  "fsharp": {
+    "starter": "starter.fs",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.fs",
+        "title": "Hello, input",
+        "description": "System.Console.ReadLine reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "not-defined",
+        "file": "not-defined.fs",
+        "title": "Value not defined",
+        "description": "Error FS0039 lists the names you may have meant.",
+        "outcome": "compile-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "FS_NOT_DEFINED"
+        }
+      },
+      {
+        "id": "divide-by-zero",
+        "file": "divide-by-zero.fs",
+        "title": "Division by zero",
+        "description": "Integer division by zero throws an exception while running.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arithmetic",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "FS_DIVIDE_BY_ZERO"
+        }
+      }
+    ]
+  },
+  "vbnet": {
+    "starter": "starter.vb",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.vb",
+        "title": "Hello, input",
+        "description": "Console.ReadLine reads a line from the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "missing-end-if",
+        "file": "missing-end-if.vb",
+        "title": "Missing End If",
+        "description": "Every If ... Then block needs a matching End If.",
+        "outcome": "compile-error",
+        "concepts": [
+          "syntax",
+          "conditions"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "VB_MISSING_END"
+        }
+      },
+      {
+        "id": "divide-by-zero",
+        "file": "divide-by-zero.vb",
+        "title": "Division by zero",
+        "description": "Integer division (\\) by zero throws an exception.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arithmetic",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "VB_DIVIDE_BY_ZERO"
+        }
+      }
+    ]
+  },
+  "vhdl": {
+    "starter": "starter.vhd",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.vhd",
+        "title": "Hello, input",
+        "description": "std.textio's readline and writeline read the Input tab and print.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "missing-semicolon",
+        "file": "missing-semicolon.vhd",
+        "title": "Missing semicolon",
+        "description": "GHDL's analysis points at the end of the declaration.",
+        "outcome": "compile-error",
+        "concepts": [
+          "syntax"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "VHDL_MISSING_SEMICOLON"
+        }
+      },
+      {
+        "id": "assertion",
+        "file": "assertion.vhd",
+        "title": "Failing assertion",
+        "description": "A testbench assert with severity failure stops the simulation.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "testbenches"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "VHDL_ASSERTION_FAILED"
+        }
+      }
+    ]
+  },
+  "objc": {
+    "starter": "starter.m",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.m",
+        "title": "Hello, input",
+        "description": "fgets reads the Input tab; NSString builds the greeting.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "missing-semicolon",
+        "file": "missing-semicolon.m",
+        "title": "Missing semicolon",
+        "description": "Clang points at the end of the statement.",
+        "outcome": "compile-error",
+        "concepts": [
+          "syntax"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "OBJC_MISSING_SEMICOLON"
+        }
+      },
+      {
+        "id": "range-exception",
+        "file": "range-exception.m",
+        "title": "Index out of range",
+        "description": "objectAtIndex: 5 on a three-element NSArray throws NSRangeException.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arrays",
+          "exceptions"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "OBJC_RANGE_EXCEPTION"
+        }
+      }
+    ]
+  },
+  "crystal": {
+    "starter": "starter.cr",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.cr",
+        "title": "Hello, input",
+        "description": "gets reads a line from the Input tab; not_nil! promises it is there.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "undefined",
+        "file": "undefined.cr",
+        "title": "Undefined variable",
+        "description": "Crystal type-checks the whole program and suggests the name you meant.",
+        "outcome": "compile-error",
+        "concepts": [
+          "variables"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "CR_UNDEFINED"
+        }
+      },
+      {
+        "id": "nil-error",
+        "file": "nil-error.cr",
+        "title": "Maybe nil",
+        "description": "gets can return nil, so Crystal will not call upcase on it.",
+        "outcome": "compile-error",
+        "concepts": [
+          "types"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "CR_NIL_ERROR"
+        }
+      }
+    ]
+  },
+  "awk": {
+    "starter": "starter.awk",
+    "examples": [
+      {
+        "id": "hello-input",
+        "file": "hello-input.awk",
+        "title": "Hello, input",
+        "description": "The { ... } rule runs once for every line of the Input tab.",
+        "outcome": "runs",
+        "concepts": [
+          "input and output"
+        ],
+        "stdin": "Vedant\n",
+        "expect": {
+          "state": "SUCCEEDED",
+          "stdout": "Hello, Vedant!"
+        }
+      },
+      {
+        "id": "syntax-error",
+        "file": "syntax-error.awk",
+        "title": "Syntax error",
+        "description": "A missing ')' in an if: gawk marks the spot before running.",
+        "outcome": "compile-error",
+        "concepts": [
+          "syntax"
+        ],
+        "expect": {
+          "state": "COMPILE_ERROR",
+          "code": "AWK_SYNTAX_ERROR"
+        }
+      },
+      {
+        "id": "divide-by-zero",
+        "file": "divide-by-zero.awk",
+        "title": "Division by zero",
+        "description": "With no input lines, count stays 0 in the END rule.",
+        "outcome": "runtime-error",
+        "concepts": [
+          "arithmetic"
+        ],
+        "expect": {
+          "state": "RUNTIME_ERROR",
+          "code": "AWK_DIVISION_BY_ZERO"
+        }
+      }
+    ]
+  },
   "html": {
     "starter": "starter.html",
     "runsIn": "browser",

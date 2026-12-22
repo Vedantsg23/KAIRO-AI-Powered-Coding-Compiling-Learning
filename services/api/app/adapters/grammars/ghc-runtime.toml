@@ -1,0 +1,17 @@
+# Run-time errors of programs built by GHC 9.4 (the program is /workspace/main).
+#   main: Prelude.head: empty list
+#   CallStack (from HasCallStack):
+#     error, called at libraries/base/GHC/List.hs:1646:3 in base:GHC.List
+#     head, called at main.hs:4:10 in main:Main
+#   main: divide by zero
+#   main: main.hs:(3,1)-(4,20): Non-exhaustive patterns in function f
+
+streams = ["stderr"]
+column_unit = "codepoint"
+report_unmatched = false
+
+[[rules]]
+id = "ghc.runtime-error"
+action = "block"
+parser = "ghc-runtime"
+pattern = '''^main: (?P<message>.+)$'''
