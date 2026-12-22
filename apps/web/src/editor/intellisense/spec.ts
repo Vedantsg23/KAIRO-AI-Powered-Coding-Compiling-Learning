@@ -71,6 +71,12 @@ export interface LanguageSpec {
   snippets: SnippetSpec[];
   /** Other names that are never typos (main, self, argv...). */
   known: string[];
+  /**
+   * Members of common libraries (pandas, NumPy, Matplotlib...) that are never
+   * typos after a receiver KAIRO cannot type (data.head()). Accepted only:
+   * neither offered as completions nor suggested as fixes.
+   */
+  libraryMembers?: string[];
   /** Characters that separate a receiver from its member (".", "::", "->"...). */
   separators: string[];
   /** Whether names are case-insensitive (Pascal, Fortran, COBOL, SQL...). */
@@ -159,6 +165,7 @@ export interface SpecInput {
   imports?: string;
   snippets?: string;
   known?: string;
+  libraryMembers?: string;
   separators?: string[];
   caseInsensitive?: boolean;
 }
@@ -176,6 +183,7 @@ export function spec(input: SpecInput): LanguageSpec {
     imports: words(input.imports ?? ""),
     snippets: snippets(input.snippets ?? ""),
     known: words(input.known ?? ""),
+    libraryMembers: words(input.libraryMembers ?? ""),
     separators: input.separators ?? ["."],
     caseInsensitive: input.caseInsensitive,
   };
@@ -196,6 +204,7 @@ export function extend(base: LanguageSpec, extra: SpecInput): LanguageSpec {
     imports: [...new Set([...base.imports, ...more.imports])],
     snippets: [...more.snippets, ...base.snippets.filter((s) => !more.snippets.some((m) => m.prefix === s.prefix))],
     known: [...new Set([...base.known, ...more.known])],
+    libraryMembers: [...new Set([...(base.libraryMembers ?? []), ...(more.libraryMembers ?? [])])],
     separators: extra.separators ?? base.separators,
     caseInsensitive: extra.caseInsensitive ?? base.caseInsensitive,
   };

@@ -609,6 +609,8 @@ function findTypos(idents: Ident[], counts: Map<string, number>, declared: Map<s
   if (!known) return [];
   const norm = (s: string) => (known.caseInsensitive ? s.toLowerCase() : s);
   const declaredNames = [...declared.keys()];
+  // A member is never named like a module this file imports ("plt" is no near-miss for df.plot).
+  const memberNames = declaredNames.filter((n) => declared.get(n) !== "module");
   const out: LiveProblem[] = [];
   const seen = new Set<string>();
   for (const id of idents) {
@@ -629,9 +631,11 @@ function findTypos(idents: Ident[], counts: Map<string, number>, declared: Map<s
       if (!set) {
         // Unknown receiver: only everyday methods (append, length...) and the file's own fields.
         if (known.anyMember.has(norm(name)) || known.global.has(norm(name))) continue;
+        // A module imported here whose members KAIRO does not know (plt.plot, pd.read_csv): nothing to compare with.
+        if (declared.get(id.receiver.split(/\.|::/)[0]) === "module") continue;
         const star = known.members.get("*");
         if (!star || star.size === 0) continue;
-        suggestion = closest(name, [...declaredNames, ...star], known.caseInsensitive);
+        suggestion = closest(name, [...memberNames, ...star], known.caseInsensitive);
         what = "method or field";
       } else {
         if (set.has(norm(name))) continue;

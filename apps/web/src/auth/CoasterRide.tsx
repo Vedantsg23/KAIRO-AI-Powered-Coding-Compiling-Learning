@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties } from "react";
-import { buildTrack, burstPoints, hermite, loopSegments, pointAt, rideMap, rideTarget, springStep, type Knot, type Segment } from "../fx/coaster";
+import { buildTrack, burstPoints, hermite, loopSegments, PIPELINE_STOPS, pointAt, rideMap, rideTarget, springStep, type Knot, type Segment } from "../fx/coaster";
 import { burstWidth, CoasterCart, SpeedLines, TONE_COLOR, type ComicTone } from "../fx/ComicBurst";
 
 /**
@@ -21,15 +21,17 @@ interface Stop {
   burst: [dx: number, dy: number, rot: number];
 }
 
-const STOPS: Stop[] = [
-  { key: "CODE", word: "TAP TAP!", tone: "info", burst: [40, -86, -8] },
-  { key: "ANALYZE", word: "SQUIGGLE!", tone: "warn", burst: [104, -6, 7] },
-  { key: "DIAGNOSE", word: "BZZT!", tone: "danger", burst: [-10, -72, -6] },
-  { key: "EXPLAIN", word: "AHA!", tone: "ai", burst: [26, -78, 6] },
-  { key: "FIX", word: "SNAP!", tone: "brand", burst: [0, -66, -7] },
-  { key: "COMPILE", word: "VROOM!", tone: "info", burst: [-96, -112, 5] },
-  { key: "VERIFY", word: "DING! ✓", tone: "brand", burst: [-6, -72, -5] },
+/** Where each stop's burst sits on this track: offset and tilt (CODE → VERIFY). */
+const BURSTS: Stop["burst"][] = [
+  [40, -86, -8],
+  [104, -6, 7],
+  [-10, -72, -6],
+  [26, -78, 6],
+  [0, -66, -7],
+  [-96, -112, 5],
+  [-6, -72, -5],
 ];
+const STOPS: Stop[] = PIPELINE_STOPS.map((stop, i) => ({ ...stop, burst: BURSTS[i] }));
 
 /** The world the track lives in (SVG units). */
 const W = 1200;

@@ -629,39 +629,10 @@
   border-bottom: 1px solid color-mix(in oklab, var(--cd-ai) 40%, transparent);
 }
 
-/* ------------------------------------------- entry page: tones by chapter
-   The entry page turns dark or light as you scroll (a chapter's tone is the
-   theme or its opposite). The colour tokens are registered as colours so the
-   whole page cross-fades instead of switching at once. */
-@property --cd-canvas { syntax: "<color>"; inherits: true; initial-value: #f3f6f4; }
-@property --cd-surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-@property --cd-raised { syntax: "<color>"; inherits: true; initial-value: #f7f9f8; }
-@property --cd-sunken { syntax: "<color>"; inherits: true; initial-value: #f0f4f1; }
-@property --cd-line { syntax: "<color>"; inherits: true; initial-value: #e2e8e4; }
-@property --cd-line-strong { syntax: "<color>"; inherits: true; initial-value: #c9d3cc; }
-@property --cd-fg { syntax: "<color>"; inherits: true; initial-value: #0b1510; }
-@property --cd-muted { syntax: "<color>"; inherits: true; initial-value: #435049; }
-@property --cd-faint { syntax: "<color>"; inherits: true; initial-value: #5f6b64; }
-@property --cd-brand { syntax: "<color>"; inherits: true; initial-value: #22c55e; }
-@property --cd-brand-fg { syntax: "<color>"; inherits: true; initial-value: #137a3a; }
-@property --cd-on-brand { syntax: "<color>"; inherits: true; initial-value: #03200f; }
-@property --cd-ai { syntax: "<color>"; inherits: true; initial-value: #06b6d4; }
-@property --cd-ai-fg { syntax: "<color>"; inherits: true; initial-value: #0b7185; }
-@property --cd-accent { syntax: "<color>"; inherits: true; initial-value: #f59e0b; }
-@property --cd-accent-fg { syntax: "<color>"; inherits: true; initial-value: #a14e07; }
-@property --cd-warn { syntax: "<color>"; inherits: true; initial-value: #f59e0b; }
-@property --cd-warn-fg { syntax: "<color>"; inherits: true; initial-value: #a14e07; }
-@property --cd-danger { syntax: "<color>"; inherits: true; initial-value: #dc2626; }
-@property --cd-danger-fg { syntax: "<color>"; inherits: true; initial-value: #b91c1c; }
-@property --cd-info { syntax: "<color>"; inherits: true; initial-value: #2563eb; }
-@property --cd-info-fg { syntax: "<color>"; inherits: true; initial-value: #1d4ed8; }
-@property --cd-editor { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-@property --cd-terminal { syntax: "<color>"; inherits: true; initial-value: #fbfcfb; }
-@property --cd-grid { syntax: "<color>"; inherits: true; initial-value: rgb(11 21 16 / 0.045); }
-@property --cd-panel { syntax: "<color>"; inherits: true; initial-value: rgb(255 255 255 / 0.94); }
-@property --cd-glass { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-@property --cd-glow { syntax: "<color>"; inherits: true; initial-value: rgb(34 197 94 / 0.28); }
-@property --cd-scrim { syntax: "<color>"; inherits: true; initial-value: rgb(9 20 14 / 0.42); }
+/* ------------------------------------------- dark and light islands
+   .k-tone-light and .k-tone-dark set every colour token for their subtree,
+   whatever the theme: the entry page carries the chosen theme's class (it
+   stays in that theme all the way down), the footer is always dark. */
 .k-tone-light {
   --cd-canvas: #f3f6f4;
   --cd-surface: #ffffff;
@@ -733,11 +704,6 @@
 .k-entry {
   background-color: var(--cd-canvas);
   color: var(--cd-fg);
-}
-.cd-app[data-motion="on"] .k-entry {
-  transition-property: --cd-canvas, --cd-surface, --cd-raised, --cd-sunken, --cd-line, --cd-line-strong, --cd-fg, --cd-muted, --cd-faint, --cd-brand, --cd-brand-fg, --cd-on-brand, --cd-ai, --cd-ai-fg, --cd-accent, --cd-accent-fg, --cd-warn, --cd-warn-fg, --cd-danger, --cd-danger-fg, --cd-info, --cd-info-fg, --cd-editor, --cd-terminal, --cd-grid, --cd-panel, --cd-glass, --cd-glow, --cd-scrim;
-  transition-duration: 700ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Simple view (ui/mode.ts): no section numbers; the panels speak for themselves. */

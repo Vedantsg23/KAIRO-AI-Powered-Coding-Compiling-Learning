@@ -158,6 +158,17 @@ export function pointAt(track: Track, s: number): Sample {
   };
 }
 
+/** The pipeline's seven stops, as both coasters show them: the stage, its comic "sound" and its colour. */
+export const PIPELINE_STOPS: readonly { key: string; word: string; tone: "info" | "warn" | "danger" | "ai" | "brand" }[] = [
+  { key: "CODE", word: "TAP TAP!", tone: "info" },
+  { key: "ANALYZE", word: "SQUIGGLE!", tone: "warn" },
+  { key: "DIAGNOSE", word: "BZZT!", tone: "danger" },
+  { key: "EXPLAIN", word: "AHA!", tone: "ai" },
+  { key: "FIX", word: "SNAP!", tone: "brand" },
+  { key: "COMPILE", word: "VROOM!", tone: "info" },
+  { key: "VERIFY", word: "DING! ✓", tone: "brand" },
+];
+
 export const smootherstep = (t: number) => {
   const x = Math.min(1, Math.max(0, t));
   return x * x * x * (x * (6 * x - 15) + 10);

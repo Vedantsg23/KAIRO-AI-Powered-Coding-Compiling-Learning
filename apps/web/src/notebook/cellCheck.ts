@@ -16,6 +16,23 @@ import type { CheckRequest, CheckResponse, InsightsResponse } from "../live/work
  * one at a time (the cell being typed in first); answers for text that has
  * changed since are dropped.
  */
+
+/**
+ * IPython magics and shell commands ("%pip install pandas", "!pip install x",
+ * "%matplotlib inline") are not Python: the browser kernel handles them before
+ * a cell runs (kernel/kernelPy.ts). The live check sees "pass" in their place,
+ * on the same line, so "pip" is not reported as an undefined name. The lines
+ * are the ones the kernel treats as magics: unindented lines that start with
+ * % or !, and %matplotlib at any indentation.
+ */
+export function maskMagics(text: string): string {
+  if (!text.includes("%") && !text.includes("!")) return text;
+  return text
+    .split("\n")
+    .map((line) => (/^[%!]/.test(line) ? "pass" : /^\s+%matplotlib\b/.test(line) ? line.replace(/%matplotlib.*$/, "pass") : line))
+    .join("\n");
+}
+
 export interface CellCheckResult {
   cellId: string;
   /** The exact cell text the problems belong to. */
@@ -97,8 +114,9 @@ export class CellChecker {
     const worker = this.ensure();
     if (!worker) return;
     const job = this.queue.shift()!;
-    const prefix = job.before.filter((t) => t.trim()).join("\n");
+    const prefix = job.before.filter((t) => t.trim()).map(maskMagics).join("\n");
     const offset = prefix ? prefix.split("\n").length : 0;
+    const code = maskMagics(job.text);
     this.current = {
       cellId: job.cellId,
       text: job.text,
@@ -111,12 +129,12 @@ export class CellChecker {
       symbols: null,
     };
     const { syntaxGen, namesGen } = this.current;
-    worker.postMessage({ kind: "check", generation: syntaxGen, languageId: "python", text: job.text, insights: { typos: false, tips: false } } satisfies CheckRequest);
+    worker.postMessage({ kind: "check", generation: syntaxGen, languageId: "python", text: code, insights: { typos: false, tips: false } } satisfies CheckRequest);
     worker.postMessage({
       kind: "check",
       generation: namesGen,
       languageId: "python",
-      text: prefix ? `${prefix}\n${job.text}` : job.text,
+      text: prefix ? `${prefix}\n${code}` : code,
       insights: { typos: this.options.typos, tips: this.options.tips },
     } satisfies CheckRequest);
     this.watchdog = setTimeout(() => this.finish(), WATCHDOG_MS);

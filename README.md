@@ -226,7 +226,10 @@ tablet and phone layouts.
 
 **Interactive, and fun to use**<br>
 The entry page reads like an editorial site: giant headings rise letter by letter, statements light up as you read
-them, the first screen zooms out over a wall of KAIRO's own screens, Saarthi stands in the middle of a scrolling
+them, the first screen zooms out over a wall of KAIRO's own screens, then a 3D roller coaster takes over: scroll,
+and you ride in the front cart through a city of code from CODE to VERIFY (a lift hill, a big drop, banked turns, a
+loop-the-loop and the sandbox tunnel, drawn with three.js), with Saarthi riding along and saying what KAIRO does at
+each stop. Further down, Saarthi stands in the middle of a scrolling
 tour of the pipeline and changes face at every step while your code rides a comic-book roller coaster from CODE to
 VERIFY (hills, a loop-the-loop, the sandbox tunnel and a comic "sound" at every stop), and a playground runs the
 real analyzer. Launching the workspace is a coaster drop. In the console, Ctrl+K opens a command palette for
@@ -308,7 +311,7 @@ KAIRO mark, and launching the workspace is a drop on the KAIRO coaster.
 ## See it in action
 
 <p align="center">
-  <img src="docs/images/readme/entry-walkthrough.webp" alt="A walkthrough of the entry page: the headline Code. Compile. Learn with KAIRO. rises letter by letter beside Saarthi's stage; scrolling zooms the first screen out over a wall of KAIRO's own screens; the session card with the statement lighting up; 44 languages and KAIRO in numbers; the pipeline tour with Saarthi in the middle while your code rides the KAIRO coaster from CODE to VERIFY below; the numbered features; the rail of tools; the playground; Saarthi's explanations; the questions; the footer's giant wordmark; then a name, an emblem and Launch workspace, the coaster drop into the workspace, Saarthi's welcome and the welcome screen." width="880">
+  <img src="docs/images/readme/entry-walkthrough.webp" alt="A walkthrough of the entry page: the headline Code. Compile. Learn with KAIRO. rises letter by letter beside Saarthi's stage; scrolling zooms the first screen out over a wall of KAIRO's own screens; the session card with the statement lighting up; 44 languages and KAIRO in numbers; the pipeline tour with Saarthi in the middle while your code rides the KAIRO coaster from CODE to VERIFY below; the numbered features; the rail of tools; the playground; Saarthi's explanations; the questions; the footer's giant wordmark; then a name, an emblem and Launch workspace, the coaster drop into the workspace, Saarthi's welcome and the welcome screen (recorded before the 3D coaster ride was added after the first screen)." width="880">
 </p>
 <p align="center"><sub><b>The entry page.</b> Giant type that rises letter by letter, a first screen that zooms out over KAIRO's own screens, numbered sections on hairlines, all in KAIRO's green and graphite.</sub></p>
 
@@ -316,6 +319,11 @@ KAIRO mark, and launching the workspace is a drop on the KAIRO coaster.
   <img src="docs/images/readme/coaster.webp" alt="The KAIRO coaster, a comic-book roller coaster drawn in ink with halftone shading: a green cart with a little editor screen waits at 01 CODE with a TAP TAP! burst, climbs the lift hill to ANALYZE, plunges down the drop, stops at DIAGNOSE (BZZT!), rides upside down through the loop-the-loop to EXPLAIN (AHA!), climbs to FIX, dives into the SANDBOX tunnel at COMPILE (VROOM!) and climbs to the last stop, 07 VERIFY (DING!), the track turning green behind it, between an ALL ABOARD sign and a checkered flag" width="880">
 </p>
 <p align="center"><sub><b>The KAIRO coaster.</b> Scroll the pipeline tour and your code rides from CODE to VERIFY: slow over the crests, fast through the dips, upside down in the loop, with a comic sound at every stop. Launching the workspace is a drop on the same coaster.</sub></p>
+
+<p align="center">
+  <img src="docs/images/readme/ride3d.webp" alt="The KAIRO coaster in 3D, first person from the front cart in the dark theme: the cart waits at the CODE station under a blue 01 CODE sign with an ALL ABOARD! sign beside it, climbs the lift hill between towers whose windows are lines of highlighted code, crests at ANALYZE above the city at night, drops into a banked turn towards DIAGNOSE with the loop-the-loop ahead, rides upside down through the loop to EXPLAIN, crosses the camelback to FIX, races through the green rings of the sandbox tunnel at COMPILE and rolls into the VERIFY station past a RUN VERIFIED sign; a comic caption names each stop and says what KAIRO does there, and Saarthi rides along in the bottom right corner with a speech bubble and a new face at every stop" width="880">
+</p>
+<p align="center"><sub><b>The KAIRO coaster in 3D.</b> Right after the first screen: scroll, and you ride first person through a city of code (its towers are giant source files), banking through turns and upside down through the loop, while one C program with a missing ';' goes through the pipeline. Saarthi rides along and says what happens at each stop. Light and dark themes; three.js loads only when the ride comes near, and nothing is drawn while it stands still.</sub></p>
 
 <table>
 <tr>
@@ -955,7 +963,8 @@ the same document.
 ## Profiles, XP and badges
 
 Everyone starts on the entry page: a first screen with the headline in giant type and Saarthi on its
-holo-platform (scroll, and it zooms out over a wall of KAIRO's screens), the session card in section 01, a
+holo-platform (scroll, and it zooms out over a wall of KAIRO's screens), a 3D coaster ride through a city of
+code from CODE to VERIFY with Saarthi as the guide, the session card in section 01, a
 scrolling tour of the pipeline guided by Saarthi (your code rides the KAIRO coaster along it), numbered
 features, and a live analyzer playground.
 **Guests** need only a name, an emblem, an experience level and a start language; their profile lives in the
@@ -1194,8 +1203,8 @@ Interactive OpenAPI docs are served at `/docs` while the API runs. Contracts: [d
 | Runner | `pytest services/runner` | **60 passed** (22 Dec 2026): policy, HTTP layer, token rotation and the containment corpus against real Docker, including stopping a run and the container runtime setting |
 | Every language end to end | `make test-languages` | **610 passed, 17 skipped** (December 2026, with the twelve new languages; the skipped ones are Swift and the hostile programs a language cannot write, such as Verilog's and VHDL's process and network programs): for each language and the notebook a program with input, a compile error, a runtime error, out-of-memory codes, six hostile programs, every example, and the seven formatters |
 | The same, in the Vercel Sandbox runner VM | `KAIRO_EXECUTOR=/opt/kairo/sbin/kairo_exec.py pytest tests/integration` (inside the VM) | **459 passed, 15 skipped** (14 Oct 2026): the Docker-free executor contains the same hostile programs. On 21 Dec 2026, after adding the functional, science and systems images, 116 runs of the twelve new languages (their integration programs, hostile ones included, and every example) gave the same results in the VM as in the local Docker sandboxes |
-| Web unit tests | `vitest run` | **207 passed** (22 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs, `.ipynb` and the notebook's rich outputs (sanitised HTML), the HTML checker, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files, the coaster's track and ride |
-| Browser tests | `make e2e` | **144 passed** (Chromium, against the production build, 22 Dec 2026): boot sequence, entry page chapters, header links and Saarthi's hello and welcome, sign-in options, playground, pipeline tour, the KAIRO coaster and the coaster drop, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language (all 44), HTML/CSS/React preview, Saarthi's fixes for HTML and CSS checker problems, the notebook and its browser kernel (variables kept, input, errors with Python's suggestion, sanitised HTML, files, Stop and Restart, Saarthi's cell fixes, its isolation), formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
+| Web unit tests | `vitest run` | **218 passed** (22 Dec 2026): live-check rules and quick fixes, concepts, edits, the palette's fuzzy matching, markers, patches, hashes, run pipeline, moods, XP and badges, the preview documents, notebook runs, `.ipynb` and the notebook's rich outputs (sanitised HTML), the HTML checker, ghost-text brackets, cloud sync and account erasure, deleting a guest, expected-output tests and tests files, the coaster's track and ride, the 3D ride's track (banking, the loop, the scroll schedule), `%pip` lines and pandas/Matplotlib calls in the notebook's live check |
+| Browser tests | `make e2e` | **147 passed** (Chromium, against the production build, 22 Dec 2026): boot sequence, entry page chapters (and that the page keeps its theme), header links and Saarthi's hello and welcome, sign-in options, playground, the 3D coaster ride (a caption per stop as you scroll, Saarthi's face and line, stop buttons, Skip, the draw-call budget, no ride with motion off), pipeline tour, the KAIRO coaster and the coaster drop, custom cursor, reduced motion, command palette, draggable Saarthi, tour, runs, errors, stale results, crashes, input, language picker, fast typing, drafts, themes, sounds, tablet and phone layouts, one example per language (all 44), HTML/CSS/React preview, Saarthi's fixes for HTML and CSS checker problems, the notebook and its browser kernel (variables kept, input, errors with Python's suggestion, sanitised HTML, files, Stop and Restart, Saarthi's cell fixes, its isolation), the notebook's live check (no false hints on `%pip` lines), formatters, Emmet, Vim keys, AI autocomplete, live analyzer, quick fixes, concepts, latency, Saarthi explain, fix, verify and ask, badges and moods, the simple view, Stop, deleting a guest, the Tests tab (results, stale results, a fix that is also correct, sharing tests as a file) |
 | Docker Compose | `docker compose up` | Builds, starts and runs C, Python and Java programs, an endless loop stopped by the time limit (Linux, 16 Dec 2026) |
 | GitHub Codespaces | the steps in [docs/codespaces.md](docs/codespaces.md) | 4-core codespace, 17 Dec 2026: Compose built and started KAIRO in about three minutes; C, C++ and Python programs, a compile error, input and the time limit, through the forwarded port |
 | Load and accuracy | `scripts/loadtest.py`, `scripts/eval_saarthi.py` | 50 students at once: every run finished correctly; 21 of 21 seeded mistakes detected and named ([docs/scaling.md](docs/scaling.md), [docs/evaluation.md](docs/evaluation.md)) |
@@ -1247,7 +1256,7 @@ in progress?`); when that happens, use **Re-run failed jobs** a little later.
 
 ```text
 apps/web/                    React 18 + TypeScript + Vite + Tailwind + Monaco
-  src/auth/                  entry page (hero and its screen wall, sections, pipeline tour and its coaster, playground), guest profiles, Supabase sign-in
+  src/auth/                  entry page (hero and its screen wall, the 3D coaster ride, sections, pipeline tour and its coaster, playground), guest profiles, Supabase sign-in
   src/cloud/                 an account's saved work: Supabase sync of drafts, progress, settings, notebook
   src/boot/                  the boot sequence (real system checks, the Astra star field)
   src/layout/                the VS Code-style workbench (resizable, hideable panels), top bar, status bar
@@ -1255,9 +1264,9 @@ apps/web/                    React 18 + TypeScript + Vite + Tailwind + Monaco
   src/workspace/             explorer, command palette and its commands
   src/fx/                    interaction layer: cursor, magnetic buttons, text, letter and scroll reveals, tilt,
                              parallax, marquee, code-glyph canvas, star field, the coaster's geometry, the coaster drop,
-                             comic bursts, sounds
+                             comic bursts, sounds; ride3d/: the 3D coaster (three.js: track, city of code, signs)
   src/styles/                KAIRO components (kairo.css), motion (fx.css, astra.css), the entry page's editorial layer (entry.css),
-                             the comic layer: the coaster, the drop, the shouts (comic.css)
+                             the comic layer: the coaster, the 3D ride's captions, the drop, the shouts (comic.css)
   src/cosmos/                moods, celebrations
   src/mascot/                Saarthi's avatar and the draggable companion
   src/profile/               XP, levels, badges, streaks, profile card
@@ -1322,6 +1331,7 @@ timeline
 | 17 more languages, HTML/CSS/React preview, Python notebook, extensions and formatters, AI autocomplete, sign-in options | Done |
 | 12 more languages (Haskell, OCaml, Standard ML, Racket, Clojure, F#, Visual Basic .NET, Octave, Objective-C, Crystal, AWK, VHDL), the notebook's browser kernel (Pyodide: variables kept, files, packages, figures, Stop/Restart), Saarthi fixes for problems found before a run (HTML and CSS checkers, live checks) and for notebook cells, the live runner rebuilt with the new images | Done (18–22 Dec 2026) |
 | The KAIRO coaster: a comic-book roller coaster along the pipeline tour, the coaster drop into the workspace, comic shouts for fixes ([docs/ui.md](docs/ui.md#the-kairo-coaster)) | Done (22 Dec 2026) |
+| The KAIRO coaster in 3D after the first screen (three.js, first person through a city of code), and an entry page that no longer cross-fades between dark and light while scrolling ([docs/ui.md](docs/ui.md#the-kairo-coaster-in-3d)) | Done (22 Dec 2026) |
 | Live site on Vercel without Docker ([kairo-ai-phi.vercel.app](https://kairo-ai-phi.vercel.app)): Vercel Sandbox runner, Saarthi on the Gemini API with AI Gateway as the backup, Supabase accounts with saved code, progress, badges and settings, daily keep-alive, streamed Saarthi chat, VS Code-style workspace, installable app | Done: [infra/vercel/README.md](infra/vercel/README.md) |
 | Hardening and teaching tools: Stop button, retries and circuit breakers, Saarthi limits per signed-in account, request logs and metrics, several runners with a load test, expected-output tests that teachers can share as files, teacher help levels, Delete account (also for guests), the simple view, Windows and WSL setup, a security review | Done and deployed (16–17 Dec 2026): [docs/scaling.md](docs/scaling.md), [docs/security.md](docs/security.md), [docs/windows.md](docs/windows.md) |
 | M7 Evaluation | In progress: the tools are ready ([docs/evaluation.md](docs/evaluation.md): mutation corpus, load test, study plan); Saarthi's fix accuracy with the real model and the classroom study are still to be run |

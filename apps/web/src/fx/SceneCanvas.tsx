@@ -11,8 +11,9 @@ import { useEffect, useRef } from "react";
  *   orbits  rings turning around a bright core, with small satellites
  *
  * Colours come from the page's tokens (--cd-fg, --cd-brand, --cd-ai), read
- * every frame, so a scene follows the page as it turns dark or light. It only
- * animates while the tab is visible; with motion off it draws one still frame.
+ * again when the theme changes. It animates only while a scene is showing
+ * (or fading out) and the tab is visible, so a chapter without a scene costs
+ * nothing; with motion off it draws one still frame.
  */
 export type Scene = "none" | "stars" | "grid" | "waves" | "orbits";
 
@@ -46,11 +47,13 @@ function makeStars(w: number, h: number): Star[] {
   }));
 }
 
-export function SceneCanvas({ scene, motion, className = "" }: { scene: Scene; motion: boolean; className?: string }) {
+export function SceneCanvas({ scene, motion, tone, className = "" }: { scene: Scene; motion: boolean; tone?: string; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef(scene);
   target.current = scene;
   const redraw = useRef<() => void>(() => undefined);
+  const wake = useRef<() => void>(() => undefined);
+  const recolor = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     const el = canvas.current;
@@ -234,7 +237,6 @@ export function SceneCanvas({ scene, motion, className = "" }: { scene: Scene; m
     const paint = (now: number) => {
       const dt = Math.min(100, now - last);
       last = now;
-      readColors();
       ctx.clearRect(0, 0, w, h);
       for (const name of SCENES) {
         const want = target.current === name ? 1 : 0;
@@ -247,18 +249,31 @@ export function SceneCanvas({ scene, motion, className = "" }: { scene: Scene; m
       }
     };
 
+    // Nothing to draw: no scene wanted and the last one has faded out.
+    const idle = () => target.current === "none" && SCENES.every((name) => alpha[name] < 0.01);
     const loop = (now: number) => {
       paint(now);
-      frame = requestAnimationFrame(loop);
+      frame = idle() ? 0 : requestAnimationFrame(loop);
     };
     const start = () => {
       cancelAnimationFrame(frame);
+      frame = 0;
       last = performance.now();
+      readColors();
       if (motion && !document.hidden) frame = requestAnimationFrame(loop);
       else paint(performance.now());
     };
     redraw.current = () => {
       if (!motion) paint(performance.now());
+    };
+    wake.current = () => {
+      if (!motion || frame || document.hidden) return;
+      last = performance.now();
+      frame = requestAnimationFrame(loop);
+    };
+    recolor.current = () => {
+      readColors();
+      if (!motion || !frame) paint(performance.now());
     };
 
     resize();
@@ -277,12 +292,15 @@ export function SceneCanvas({ scene, motion, className = "" }: { scene: Scene; m
     };
   }, [motion]);
 
-  // With motion off there is no loop: draw the new scene once (after the tone change settles).
+  // A new scene: start the loop again if it had stopped; with motion off, draw it once.
   useEffect(() => {
+    wake.current();
     redraw.current();
-    const timer = window.setTimeout(() => redraw.current(), 60);
-    return () => window.clearTimeout(timer);
   }, [scene]);
+  // A new theme: read the colours again.
+  useEffect(() => {
+    recolor.current();
+  }, [tone]);
 
   return <canvas ref={canvas} aria-hidden className={`pointer-events-none fixed inset-0 h-full w-full ${className}`} data-testid="scene-canvas" data-scene={scene} />;
 }

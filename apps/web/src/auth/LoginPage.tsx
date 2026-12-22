@@ -17,6 +17,7 @@ import { Avatar } from "../profile/Avatar";
 import { AVATARS, cleanName, EXPERIENCE, newGuest, recentGuests, type AvatarId, type Experience, type Profile } from "../profile/profile";
 import { Roll } from "../ui/primitives";
 import { AccountPanel } from "./AccountPanel";
+import { CoasterRide3D } from "./CoasterRide3D";
 import { EntryHero } from "./EntryHero";
 import { CtaBand, EntryFooter, Faq, LanguageBand, Numbers, SaarthiVoices, SectionHead, Services, StartNotes, ToolRail } from "./EntrySections";
 import { PipelineTour } from "./PipelineTour";
@@ -27,20 +28,22 @@ const START_WITH = ["c", "python", "java", "javascript", "cpp", "go"];
 
 /**
  * The page's chapters. As you scroll, the chapter in the middle of the screen
- * sets the page's tone (the theme, or its opposite: the page turns from dark
- * to light and back) and the scene drawn behind it.
+ * picks the scene drawn behind the page. The page itself keeps the chosen
+ * theme all the way down (it used to cross-fade every colour on the page
+ * between dark and light at some chapters, which made scrolling stutter).
  */
-const CHAPTERS: Record<string, { tone: "base" | "invert"; scene: Scene }> = {
-  hero: { tone: "base", scene: "none" },
-  start: { tone: "base", scene: "none" },
-  languages: { tone: "base", scene: "stars" },
-  pipeline: { tone: "invert", scene: "grid" },
-  features: { tone: "invert", scene: "waves" },
-  tools: { tone: "invert", scene: "waves" },
-  try: { tone: "invert", scene: "waves" },
-  saarthi: { tone: "base", scene: "stars" },
-  faq: { tone: "base", scene: "none" },
-  demo: { tone: "base", scene: "orbits" },
+const CHAPTERS: Record<string, { scene: Scene }> = {
+  hero: { scene: "none" },
+  ride: { scene: "none" },
+  start: { scene: "none" },
+  languages: { scene: "stars" },
+  pipeline: { scene: "grid" },
+  features: { scene: "waves" },
+  tools: { scene: "waves" },
+  try: { scene: "waves" },
+  saarthi: { scene: "stars" },
+  faq: { scene: "none" },
+  demo: { scene: "orbits" },
 };
 
 /** The footer's list of sections: [label, element id]. */
@@ -146,8 +149,8 @@ export function LoginPage({
   // Between a phone and a laptop the top bar is full: the logo drops its "COMPILER OS".
   const crowded = useMediaQuery("(min-width: 768px) and (max-width: 1099px)");
 
-  // The chapter under a line 40% down the screen sets the tone and the background
-  // scene; at the very bottom of the page, the last chapter. The top bar turns to
+  // The chapter under a line 40% down the screen sets the background scene (and the
+  // top bar's active link); at the very bottom of the page, the last chapter. The top bar turns to
   // glass once the page has moved.
   const [chapter, setChapter] = useState("hero");
   const [scrolled, setScrolled] = useState(false);
@@ -181,7 +184,7 @@ export function LoginPage({
     };
   }, []);
   const plan = CHAPTERS[chapter] ?? CHAPTERS.hero;
-  const tone = plan.tone === "base" ? theme : theme === "dark" ? "light" : "dark";
+  const tone = theme;
 
   const goTo = (id: string) => {
     const target = page.current?.querySelector<HTMLElement>(`#${id}`);
@@ -238,7 +241,7 @@ export function LoginPage({
       data-chapter={chapter}
       data-tone={tone}
     >
-      <SceneCanvas scene={plan.scene} motion={motion} className="-z-10" />
+      <SceneCanvas scene={plan.scene} motion={motion} tone={tone} className="-z-10" />
       {motion && fine && <CustomCursor />}
       {/* ------------------------------------------------------------ nav */}
       <nav className="k-nav sticky top-0 z-30" data-scrolled={scrolled}>
@@ -297,6 +300,9 @@ export function LoginPage({
 
       {/* ----------------------------------------------------------- hero */}
       <EntryHero scroller={scroller} languages={languages} mood={mood} onSaarthi={(el) => sayHello(el)} onStart={startHere} />
+
+      {/* ------------------------------------- the KAIRO coaster, in 3D */}
+      <CoasterRide3D scroller={scroller} theme={theme} onSkip={startHere} />
 
       {/* ---------------------------------------------- start: the session */}
       <section id="start" data-chapter="start" className="mx-auto max-w-[1320px] scroll-mt-14 px-4 pt-16 sm:px-6 lg:pt-12">

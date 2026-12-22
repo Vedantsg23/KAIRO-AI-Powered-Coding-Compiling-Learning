@@ -10,6 +10,19 @@ export const PYTHON = spec({
     UnboundLocalError OverflowError MemoryError KeyboardInterrupt ArithmeticError LookupError`,
   known: `self cls __name__ __main__ __init__ __str__ __repr__ __len__ __eq__ __lt__ __file__ __doc__ args kwargs
     main`,
+  // pandas, NumPy and Matplotlib (the notebook's browser kernel has them): never typos after data., arr., ax.
+  libraryMembers: `head tail describe info shape columns index dtypes dtype values loc iloc at iat groupby agg aggregate
+    apply map applymap transform pipe merge join concat pivot pivot_table melt stack unstack sort_values sort_index
+    value_counts unique nunique isna isnull notna notnull dropna fillna drop drop_duplicates duplicated rename
+    reset_index set_index astype to_csv to_excel to_json to_dict to_list tolist to_numpy to_string read_csv
+    read_excel read_json mean median mode std var sum prod cumsum cumprod min max idxmin idxmax argmin argmax
+    count quantile corr cov round abs clip between isin where mask query eval sample nlargest nsmallest rank
+    diff shift rolling expanding resample str dt cat plot hist boxplot scatter bar barh pie area kde
+    size ndim reshape flatten ravel transpose T dot matmul sqrt exp log arange linspace zeros ones full eye
+    random rand randn randint choice seed normal uniform array asarray vstack hstack concatenate split
+    figure subplot subplots show savefig title xlabel ylabel xlim ylim xticks yticks legend grid tight_layout
+    set_title set_xlabel set_ylabel set_xlim set_ylim set_xticks set_yticks set_aspect annotate text axhline
+    axvline fill_between errorbar imshow colorbar suptitle twinx`,
   imports: `math random sys os collections itertools functools heapq bisect string re json time datetime statistics
     decimal fractions typing dataclasses copy pprint operator array queue csv pathlib unittest`,
   builtins: `

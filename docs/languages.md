@@ -375,7 +375,10 @@ It has two kernels, chosen in the notebook's header:
 * **Magics.** `%pip install ...` / `!pip install ...` install packages in the
   browser kernel; `%matplotlib inline` is accepted (figures always show
   inline). In the sandbox kernel, magics cannot run: when a cell only fails to
-  parse because of them, those lines are skipped with a note.
+  parse because of them, those lines are skipped with a note. The live check
+  reads magic lines as `pass`, so `%pip install x` is never reported as an
+  undefined name, and members of pandas, NumPy and Matplotlib objects
+  (`data.head()`, `plt.plot(...)`) are not taken for typos.
 
 ## Formatters
 

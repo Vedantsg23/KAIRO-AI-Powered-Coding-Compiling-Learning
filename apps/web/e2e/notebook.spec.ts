@@ -70,6 +70,16 @@ test("an error stays with its cell: line, traceback, quick note, and the cells a
   await expect(cells.nth(4).getByTestId("nb-stdout")).toHaveText("after");
 });
 
+test("the live check skips %pip lines and library calls, and still finds a real typo", async ({ page }) => {
+  const cells = page.getByTestId("nb-cell");
+  await addCodeCell(page);
+  await page.keyboard.insertText("%pip install cowsay\nimport matplotlib.pyplot as plt\nplt.plot([1, 2], [3, 4])\nvalue = 3\nprint(valeu)");
+  // Neither "pip" (line 1) nor plt.plot (line 3) is taken for a typo: the first hint is the real one.
+  await expect(cells.nth(3).getByTestId("nb-live")).toContainText('Line 5: Possible typo: "valeu" is not defined. Did you mean "value"', {
+    timeout: 15_000,
+  });
+});
+
 test("the notebook terminal: input for input(), a console with the notebook's variables, and the time limit", async ({ page }) => {
   const cells = page.getByTestId("nb-cell");
   await page.getByTestId("nb-stdin").fill("Asha");

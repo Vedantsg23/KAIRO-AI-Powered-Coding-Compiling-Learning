@@ -82,6 +82,7 @@ export function knownNames(languageId: string): KnownNames | null {
   const star = new Set(spec.members.map((e) => norm(bare(e.name))));
   members.set("*", star);
   star.forEach((n) => anyMember.add(n));
+  spec.libraryMembers?.forEach((n) => anyMember.add(norm(n)));
   const result: KnownNames = { global, members, anyMember, suggestions, caseInsensitive: !!spec.caseInsensitive };
   knownCache.set(languageId, result);
   return result;

@@ -155,6 +155,21 @@ pirnt(len(nums))
     expect(typos("python", src)).toEqual([]);
   });
 
+  it("does not take an imported module's alias for a near-miss of a member (plt.plot, df.plot)", () => {
+    const src = `import matplotlib.pyplot as plt
+import pandas as pd
+df = pd.DataFrame({"x": [1, 2], "y": [3, 4]})
+plt.plot(df["x"], df["y"])
+df.plot()
+plt.show()
+data = pd.read_csv("marks.csv")
+print(data.head(), data.describe(), data["marks"].mean())
+`;
+    expect(typos("python", src)).toEqual([]);
+    // The file's own names still count for members: self.valeu -> value.
+    expect(typos("python", "import pandas as pd\nclass Box:\n    def __init__(self, value):\n        self.value = value\n    def get(self):\n        return self.valeu\n")).toEqual([["valeu", "value"]]);
+  });
+
   it("is quiet on every example program that compiles", () => {
     const base = join(__dirname, "../onboarding/examples");
     const m = manifest as Record<string, { starter: string; examples: { id: string; file: string; outcome: string }[] }>;

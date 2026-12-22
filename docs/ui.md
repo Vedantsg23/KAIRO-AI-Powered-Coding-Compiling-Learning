@@ -91,16 +91,23 @@ a code chevron (`|<`) and a green cursor. The wordmark draws KAIRO with the
   button leads to the session card with the name field focused. See "The
   entry page's design language" and "The interaction layer" below.
 
-  The page changes with the scroll: each section is a *chapter* with a tone
-  (dark or light) and a background scene drawn on one canvas
-  (`fx/SceneCanvas.tsx`: stars, a grid, waves, orbits). Crossing into the next
-  chapter cross-fades the colours (the theme's colour tokens are registered
-  CSS properties, so they animate) and the scene. The links in the header
+  Right after the hero comes the KAIRO coaster in 3D (see "The KAIRO coaster
+  in 3D" below): scrolling rides a cart through a city of code from CODE to
+  VERIFY, with Saarthi riding along as the guide.
+
+  The page changes with the scroll: each section is a *chapter* with a
+  background scene drawn on one canvas (`fx/SceneCanvas.tsx`: stars, a grid,
+  waves, orbits), which cross-fades into the next chapter's scene. The page
+  keeps the chosen theme all the way down. (Until 22 Dec 2026 some chapters
+  turned the whole page from dark to light and back by cross-fading every
+  colour token for 0.7 s; that restyled the entire page on every frame of the
+  fade and made scrolling stutter, so it was removed. The scene canvas now
+  also stops drawing while its chapter has no scene.) The links in the header
   (the language count, Sandboxed runs, Live analyzer, Saarthi AI) go to their
   section. Clicking Saarthi makes it jump out big and say "Hii!", then go back;
   after signing in (or entering as a new guest) it says "Welcome, <name>!"
-  (`mascot/SaarthiHello.tsx`). With reduced motion the tones still change,
-  without animation, and the hello is a simple fade.
+  (`mascot/SaarthiHello.tsx`). With reduced motion the scenes are drawn still
+  and the hello is a simple fade.
 * **Notebook** (`notebook/NotebookView.tsx`, the notebook button on the left
   bar): Python cells and Markdown cells, run in the sandbox, with `In [n]`,
   `Out[n]`, tracebacks and quick notes under each cell, live checks while
@@ -250,6 +257,37 @@ and the comic bursts come back inside it as the shouts above. The comic face
 is Bangers (SIL Open Font License), self-hosted through `@fontsource/bangers`,
 latin only (about 23 KB).
 
+## The KAIRO coaster in 3D
+
+Right after the entry page's hero, the coaster goes 3D: you ride in the front
+cart, first person, through a city of code. It is KAIRO's take on the
+scroll-driven flights of sites like Comic Mania (which flies a camera through
+a WebGL city as you scroll); nothing is copied from it: the track, the city,
+the signs and the captions are KAIRO's own, built with three.js
+(`fx/ride3d/`, `auth/CoasterRide3D.tsx`).
+
+| Part | What it does | How |
+|---|---|---|
+| The track | From the CODE station up a lift hill, over the ANALYZE crest, down the big drop into banked turns through the towers, through a loop-the-loop, over a camelback, through the sandbox tunnel and round a climbing turn to the VERIFY station | A Catmull-Rom curve sampled every half unit (`fx/ride3d/track.ts`). The rider's "up" is the world's up made perpendicular to the track, banked into flat turns; through the loop it is carried with a rotation-minimising frame (double reflection) and the small roll that frame gathers is spread over the loop, so the rider comes out upright |
+| The ride | The section is about six screens tall and its stage stays pinned while you scroll: six legs, station to station; each leg takes three quarters of its share of the scroll and the cart waits at the next station for the rest. Within a leg it is slow over crests and fast in dips | `rideSchedule`: time per distance from the height fallen below the leg's highest point, eased in and out; a critically damped spring follows the scroll, so wheel and trackpad steps give a smooth ride |
+| The city | Towers are giant source files: their windows are lines of highlighted code, with ink edges | Boxes merged into one mesh, one small canvas texture repeated by the tower's size, one `EdgesGeometry` |
+| The stops | A gate before each station with a comic sign (number, stage, sound); a caption names the stop with its sound burst and says, in plain technical terms, what KAIRO does there to one C program with a missing ';', with a line of facts below (for DIAGNOSE: `main.c:3:5 · C_MISSING_SEMICOLON · exact range`; for COMPILE: no network, read-only system, time, memory and output limits); seven buttons jump to a stop; "Skip the ride" goes to the session card | A sign atlas drawn on a canvas in the Bangers face; the caption is HTML over the canvas |
+| Saarthi | Saarthi rides along in the bottom right corner (at the top on narrow screens), with a face and a line for each stop, as in the pipeline tour: waving at CODE, concerned at DIAGNOSE, suggesting at FIX ("I show the change first; you decide"), happy at VERIFY. The mascot leans with the cart's speed | `SaarthiMascot` with a mood per stop; the lean is one CSS variable, written only when its rounded value changes, and only a `transform` changes |
+| Feel | The cart's nose and lap bar are in view, the camera banks and turns upside down in the loop, the view widens and the cart rumbles a little with speed | The cart is a child of the camera; the field of view follows the speed |
+| Themes | Night city with stars (dark), a white comic-page city with ink edges (light) | Every colour comes from a palette per theme; switching redraws the textures and recolours the materials, without rebuilding anything |
+| Motion off, no WebGL | With motion off (the app's setting or the system's) there is no ride: the pipeline tour tells the same story. Without WebGL the captions and stops work over a plain backdrop | `useFx().motion`; `createRideScene` throws and the section shows `data-state="fallback"` |
+
+Performance: three.js is its own chunk (about 144 KB gzipped), loaded only
+once the visitor has started scrolling and the ride comes near (an
+`IntersectionObserver`), so the first screen loads without it. About twenty draw calls and some 40,000
+triangles: unlit flat colours, no lights or shadows, every static part merged
+or instanced once. A frame is drawn only while the cart moves and the ride is
+on screen; the loop stops when the spring settles, when the ride scrolls out
+of view and when the tab is hidden. The pixel ratio is capped (1.5, or 1.25 on
+very large screens) and drops further if frames take longer than about 26 ms.
+The stage sits under the top bar, so the bar's blurred glass never has a
+moving canvas behind it.
+
 ## Saarthi, drawn
 
 `mascot/SaarthiMascot.tsx` is original SVG artwork: a white glossy helmet,
@@ -338,7 +376,12 @@ stepper jumps to, the stop's sound pops up, the tags fill in), the coaster
 drop at launch and the still coaster with motion off; `fx/coaster.test.ts`
 the track's geometry, the loop, the ride's speed, the scroll mapping, the
 spring and the bursts.
-`e2e/entry.spec.ts` covers the chapters' tones and scenes, the header links,
+`e2e/ride3d.spec.ts` covers the 3D ride (each stop's caption as the page
+scrolls, Saarthi's face and line, the stop buttons, "Skip the ride", the
+draw-call budget, no ride with motion off) and `fx/ride3d/track.test.ts` its track (stations in order, up
+always perpendicular, upside down at the top of the loop and upright after
+it, banking into turns, the scroll schedule).
+`e2e/entry.spec.ts` covers the chapters' scenes (and that the page keeps its theme), the header links,
 Saarthi's hello and welcome, the "Start coding" buttons (they lead to the
 session card with the name field focused) and the questions (one answer open
 at a time); `e2e/notebook.spec.ts` the notebook (runs,
