@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["gcc:13", "java:21", "python:3.12", "node:18", "go:1.23", "rust:1.75", "dotnet:8.0", "kotlin:2.4", "scripting:24.04", "native:24.04", "extra:24.04"]
+        image: ["gcc:13", "java:21", "python:3.12", "node:18", "go:1.23", "rust:1.75", "dotnet:8.0", "kotlin:2.4", "scripting:24.04", "native:24.04", "extra:24.04", "functional:24.04", "science:24.04", "systems:24.04"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
