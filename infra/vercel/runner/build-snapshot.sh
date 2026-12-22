@@ -107,8 +107,11 @@ pkill dockerd || true
 pkill containerd || true
 sleep 2
 apt-get purge -y -qq docker.io containerd runc >"$LOGS/purge.log" 2>&1 || true
-rm -rf /var/lib/docker /var/lib/containerd
+rm -rf /var/lib/docker /var/lib/containerd /run/docker
 for cg in $(find /sys/fs/cgroup -mindepth 1 -maxdepth 3 -type d -name '*docker*' 2>/dev/null | sort -r); do
   find "$cg" -depth -type d -exec rmdir {} \; 2>/dev/null || true
 done
+# The executor's per-boot state (/run is not a tmpfs here) and job workspaces must
+# not go into the snapshot. Run this again if you ran jobs in this VM afterwards.
+rm -rf /run/kairo /var/lib/kairo/jobs
 echo "==> done: $(du -sh /opt/kairo | cut -f1) in /opt/kairo"

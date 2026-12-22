@@ -126,6 +126,18 @@ sandbox exec kairo-build -- sudo bash /tmp/kairo/infra/vercel/runner/build-snaps
 sandbox snapshot kairo-build --stop
 ```
 
+If you run jobs in the build VM before the snapshot (to compare it with the
+local Docker sandboxes, say), remove the executor's state first:
+`sudo rm -rf /run/kairo /var/lib/kairo/jobs /opt/kairo/sbin`. `/run` is not a
+tmpfs in these VMs, so the state would otherwise go into the snapshot. Since
+22 Dec 2026 the executor stores the kernel's boot id in its set-up markers and
+redoes the set-up in a VM that booted from such a snapshot; before that, a
+snapshot taken after test runs made every run fail with `runner error: [Errno 2]
+No such file or directory: '/sys/fs/cgroup/kairo/...'` until the state was removed.
+In a build VM on 22 Dec 2026, with old markers left in `/run/kairo`, the
+previous executor failed with exactly that error and the new one redid the
+set-up and ran an AWK and a Haskell program.
+
 A session lasts at most 45 minutes on the Hobby plan, which is enough for
 about eleven image builds. To add or rebuild only some images, start the build
 VM from the **current runner snapshot** instead (`sandbox create --snapshot

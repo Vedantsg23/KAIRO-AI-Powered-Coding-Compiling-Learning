@@ -223,10 +223,31 @@ def check_job(job: dict, manifest: dict) -> None:
 # ------------------------------------------------------------------ once per boot
 
 
+def _boot_id() -> str:
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        return "unknown-boot"
+
+
+def _done_this_boot(marker: Path) -> bool:
+    """Whether a per-boot set-up step already ran since this VM booted.
+
+    The marker holds the kernel's boot id. /run is not a tmpfs in the runner VM,
+    so a marker can survive into a snapshot (taken after jobs ran in the build
+    VM) and from there into every VM started from it; with the id inside, such
+    a marker no longer counts, and the step (sysctls, cgroups) runs again.
+    """
+    try:
+        return marker.read_text().strip() == _boot_id()
+    except OSError:
+        return False
+
+
 def harden() -> None:
     """Shrink the kernel attack surface for unprivileged code."""
     marker = STATE / "hardened"
-    if marker.exists():
+    if _done_this_boot(marker):
         return
     settings = {
         "user/max_user_namespaces": "0",          # no user namespaces for anyone
@@ -243,7 +264,7 @@ def harden() -> None:
         except OSError:
             pass  # not every kernel has every knob; seccomp refuses the same calls anyway
     STATE.mkdir(parents=True, exist_ok=True)
-    marker.write_text("1")
+    marker.write_text(_boot_id())
 
 
 def setup_cgroups() -> None:
@@ -255,12 +276,12 @@ def setup_cgroups() -> None:
     while it held processes (a Docker daemon does that) are switched off first.
     """
     marker = STATE / "cgroups"
-    if marker.exists():
+    if _done_this_boot(marker) and CGSTEPS.is_dir():
         return
     STATE.mkdir(parents=True, exist_ok=True)
     with open(STATE / "cgroups.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if marker.exists():
+        if _done_this_boot(marker) and CGSTEPS.is_dir():
             return
         wanted = ("memory", "pids", "cpu")
         available = (CGROOT / "cgroup.controllers").read_text().split()
@@ -298,7 +319,7 @@ def setup_cgroups() -> None:
             raise RuntimeError("could not enable the memory controller")
         CGSTEPS.mkdir(exist_ok=True)
         (CGSTEPS / "cgroup.subtree_control").write_text(enable)
-        marker.write_text("1")
+        marker.write_text(_boot_id())
 
 
 def remove_stale() -> None:
