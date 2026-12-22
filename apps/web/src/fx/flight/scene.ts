@@ -1,12 +1,10 @@
 import {
   AdditiveBlending,
+  BackSide,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
-  CatmullRomCurve3,
   Color,
-  BackSide,
-  CylinderGeometry,
   EdgesGeometry,
   Float32BufferAttribute,
   Fog,
@@ -18,6 +16,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   NormalBlending,
+  OctahedronGeometry,
   PerspectiveCamera,
   PlaneGeometry,
   Points,
@@ -26,32 +25,34 @@ import {
   Scene,
   SphereGeometry,
   SRGBColorSpace,
-  TubeGeometry,
+  TorusGeometry,
   Vector3,
   WebGLRenderer,
   type Material,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { PIPELINE_STOPS } from "../coaster";
-import { buildRideTrack, frameAt, newFrame, rideSchedule, seeded, type RideTrack, type TrackFrame } from "./track";
+import { buildFlightPath, flightSchedule, frameAt, newFrame, seeded, type FlightPath, type PathFrame } from "./path";
+import { FLIGHT_STOPS } from "./stops";
 
 /**
- * The 3D KAIRO coaster: a first-person ride through a city of code, drawn
- * with three.js. The towers are giant source files (their windows are lines
- * of highlighted code), the track has rails, a spine, ties and supports, and
- * each of the seven stations has a gate with a comic sign. The camera sits
- * in the front cart (its nose is in view), leans into the banked turns,
- * turns upside down through the loop and widens its view with speed.
+ * Saarthi's flight through a city of code, drawn with three.js. The towers
+ * are giant source files (their windows are lines of highlighted code); each
+ * of the seven features is a ring with a comic sign that Saarthi flies
+ * through, the sandbox is a tube of rings, and a dotted line of lights shows
+ * the way ahead. The camera flies right behind Saarthi (drawn by the page,
+ * over the canvas): it banks into the turns, turns upside down through the
+ * loop and widens its view with speed.
  *
- * Cheap by design, as it shares the page with everything else: about twenty
- * draw calls, unlit flat colours with ink edges (comic style, no lights or
- * shadows), all the static geometry merged once, textures drawn on small
- * canvases. The page draws a frame only when the ride moves (ride3d/
- * CoasterRide3D.tsx); this module never starts a loop of its own.
+ * Cheap by design, as it shares the page with everything else: about a
+ * dozen draw calls, unlit flat colours with ink edges (comic style, no
+ * lights or shadows), all the static geometry merged or instanced once,
+ * textures drawn on small canvases. The page draws a frame only while the
+ * flight moves (auth/SaarthiFlight.tsx); this module never starts a loop of
+ * its own.
  */
 
-export type RideTheme = "dark" | "light";
-type Tone = (typeof PIPELINE_STOPS)[number]["tone"];
+export type FlightTheme = "dark" | "light";
+type Tone = (typeof FLIGHT_STOPS)[number]["tone"];
 
 interface Palette {
   /** The horizon (also the fog) and the top of the sky. */
@@ -63,22 +64,18 @@ interface Palette {
   code: string[];
   dim: string;
   edge: string;
-  rail: string;
-  spine: string;
-  tie: string;
-  support: string;
   ground: string;
   grid: string;
-  cart: string;
   ink: string;
-  platform: string;
+  /** The sandbox tube's rings and the lights along the way. */
   ring: string;
+  route: string;
   particles: string[];
   additive: boolean;
   tones: Record<Tone, string>;
 }
 
-const PALETTES: Record<RideTheme, Palette> = {
+const PALETTES: Record<FlightTheme, Palette> = {
   dark: {
     sky: "#07120d",
     zenith: "#010302",
@@ -88,16 +85,11 @@ const PALETTES: Record<RideTheme, Palette> = {
     code: ["#22c55e", "#22d3ee", "#f59e0b", "#a78bfa", "#4ade80", "#e8e8e8"],
     dim: "#1c2a22",
     edge: "#2d4a3a",
-    rail: "#cfd9d3",
-    spine: "#22c55e",
-    tie: "#18211c",
-    support: "#22302a",
     ground: "#050907",
     grid: "#10221a",
-    cart: "#22c55e",
     ink: "#0b1510",
-    platform: "#121b16",
     ring: "#22c55e",
+    route: "#4ade80",
     particles: ["#22c55e", "#22d3ee", "#f59e0b"],
     additive: true,
     tones: { info: "#3b82f6", warn: "#f59e0b", danger: "#dc2626", ai: "#22d3ee", brand: "#22c55e" },
@@ -111,64 +103,55 @@ const PALETTES: Record<RideTheme, Palette> = {
     code: ["#137a3a", "#0b7185", "#a14e07", "#6d28d9", "#16a34a", "#435049"],
     dim: "#d4ddd7",
     edge: "#0b1510",
-    rail: "#0b1510",
-    spine: "#16a34a",
-    tie: "#5f6b64",
-    support: "#435049",
     ground: "#f1f5f2",
     grid: "#cfdad3",
-    cart: "#22c55e",
     ink: "#0b1510",
-    platform: "#dfe7e2",
     ring: "#0b1510",
+    route: "#16a34a",
     particles: ["#137a3a", "#0b7185", "#a14e07"],
     additive: false,
     tones: { info: "#2563eb", warn: "#f59e0b", danger: "#dc2626", ai: "#06b6d4", brand: "#22c55e" },
   },
 };
 
-/** Rows of the sign atlas: the seven stops, then the extra signs. */
-const SIGNS: { label: string; word: string; tone: Tone | "ink" | "accent"; number?: string }[] = [
-  ...PIPELINE_STOPS.map((s, i) => ({ label: s.key, word: s.word, tone: s.tone, number: String(i + 1).padStart(2, "0") })),
-  { label: "ALL ABOARD!", word: "", tone: "accent" },
-  { label: "SANDBOX", word: "NO NETWORK", tone: "ink" },
-  { label: "RUN VERIFIED", word: "✓", tone: "brand" },
+/** Rows of the sign atlas: the seven features, then the sign at the start. */
+const SIGNS: { label: string; word: string; tone: Tone | "accent"; number?: string }[] = [
+  ...FLIGHT_STOPS.map((s, i) => ({ label: s.key, word: s.word, tone: s.tone, number: String(i + 1).padStart(2, "0") })),
+  { label: "LET'S FLY!", word: "", tone: "accent" },
 ];
 const SIGN_W = 512;
 const SIGN_H = 128;
 const FONT = 'Bangers, Impact, "Arial Black", sans-serif';
 
-/**
- * Where the gates stand: the first one ahead of the CODE station, in view
- * while the ride waits to start; the others just before their station, so
- * the cart rolls under the sign as it arrives and the view ahead stays open.
- */
-const GATE_AHEAD = 12;
-const GATE_BEHIND = 3;
+/** Each feature's ring stands this far ahead of the spot where Saarthi hovers, so it is in view there. */
+const RING_AHEAD = 16;
+const RING_R = 4.4;
+const RING_TUBE = 0.32;
+/** The camera flies this far above the path, right behind Saarthi. */
 const EYE = 1.75;
 const BASE_FOV = 68;
 
-export interface RideScene {
-  track: RideTrack;
-  /** Scroll progress (0..1) → arc length, and the leg of the ride with its progress. */
+export interface FlightScene {
+  path: FlightPath;
+  /** Scroll progress (0..1) → arc length, and the leg of the flight with its progress. */
   schedule(t: number): { s: number; leg: number; p: number };
-  /** Draw the view from arc length `s`; `speed` (units per second) widens the view and shakes the cart a little. */
+  /** Draw the view from arc length `s`; `speed` (units per second) widens the view. */
   draw(s: number, speed: number, time: number): void;
   resize(width: number, height: number, pixelRatio: number): void;
-  setTheme(theme: RideTheme): void;
+  setTheme(theme: FlightTheme): void;
   /** What the last frame cost the GPU: draw calls and triangles. */
   stats(): { calls: number; triangles: number };
   dispose(): void;
 }
 
-export interface RideSceneOptions {
-  theme: RideTheme;
+export interface FlightSceneOptions {
+  theme: FlightTheme;
   /** A small screen: fewer towers and particles, a wider view. */
   narrow: boolean;
 }
 
-/** Throws when WebGL is not available; the page then shows the ride's captions without it. */
-export async function createRideScene(canvas: HTMLCanvasElement, options: RideSceneOptions): Promise<RideScene> {
+/** Throws when WebGL is not available; the page then shows the flight's captions without it. */
+export async function createFlightScene(canvas: HTMLCanvasElement, options: FlightSceneOptions): Promise<FlightScene> {
   try {
     await document.fonts?.load(`64px ${FONT}`);
   } catch {
@@ -178,8 +161,8 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   renderer.outputColorSpace = SRGBColorSpace;
   const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
-  const track = buildRideTrack();
-  const schedule = rideSchedule(track);
+  const path = buildFlightPath();
+  const schedule = flightSchedule(path);
   const rand = seeded(20261222);
   const scene = new Scene();
   scene.fog = new Fog(0x000000, 20, 200);
@@ -206,7 +189,6 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   const facade = canvasTexture(256, 256, true);
   const ground = canvasTexture(128, 128, true);
   const atlas = canvasTexture(SIGN_W, SIGN_H * SIGNS.length);
-  const screen = canvasTexture(256, 128);
 
   const drawFacade = (p: Palette) => {
     const { g } = facade;
@@ -247,7 +229,7 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
     const { g } = atlas;
     SIGNS.forEach((sign, row) => {
       const y = row * SIGN_H;
-      const fill = sign.tone === "ink" ? p.ink : sign.tone === "accent" ? "#f59e0b" : p.tones[sign.tone];
+      const fill = sign.tone === "accent" ? "#f59e0b" : p.tones[sign.tone];
       g.fillStyle = "#0b1510";
       g.fillRect(0, y, SIGN_W, SIGN_H);
       g.fillStyle = fill;
@@ -277,24 +259,31 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
         g.fillText(sign.number, x + 26, y + SIGN_H / 2 + 2);
         x += 70;
       }
+      // The sound's tag on the right; the name gets the room that is left (smaller if it must).
+      g.font = `30px ${FONT}`;
+      const tag = sign.word ? g.measureText(sign.word).width + 22 : 0;
+      const room = SIGN_W - x - (sign.word ? tag + 40 : 24);
+      let size = sign.word ? 66 : 74;
+      g.font = `${size}px ${FONT}`;
+      while (size > 36 && g.measureText(sign.label).width > room) {
+        size -= 2;
+        g.font = `${size}px ${FONT}`;
+      }
       g.textAlign = "left";
-      g.font = `${sign.word ? 66 : 74}px ${FONT}`;
       g.lineWidth = 10;
       g.strokeStyle = "#0b1510";
       g.strokeText(sign.label, x, y + SIGN_H / 2 + 3);
-      g.fillStyle = sign.tone === "ink" ? "#22c55e" : "#ffffff";
+      g.fillStyle = "#ffffff";
       g.fillText(sign.label, x, y + SIGN_H / 2 + 3);
       if (sign.word) {
         g.font = `30px ${FONT}`;
-        g.textAlign = "right";
-        const w = g.measureText(sign.word).width + 22;
         g.save();
-        g.translate(SIGN_W - 22 - w / 2, y + SIGN_H / 2);
+        g.translate(SIGN_W - 22 - tag / 2, y + SIGN_H / 2);
         g.rotate(-0.08);
         g.fillStyle = "#fde047";
-        g.fillRect(-w / 2, -21, w, 42);
+        g.fillRect(-tag / 2, -21, tag, 42);
         g.lineWidth = 4;
-        g.strokeRect(-w / 2, -21, w, 42);
+        g.strokeRect(-tag / 2, -21, tag, 42);
         g.fillStyle = "#0b1510";
         g.textAlign = "center";
         g.fillText(sign.word, 0, 2);
@@ -303,57 +292,32 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
     });
     atlas.texture.needsUpdate = true;
   };
-  const drawScreen = (p: Palette) => {
-    const { g } = screen;
-    g.fillStyle = "#06100b";
-    g.fillRect(0, 0, 256, 128);
-    const r = seeded(9);
-    for (let row = 0; row < 6; row++) {
-      let x = 18 + (row % 3) * 14;
-      for (let w = 0; w < 3; w++) {
-        const len = 16 + r() * 50;
-        if (x + len > 238) break;
-        g.fillStyle = [p.code[0], "#22d3ee", "#f59e0b"][Math.floor(r() * 3)];
-        g.fillRect(x, 16 + row * 17, len, 7);
-        x += len + 9;
-      }
-    }
-    screen.texture.needsUpdate = true;
-  };
 
   // ------------------------------------------------------------ materials
   const mats = {
     towers: keep(new MeshBasicMaterial({ map: facade.texture, vertexColors: true })),
     edges: keep(new LineBasicMaterial({ color: 0x000000, fog: true })),
-    rail: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    spine: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    tie: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    support: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    post: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    beam: keep(new MeshBasicMaterial({ vertexColors: true })),
+    rings: keep(new MeshBasicMaterial({ vertexColors: true })),
+    outline: keep(new MeshBasicMaterial({ color: 0x0b1510, side: BackSide })),
+    hangers: keep(new MeshBasicMaterial({ color: 0xffffff })),
     sign: keep(new MeshBasicMaterial({ map: atlas.texture })),
-    ink: keep(new LineBasicMaterial({ color: 0x0b1510, fog: true })),
-    platform: keep(new MeshBasicMaterial({ color: 0xffffff })),
-    ring: keep(new MeshBasicMaterial({ color: 0xffffff })),
+    tube: keep(new MeshBasicMaterial({ color: 0xffffff })),
+    route: keep(new MeshBasicMaterial({ color: 0xffffff })),
     ground: keep(new MeshBasicMaterial({ map: ground.texture })),
     particles: keep(new PointsMaterial({ size: 0.34, vertexColors: true, transparent: true, depthWrite: false, sizeAttenuation: true })),
-    cart: keep(new MeshBasicMaterial({ color: 0x22c55e, fog: false })),
-    cartInk: keep(new LineBasicMaterial({ color: 0x0b1510, fog: false })),
-    screen: keep(new MeshBasicMaterial({ map: screen.texture, fog: false })),
-    bar: keep(new MeshBasicMaterial({ color: 0x0b1510, fog: false })),
   };
 
   const frame = newFrame();
   const right = new Vector3();
   const back = new Vector3();
   const m = new Matrix4();
-  /** The frame's basis: x to the rider's right, y up, z backwards (like a camera). */
-  const basis = (f: TrackFrame) => {
+  /** The frame's basis: x to the flyer's right, y up, z backwards (like a camera). */
+  const basis = (f: PathFrame) => {
     right.crossVectors(f.tan, f.up).normalize();
     back.copy(f.tan).negate();
     return m.makeBasis(right, f.up, back);
   };
-  const place = (geometry: BufferGeometry, f: TrackFrame, offset: Vector3) => {
+  const place = (geometry: BufferGeometry, f: PathFrame, offset: Vector3) => {
     basis(f);
     const at = f.pos.clone().addScaledVector(right, offset.x).addScaledVector(f.up, offset.y).addScaledVector(back, offset.z);
     m.setPosition(at);
@@ -362,8 +326,8 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
 
   // ------------------------------------------------------------ the city
   const samples: { x: number; z: number }[] = [];
-  for (let s = 0; s <= track.length; s += 2) {
-    frameAt(track, s, frame);
+  for (let s = 0; s <= path.length; s += 2) {
+    frameAt(path, s, frame);
     samples.push({ x: frame.pos.x, z: frame.pos.z });
   }
   let minX = Infinity;
@@ -389,7 +353,7 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
       let nearest = Infinity;
       for (const p of samples) nearest = Math.min(nearest, (p.x - x) ** 2 + (p.z - z) ** 2);
       nearest = Math.sqrt(nearest);
-      const clearance = Math.max(w, d) * 0.72 + 5;
+      const clearance = Math.max(w, d) * 0.72 + 6;
       if (nearest < clearance || nearest > 78) continue;
       const h = Math.min(62, 6 + tall * (8 + nearest * 0.55));
       const box = new BoxGeometry(w, h, d);
@@ -416,58 +380,10 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   const towerEdges = keep(new EdgesGeometry(towersGeometry, 20));
   scene.add(new LineSegments(towerEdges, mats.edges));
 
-  // ------------------------------------------------------------ the track
-  const left: Vector3[] = [];
-  const rightRail: Vector3[] = [];
-  const spinePts: Vector3[] = [];
-  for (let s = 0; s <= track.length; s += 1) {
-    frameAt(track, s, frame);
-    right.crossVectors(frame.tan, frame.up).normalize();
-    left.push(frame.pos.clone().addScaledVector(right, -0.8));
-    rightRail.push(frame.pos.clone().addScaledVector(right, 0.8));
-    spinePts.push(frame.pos.clone().addScaledVector(frame.up, -0.55));
-  }
-  const tube = (points: Vector3[], radius: number) =>
-    keep(new TubeGeometry(new CatmullRomCurve3(points), Math.round(points.length * 1.2), radius, 6, false));
-  const railsGeometry = keep(mergeGeometries([tube(left, 0.11), tube(rightRail, 0.11)])!);
-  scene.add(new Mesh(railsGeometry, mats.rail));
-  scene.add(new Mesh(tube(spinePts, 0.3), mats.spine));
-
-  const tieGeometry = keep(new BoxGeometry(1.9, 0.13, 0.34));
-  const tieCount = Math.floor(track.length / 1.4);
-  const ties = keep(new InstancedMesh(tieGeometry, mats.tie, tieCount));
-  for (let i = 0; i < tieCount; i++) {
-    frameAt(track, i * 1.4, frame);
-    basis(frame);
-    m.setPosition(frame.pos.clone().addScaledVector(frame.up, -0.2));
-    ties.setMatrixAt(i, m);
-  }
-  scene.add(ties);
-
-  const columns: Matrix4[] = [];
-  const column = (x: number, top: number, z: number) => {
-    if (top < 0.8) return;
-    columns.push(new Matrix4().makeScale(1, top, 1).setPosition(x, top / 2, z));
-  };
-  for (let s = 2; s <= track.length; s += 5) {
-    if (s > track.loop[0] - 3 && s < track.loop[1] + 3) continue;
-    if (s > track.tunnel[0] - 2 && s < track.tunnel[1] + 2) continue;
-    frameAt(track, s, frame);
-    if (frame.up.y < 0.75) continue;
-    column(frame.pos.x, frame.pos.y - 0.75, frame.pos.z);
-  }
-  // Two legs hold the loop up at its front and back.
-  for (const f of [0.25, 0.75]) {
-    frameAt(track, track.loop[0] + (track.loop[1] - track.loop[0]) * f, frame);
-    column(frame.pos.x, frame.pos.y, frame.pos.z);
-  }
-  const supports = keep(new InstancedMesh(keep(new CylinderGeometry(0.17, 0.26, 1, 6)), mats.support, columns.length));
-  columns.forEach((c, i) => supports.setMatrixAt(i, c));
-  scene.add(supports);
-
-  // ------------------------------------------------------------ gates, signs, platforms, tunnel
-  const posts: BufferGeometry[] = [];
-  const beams: BufferGeometry[] = [];
+  // ------------------------------------------------------------ the features: a ring and a sign each
+  const rings: BufferGeometry[] = [];
+  const outlines: BufferGeometry[] = [];
+  const hangers: BufferGeometry[] = [];
   const signs: BufferGeometry[] = [];
   const signPlane = (row: number, w: number, h: number) => {
     const plane = new PlaneGeometry(w, h);
@@ -477,56 +393,53 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
     for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) > 0.5 ? top : bottom);
     return plane;
   };
-  track.stations.forEach((station, i) => {
-    frameAt(track, i === 0 ? station + GATE_AHEAD : station - GATE_BEHIND, frame);
-    posts.push(place(new BoxGeometry(0.5, 7, 0.5), frame, new Vector3(-3.15, 2.85, 0)));
-    posts.push(place(new BoxGeometry(0.5, 7, 0.5), frame, new Vector3(3.15, 2.85, 0)));
-    beams.push(place(new BoxGeometry(6.9, 0.55, 0.55), frame, new Vector3(0, 5.3, 0)));
-    signs.push(place(signPlane(i, 6.4, 1.6), frame, new Vector3(0, 6.55, 0.05)));
+  const ringTop = EYE + RING_R + RING_TUBE;
+  path.stops.forEach((stop, i) => {
+    frameAt(path, stop + RING_AHEAD, frame);
+    rings.push(place(new TorusGeometry(RING_R, RING_TUBE, 10, 56), frame, new Vector3(0, EYE, 0)));
+    // A slightly fatter copy, drawn inside out: the ring's ink outline.
+    outlines.push(place(new TorusGeometry(RING_R, RING_TUBE + 0.11, 8, 56), frame, new Vector3(0, EYE, 0)));
+    hangers.push(place(new BoxGeometry(0.14, 1.1, 0.14), frame, new Vector3(-2.3, ringTop + 0.35, 0)));
+    hangers.push(place(new BoxGeometry(0.14, 1.1, 0.14), frame, new Vector3(2.3, ringTop + 0.35, 0)));
+    signs.push(place(signPlane(i, 6.4, 1.6), frame, new Vector3(0, ringTop + 1.55, 0.05)));
   });
-  // The CODE station's platform and "ALL ABOARD!", the VERIFY station's platform and "RUN VERIFIED".
-  const platforms: BufferGeometry[] = [];
-  for (const [station, sign] of [
-    [track.stations[0], 7],
-    [track.stations[6], 9],
-  ] as const) {
-    frameAt(track, station, frame);
-    platforms.push(place(new BoxGeometry(3.4, 1.1, 18), frame, new Vector3(-3.4, -1.05, 0)));
-    frameAt(track, station + 9, frame);
-    posts.push(place(new BoxGeometry(0.35, 4.2, 0.35), frame, new Vector3(-4.6, 1.3, 0)));
-    signs.push(place(signPlane(sign, 4.4, 1.1), frame, new Vector3(-4.6, 3.6, 0.1)));
-  }
-  // The sandbox tunnel: rings of light (dark theme) or ink (light theme), and its sign.
-  const ring = mergeGeometries([
-    new BoxGeometry(6.5, 0.2, 0.2).translate(0, 6.2, 0),
-    new BoxGeometry(0.2, 6.6, 0.2).translate(-3.15, 2.9, 0),
-    new BoxGeometry(0.2, 6.6, 0.2).translate(3.15, 2.9, 0),
-  ])!;
-  keep(ring);
-  const ringCount = Math.floor((track.tunnel[1] - track.tunnel[0]) / 2.8);
-  const rings = keep(new InstancedMesh(ring, mats.ring, ringCount));
-  for (let i = 0; i < ringCount; i++) {
-    frameAt(track, track.tunnel[0] + i * 2.8, frame);
-    basis(frame);
-    m.setPosition(frame.pos.clone().addScaledVector(frame.up, -0.4));
-    rings.setMatrixAt(i, m);
-  }
-  scene.add(rings);
-  frameAt(track, track.tunnel[0], frame);
-  signs.push(place(signPlane(8, 5.2, 1.3), frame, new Vector3(0, 7.2, 0.2)));
+  // "LET'S FLY!" on a pole at the start, beside the way.
+  frameAt(path, path.stops[0] + 11, frame);
+  right.crossVectors(frame.tan, frame.up).normalize();
+  const pole = frame.pos.clone().addScaledVector(right, -5.6);
+  const poleTop = frame.pos.y + 2.2;
+  hangers.push(new BoxGeometry(0.3, poleTop, 0.3).translate(pole.x, poleTop / 2, pole.z));
+  signs.push(place(signPlane(7, 3.6, 0.9), frame, new Vector3(-5.6, 2.6, 0.1)));
 
-  const postsGeometry = keep(mergeGeometries(posts)!);
-  scene.add(new Mesh(postsGeometry, mats.post));
-  const platformGeometry = keep(mergeGeometries(platforms)!);
-  scene.add(new Mesh(platformGeometry, mats.platform));
-  const beamsGeometry = keep(mergeGeometries(beams)!);
-  beamsGeometry.setAttribute("color", new Float32BufferAttribute(new Float32Array(beamsGeometry.getAttribute("position").count * 3), 3));
-  scene.add(new Mesh(beamsGeometry, mats.beam));
-  const signsGeometry = keep(mergeGeometries(signs)!);
-  scene.add(new Mesh(signsGeometry, mats.sign));
-  const gateEdges = keep(new EdgesGeometry(mergeGeometries([...posts, ...beams, ...platforms])!, 20));
-  scene.add(new LineSegments(gateEdges, mats.ink));
-  [...posts, ...beams, ...signs, ...platforms].forEach((g) => g.dispose());
+  const ringsGeometry = keep(mergeGeometries(rings)!);
+  ringsGeometry.setAttribute("color", new Float32BufferAttribute(new Float32Array(ringsGeometry.getAttribute("position").count * 3), 3));
+  scene.add(new Mesh(ringsGeometry, mats.rings));
+  scene.add(new Mesh(keep(mergeGeometries(outlines)!), mats.outline));
+  scene.add(new Mesh(keep(mergeGeometries(hangers)!), mats.hangers));
+  scene.add(new Mesh(keep(mergeGeometries(signs)!), mats.sign));
+  const perRing = rings[0].getAttribute("position").count;
+  [...rings, ...outlines, ...hangers, ...signs].forEach((g) => g.dispose());
+
+  // ------------------------------------------------------------ the sandbox tube and the lights along the way
+  const tubeCount = Math.floor((path.tunnel[1] - path.tunnel[0]) / 2.8);
+  const tube = keep(new InstancedMesh(keep(new TorusGeometry(3.3, 0.1, 6, 40)), mats.tube, tubeCount));
+  for (let i = 0; i < tubeCount; i++) {
+    frameAt(path, path.tunnel[0] + i * 2.8, frame);
+    basis(frame);
+    m.setPosition(frame.pos.clone().addScaledVector(frame.up, EYE));
+    tube.setMatrixAt(i, m);
+  }
+  scene.add(tube);
+
+  const routeCount = Math.floor(path.length / 2.4);
+  const route = keep(new InstancedMesh(keep(new OctahedronGeometry(0.075, 0)), mats.route, routeCount));
+  for (let i = 0; i < routeCount; i++) {
+    frameAt(path, i * 2.4, frame);
+    basis(frame);
+    m.setPosition(frame.pos.clone().addScaledVector(frame.up, EYE - 1.5));
+    route.setMatrixAt(i, m);
+  }
+  scene.add(route);
 
   // ------------------------------------------------------------ ground and particles
   const groundGeometry = keep(new PlaneGeometry(1400, 1400));
@@ -539,7 +452,7 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   const dust = new Float32Array(dustCount * 3);
   const dustPick = new Uint8Array(dustCount);
   for (let i = 0; i < dustCount; i++) {
-    frameAt(track, rand() * track.length, frame);
+    frameAt(path, rand() * path.length, frame);
     right.crossVectors(frame.tan, frame.up).normalize();
     const side = (rand() < 0.5 ? -1 : 1) * (3 + rand() * 34);
     dust[i * 3] = frame.pos.x + right.x * side;
@@ -574,30 +487,9 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   dome.renderOrder = -1;
   scene.add(dome);
 
-  // ------------------------------------------------------------ the cart (rides with the camera)
-  const cart = new Group();
-  const hull = keep(
-    mergeGeometries([
-      new BoxGeometry(2.2, 0.34, 0.42).translate(0, -1.66, -2.45), // the nose
-      new BoxGeometry(0.2, 0.5, 1.7).translate(-1.02, -1.62, -1.55), // the side walls
-      new BoxGeometry(0.2, 0.5, 1.7).translate(1.02, -1.62, -1.55),
-    ])!,
-  );
-  cart.add(new Mesh(hull, mats.cart));
-  cart.add(new LineSegments(keep(new EdgesGeometry(hull)), mats.cartInk));
-  const dash = keep(new PlaneGeometry(0.95, 0.3));
-  dash.rotateX(-Math.PI / 2 + 0.5);
-  dash.translate(0, -1.46, -2.38);
-  cart.add(new Mesh(dash, mats.screen));
-  const bar = keep(new CylinderGeometry(0.05, 0.05, 1.7, 8));
-  bar.rotateZ(Math.PI / 2);
-  bar.translate(0, -1.2, -1.45);
-  cart.add(new Mesh(bar, mats.bar));
-  camera.add(cart);
-
   // ------------------------------------------------------------ theme
   const color = new Color();
-  const setTheme = (theme: RideTheme) => {
+  const setTheme = (theme: FlightTheme) => {
     const p = PALETTES[theme];
     scene.background = new Color(p.sky);
     const domeColors = domeGeometry.getAttribute("color");
@@ -617,27 +509,20 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
     drawFacade(p);
     drawGround(p);
     drawSigns(p);
-    drawScreen(p);
     mats.edges.color.set(p.edge);
-    mats.ink.color.set(p.ink);
-    mats.rail.color.set(p.rail);
-    mats.spine.color.set(p.spine);
-    mats.tie.color.set(p.tie);
-    mats.support.color.set(p.support);
-    mats.post.color.set(theme === "dark" ? "#0f1712" : p.ink);
-    mats.platform.color.set(p.platform);
-    mats.ring.color.set(p.ring);
-    mats.cart.color.set(p.cart);
+    mats.outline.color.set(p.ink);
+    mats.hangers.color.set(theme === "dark" ? "#0f1712" : p.ink);
+    mats.tube.color.set(p.ring);
+    mats.route.color.set(p.route);
     mats.particles.blending = p.additive ? AdditiveBlending : NormalBlending;
     mats.particles.opacity = p.additive ? 0.95 : 0.8;
     mats.particles.needsUpdate = true;
-    const beamColors = beamsGeometry.getAttribute("color");
-    const perBeam = beamColors.count / track.stations.length;
-    for (let i = 0; i < beamColors.count; i++) {
-      color.set(p.tones[PIPELINE_STOPS[Math.min(PIPELINE_STOPS.length - 1, Math.floor(i / perBeam))].tone]);
-      beamColors.setXYZ(i, color.r, color.g, color.b);
+    const ringColors = ringsGeometry.getAttribute("color");
+    for (let i = 0; i < ringColors.count; i++) {
+      color.set(p.tones[FLIGHT_STOPS[Math.min(FLIGHT_STOPS.length - 1, Math.floor(i / perRing))].tone]);
+      ringColors.setXYZ(i, color.r, color.g, color.b);
     }
-    beamColors.needsUpdate = true;
+    ringColors.needsUpdate = true;
     const dustColors = dustGeometry.getAttribute("color");
     for (let i = 0; i < dustCount; i++) {
       color.set(p.particles[dustPick[i]]);
@@ -651,14 +536,15 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   const ahead = newFrame();
   const look = new Vector3();
   const draw = (s: number, speed: number, time: number) => {
-    const at = Math.min(track.length - 6, Math.max(0, s));
-    frameAt(track, at, frame);
-    frameAt(track, at + 3, ahead);
+    const at = Math.min(path.length - 6, Math.max(0, s));
+    frameAt(path, at, frame);
+    frameAt(path, at + 3, ahead);
     const rush = Math.min(1, Math.abs(speed) / 24);
     camera.position.copy(frame.pos).addScaledVector(frame.up, EYE);
-    // A little rumble at speed, as on a real track.
+    // A gentle sway, as in flight.
     right.crossVectors(frame.tan, frame.up).normalize();
-    camera.position.addScaledVector(frame.up, Math.sin(time / 31) * 0.02 * rush).addScaledVector(right, Math.cos(time / 43) * 0.014 * rush);
+    const sway = 0.4 + rush;
+    camera.position.addScaledVector(frame.up, Math.sin(time / 420) * 0.07 * sway).addScaledVector(right, Math.cos(time / 610) * 0.05 * sway);
     camera.up.copy(frame.up);
     dome.position.copy(camera.position);
     look.copy(ahead.pos).addScaledVector(ahead.up, EYE);
@@ -672,7 +558,7 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
   };
 
   return {
-    track,
+    path,
     schedule,
     draw,
     resize(width, height, pixelRatio) {
@@ -693,4 +579,3 @@ export async function createRideScene(canvas: HTMLCanvasElement, options: RideSc
     },
   };
 }
-

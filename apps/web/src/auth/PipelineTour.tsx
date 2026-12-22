@@ -4,7 +4,6 @@ import { clamp, useFx } from "../fx/context";
 import { SplitText } from "../fx/text";
 import { VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
 import { SaarthiMascot, type MascotMood } from "../mascot/SaarthiMascot";
-import { CoasterRide, type CoasterHandle } from "./CoasterRide";
 
 interface Step {
   key: string;
@@ -182,16 +181,14 @@ function Guide({ step, size, onSaarthi }: { step: Step; size: number; onSaarthi?
  * while each step takes its turn (Saarthi changes face and says what is
  * happening). On a wide screen a stepper on the left lists the seven steps
  * and its line fills as you go; on a narrow one a track below does. A step
- * jumps straight to it. Below them your code rides the KAIRO coaster from
- * stop to stop (CoasterRide). With motion off it is a plain list of the seven
- * steps, with the coaster drawn parked at VERIFY.
+ * jumps straight to it. With motion off it is a plain list of the seven
+ * steps.
  */
 export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElement | null; onSaarthi?(el: Element): void }) {
   const { motion } = useFx();
   const section = useRef<HTMLElement>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const steps = useRef<HTMLOListElement>(null);
-  const coaster = useRef<CoasterHandle>(null);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -207,7 +204,6 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
       // Only the two fills restyle (never the whole section).
       fill.current?.style.setProperty("--tour", t.toFixed(4));
       steps.current?.style.setProperty("--tour", t.toFixed(4));
-      coaster.current?.progress(t);
       const next = Math.min(STEPS.length - 1, Math.floor(t * STEPS.length));
       setStep((s) => (s === next ? s : next));
     };
@@ -230,7 +226,7 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
     if (!host || !el) return;
     const top = el.getBoundingClientRect().top - host.getBoundingClientRect().top + host.scrollTop;
     const total = el.offsetHeight - host.clientHeight;
-    // Late in the step's share of the scroll: the coaster has arrived at its stop by then.
+    // Late in the step's share of the scroll, well inside it.
     host.scrollTo({ top: top + ((i + 0.75) / STEPS.length) * total, behavior: "smooth" });
   };
 
@@ -256,7 +252,6 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
             </h2>
           </div>
         </div>
-        <CoasterRide still className="mt-8" />
         <ol className="mt-10 grid gap-5 md:grid-cols-2">
           {STEPS.map((s, i) => (
             <li key={s.key} className="rounded-2xl border border-line bg-surface p-5">
@@ -351,11 +346,6 @@ export function PipelineTour({ scroller, onSaarthi }: { scroller: () => HTMLElem
               </div>
             </div>
           </div>
-        </div>
-
-        {/* The coaster: your code rides from stop to stop as you scroll. */}
-        <div className="mx-auto mt-3 w-full max-w-[1320px] px-4 sm:px-6 lg:mt-5">
-          <CoasterRide ref={coaster} />
         </div>
 
         {/* On a narrow screen, the track: seven nodes; the fill follows the scroll. */}

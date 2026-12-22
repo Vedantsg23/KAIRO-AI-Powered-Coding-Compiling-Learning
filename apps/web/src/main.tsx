@@ -1,6 +1,6 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/jetbrains-mono";
-// The comic display face of the coaster ride and the shouts (latin only, about 23 KB).
+// The comic display face of Saarthi's flight, its launch and the shouts (latin only, about 23 KB).
 import "@fontsource/bangers/latin-400.css";
 import React from "react";
 import ReactDOM from "react-dom/client";

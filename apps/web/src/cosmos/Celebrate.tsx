@@ -41,7 +41,7 @@ interface CelebrateApi {
   burst(options?: BurstOptions): void;
   /** A burst from the centre of an element. */
   burstFrom(element: Element | null, options?: Omit<BurstOptions, "x" | "y">): void;
-  /** A comic word that pops up and fades (FIXED!, VERIFIED!), like the entry page's coaster. */
+  /** A comic word that pops up and fades (FIXED!, VERIFIED!), like the comic sounds of Saarthi's flight. */
   shout(word: string, options?: ShoutOptions): void;
 }
 

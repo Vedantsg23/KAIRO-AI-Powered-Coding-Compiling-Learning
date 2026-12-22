@@ -13,8 +13,11 @@ export type MascotMood = "idle" | "thinking" | "explaining" | "happy" | "concern
  * Saarthi, drawn: a small floating assistant with a white glossy helmet, a
  * dark visor with two green eyes, and a holo-platform under it. Original
  * artwork (SVG), animated with CSS (styles/kairo.css). `variant="head"`
- * crops to the head for small sizes. Memoised: its props are plain values,
- * and the drawing is large, so the console's renders while typing skip it.
+ * crops to the head for small sizes; `variant="flying"` is Saarthi as a
+ * superhero of its own: a green cape streaming behind it, one fist forward,
+ * the KAIRO K on its chest and speed lines (`size` is then its height; it is
+ * half as wide again). Memoised: its props are plain values, and the drawing
+ * is large, so the console's renders while typing skip it.
  */
 export const SaarthiMascot = memo(function SaarthiMascot({
   size = 64,
@@ -31,7 +34,7 @@ export const SaarthiMascot = memo(function SaarthiMascot({
   /** Accessible name; decorative when omitted. */
   label?: string;
   className?: string;
-  variant?: "full" | "head";
+  variant?: "full" | "head" | "flying";
 }) {
   const id = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -49,12 +52,13 @@ export const SaarthiMascot = memo(function SaarthiMascot({
 
   const shell = `url(#${id}-shell)`;
   const visor = "M60 33 C79 33 89 38 89 50 C89 62 79 67 60 67 C41 67 31 62 31 50 C31 38 41 33 60 33 Z";
+  const flying = variant === "flying";
   return (
     <svg
       ref={svg}
-      width={size}
+      width={flying ? Math.round((size * 214) / 142) : size}
       height={size}
-      viewBox={variant === "head" ? "14 2 92 84" : "0 0 120 120"}
+      viewBox={variant === "head" ? "14 2 92 84" : flying ? "-8 -6 214 142" : "0 0 120 120"}
       className={`k-avatar mood-${mood} shrink-0 ${className}`}
       style={{ "--eye": "#4ade80" } as CSSProperties}
       role={label ? "img" : undefined}
@@ -101,6 +105,33 @@ export const SaarthiMascot = memo(function SaarthiMascot({
       )}
 
       <g className="a-float">
+        {flying && (
+          <>
+            {/* Speed lines, then the cape streaming back from the shoulders (behind everything else). */}
+            <g className="a-speed" stroke="#22c55e" strokeWidth="2.4" strokeLinecap="round" fill="none">
+              <path d="M150 26 H204" />
+              <path d="M170 128 H206" />
+              <path d="M126 122 H168" />
+            </g>
+            <g className="a-cape">
+              <path
+                d="M50 72 C86 54 128 44 168 40 C182 38 194 34 204 28 L198 52 C190 62 196 74 206 82 C194 90 190 102 200 116 C176 114 150 106 124 100 C104 96 84 92 66 90 Z"
+                fill="#16a34a"
+                stroke="#0b1510"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              />
+              <path d="M58 76 C92 60 130 50 170 44 C150 52 112 62 74 84 Z" fill="#0f7a37" />
+              <path d="M118 66 C140 76 160 86 186 98 M98 76 C122 86 146 96 172 106" stroke="#0f7a37" strokeWidth="2" fill="none" strokeLinecap="round" />
+            </g>
+            <path d="M45 72 C48 86 54 94 60 96 C66 94 72 86 75 72 Z" fill={shell} stroke="#aebfb5" strokeWidth="1" />
+            <polygon points="60,81 64.76,83.75 64.76,89.25 60,92 55.24,89.25 55.24,83.75" fill="#22c55e" stroke="#0b1510" strokeWidth="1.1" />
+            <path d="M58.1 84 V89 M58.4 86.5 L61.8 84 M58.9 86.1 L62 89" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+            <g className="a-trail">
+              <ellipse cx="88" cy="97" rx="6.4" ry="6.8" fill={shell} stroke="#aebfb5" strokeWidth="1" />
+            </g>
+          </>
+        )}
         {variant === "full" && (
           <>
             <path d="M45 72 C48 86 54 94 60 96 C66 94 72 86 75 72 Z" fill={shell} stroke="#aebfb5" strokeWidth="1" />
@@ -186,6 +217,12 @@ export const SaarthiMascot = memo(function SaarthiMascot({
           <path d="M15 22 v5 M12.5 24.5 h5" />
           <path d="M108 36 v4 M106 38 h4" />
         </g>
+        {flying && (
+          <g className="a-fist">
+            <ellipse cx="13" cy="40" rx="7.4" ry="7.8" fill={shell} stroke="#aebfb5" strokeWidth="1" />
+            <path d="M8.4 37.4 Q13 35 17.6 37.4 M8.5 41.4 Q13 39 17.5 41.4" stroke="#aebfb5" strokeWidth="1" fill="none" strokeLinecap="round" />
+          </g>
+        )}
         <g className="a-zzz" fill="#22c55e" fontFamily="var(--font-mono)" fontWeight="700">
           <text x="86" y="17" fontSize="10">
             z

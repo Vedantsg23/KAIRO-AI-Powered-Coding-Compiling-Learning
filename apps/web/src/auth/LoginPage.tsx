@@ -17,7 +17,7 @@ import { Avatar } from "../profile/Avatar";
 import { AVATARS, cleanName, EXPERIENCE, newGuest, recentGuests, type AvatarId, type Experience, type Profile } from "../profile/profile";
 import { Roll } from "../ui/primitives";
 import { AccountPanel } from "./AccountPanel";
-import { CoasterRide3D } from "./CoasterRide3D";
+import { SaarthiFlight } from "./SaarthiFlight";
 import { EntryHero } from "./EntryHero";
 import { CtaBand, EntryFooter, Faq, LanguageBand, Numbers, SaarthiVoices, SectionHead, Services, StartNotes, ToolRail } from "./EntrySections";
 import { PipelineTour } from "./PipelineTour";
@@ -34,7 +34,7 @@ const START_WITH = ["c", "python", "java", "javascript", "cpp", "go"];
  */
 const CHAPTERS: Record<string, { scene: Scene }> = {
   hero: { scene: "none" },
-  ride: { scene: "none" },
+  flight: { scene: "none" },
   start: { scene: "none" },
   languages: { scene: "stars" },
   pipeline: { scene: "grid" },
@@ -301,8 +301,8 @@ export function LoginPage({
       {/* ----------------------------------------------------------- hero */}
       <EntryHero scroller={scroller} languages={languages} mood={mood} onSaarthi={(el) => sayHello(el)} onStart={startHere} />
 
-      {/* ------------------------------------- the KAIRO coaster, in 3D */}
-      <CoasterRide3D scroller={scroller} theme={theme} onSkip={startHere} />
+      {/* ------------------------------- fly with Saarthi through the features */}
+      <SaarthiFlight scroller={scroller} theme={theme} onSkip={startHere} />
 
       {/* ---------------------------------------------- start: the session */}
       <section id="start" data-chapter="start" className="mx-auto max-w-[1320px] scroll-mt-14 px-4 pt-16 sm:px-6 lg:pt-12">

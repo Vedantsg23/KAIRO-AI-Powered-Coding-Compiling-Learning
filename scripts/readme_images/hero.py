@@ -93,7 +93,7 @@ def draw(theme: str) -> str:
     b.append(t(1232, 70, "B.E. final-year project · DYPCOEI Varale · 2026-27", 13.5, p["faint"], 400, SANS, "end"))
 
     # The statement, two-tone, and the way in.
-    b.append(t(48, 118, "Real compilers for 32 languages, slips flagged while you", 20, p["fg"], 600, ls=-0.4))
+    b.append(t(48, 118, "Real compilers for 44 languages, slips flagged while you", 20, p["fg"], 600, ls=-0.4))
     b.append(f'<text x="48" y="144" font-family="{SANS}" font-size="20" font-weight="600" letter-spacing="-0.4">'
              f'<tspan fill="{p["fg"]}">type, and Saarthi, your AI guide, </tspan>'
              f'<tspan fill="{p["faint"]}">explaining every error.</tspan></text>')
@@ -124,7 +124,7 @@ def draw(theme: str) -> str:
     b.append(t(cx + 113, 96, "ONLINE", 10.5, p["brand_fg"], 700, MONO, ls=1.8))
     scale = 2.05
     b.append(f'<g transform="translate({cx - 60 * scale},{cy - 62 * scale}) scale({scale})">{AVATAR}</g>')
-    b.append(t(1232, 364, "32 real compilers · in a locked sandbox", 13, p["fg"], 500, SANS, "end"))
+    b.append(t(1232, 364, "44 real compilers · in a locked sandbox", 13, p["fg"], 500, SANS, "end"))
     b.append(f'<text x="1232" y="384" font-family="{SANS}" font-size="13" text-anchor="end">'
              f'<tspan fill="{p["ai_fg"]}" font-weight="600">Saarthi</tspan><tspan fill="{p["faint"]}"> · your AI guide</tspan></text>')
 
@@ -144,6 +144,6 @@ def draw(theme: str) -> str:
     """
     return svg_doc(W, H, "\n".join(b), "KAIRO",
                    "KAIRO: Code. Compile. Learn with KAIRO. AI-powered coding, compiling and learning: real compilers "
-                   "for 32 languages in locked sandboxes, a live analyzer that flags slips while you type, and Saarthi, "
+                   "for 44 languages in locked sandboxes, a live analyzer that flags slips while you type, and Saarthi, "
                    "an AI guide whose fixes are verified by a real run. B.E. final-year project, DYPCOEI Varale, 2026-27. "
                    "Live at kairo-ai-phi.vercel.app.", style)

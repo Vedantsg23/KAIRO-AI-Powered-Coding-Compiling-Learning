@@ -22,7 +22,7 @@ import { formatMs } from "./execution/pipeline";
 import { RunPipeline } from "./execution/RunPipeline";
 import { useExecution } from "./execution/useExecution";
 import { FxContext, useFinePointer } from "./fx/context";
-import { CoasterDrop } from "./fx/CoasterDrop";
+import { SaarthiLaunch } from "./fx/SaarthiLaunch";
 import { MagneticField } from "./fx/MagneticField";
 import { Spot, useSpotlight } from "./fx/pointer";
 import { play, useSound } from "./fx/sound";
@@ -1738,7 +1738,7 @@ export function App() {
         </CelebrateProvider>
         </SaarthiHelloProvider>
         {motion && fine && <MagneticField />}
-        {curtain && <CoasterDrop onDone={endCurtain} />}
+        {curtain && <SaarthiLaunch onDone={endCurtain} />}
         {auth.recovery && <NewPasswordDialog onDone={auth.endRecovery} />}
         {boot !== "off" && <BootSequence motion={motion} onLeave={() => setBoot("leaving")} onDone={() => setBoot("off")} />}
       </div>

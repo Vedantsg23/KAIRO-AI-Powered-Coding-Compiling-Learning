@@ -2,7 +2,7 @@
   "id": "/",
   "name": "KAIRO · Code, compile, learn",
   "short_name": "KAIRO",
-  "description": "An online compiler for 32 languages with live error analysis and Saarthi, an AI guide that explains your errors.",
+  "description": "An online compiler for 44 languages with live error analysis and Saarthi, an AI guide that explains your errors.",
   "lang": "en",
   "start_url": "/?source=app",
   "scope": "/",

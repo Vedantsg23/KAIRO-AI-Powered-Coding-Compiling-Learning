@@ -24,7 +24,7 @@ def draw(theme: str) -> str:
     b = [background(W, H, p, theme, seed=3, stars=40 if theme == "dark" else 0)]
     b.append(t(40, 54, "Four walls around every program", 24, p["fg"], 700))
     b.append(t(40, 80, "Each layer checks again, so one mistake is not enough. Six hostile programs (endless loop, memory "
-                       "hog, process bomb, network, workspace write, output flood) are contained in all 15 languages.", 14,
+                       "hog, process bomb, network, workspace write, output flood) are contained in every language.", 14,
                p["muted"]))
 
     x, y, w, h = 40, 104, 1200, 540

@@ -296,6 +296,20 @@
 }
 .k-avatar:is(.mood-explaining, .mood-suggesting) .a-hand-r { transform: translate(19px, -30px); }
 .k-avatar .a-zzz text { animation: a-dot 2.4s ease-in-out infinite; }
+/* Saarthi flying (variant="flying"): the cape flutters from the shoulders, speed lines stream past. */
+.k-avatar .a-cape { transform-origin: 56px 76px; animation: a-cape 0.8s ease-in-out infinite alternate; }
+@keyframes a-cape {
+  from { transform: skewY(-2.2deg) scaleX(0.97); }
+  to { transform: skewY(2.6deg) scaleX(1.03); }
+}
+.k-avatar .a-speed path { animation: a-speed 0.7s linear infinite; }
+.k-avatar .a-speed path:nth-child(2) { animation-delay: -0.25s; }
+.k-avatar .a-speed path:nth-child(3) { animation-delay: -0.5s; }
+@keyframes a-speed {
+  from { transform: translateX(-16px); opacity: 0; }
+  35% { opacity: 0.85; }
+  to { transform: translateX(20px); opacity: 0; }
+}
 .k-avatar .a-zzz text:nth-child(2) { animation-delay: 0.6s; }
 
 /* ------------------------------------------------- floating assistant */
