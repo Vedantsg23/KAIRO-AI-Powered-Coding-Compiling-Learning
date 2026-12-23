@@ -31,8 +31,9 @@ def draw(theme: str) -> str:
                   ["Tree-sitter, 14 grammars", "Quick fixes and concepts", "Never contacts a server"], p, "brand"))
     b.append(card(764, 152, 196, 122, "Browser storage", "per profile",
                   ["Guest profile, XP", "Drafts per language", "Theme and settings"], p, "brand"))
-    b.append(card(1020, 112, 220, 178, "Ways to run it", "same containers everywhere",
-                  ["Docker Compose", "GitHub Codespaces", "make runner / api / web", "CI builds every image"],
+    b.append(card(1020, 112, 220, 178, "Ways to run it", "same sandbox images",
+                  ["Live site on Vercel", "Docker Compose", "GitHub Codespaces", "make runner / api / web",
+                   "CI builds every image"],
                   p, "faint"))
 
     # Browser <-> API
@@ -53,20 +54,20 @@ def draw(theme: str) -> str:
     b.append(card(60, 542, 290, 130, "Execution service", "admission control",
                   ["64 KB source cap, SHA-256", "Queue of 20, 4 dispatchers", "A snapshot per state change"],
                   p, "accent"))
-    b.append(card(366, 542, 290, 130, "Language profiles", "16 TOML files, no code",
+    b.append(card(366, 542, 290, 130, "Language profiles", "53 TOML files, no code",
                   ["Commands as argument arrays", "Limits, error grammars, codes", "One image per toolchain"],
                   p, "faint"))
-    b.append(card(672, 542, 288, 130, "Diagnostics", "one format for 15 toolchains",
+    b.append(card(672, 542, 288, 130, "Diagnostics", "one format for 44 languages",
                   ["Match lines and whole blocks", "Classify into stable codes", "A crash never looks like OK"],
                   p, "danger"))
 
     # Side: AI provider and state
     b.append(card(1020, 414, 220, 112, "AI provider", "optional",
-                  ["Claude API, or any", "OpenAI-compatible server"], p, "ai"))
+                  ["Gemini API, AI Gateway,", "Claude, OpenAI-compatible"], p, "ai"))
     b.append(arrow(962, 470, 1018, 470, "ai", p, dashed=True))
     b.append(t(990, 461, "HTTPS", 10.5, p["ai_fg"], 700, MONO, "middle"))
-    b.append(card(1020, 542, 220, 130, "In memory", "for now",
-                  ["Up to 500 executions", "Saarthi's pending fixes", "Database: next milestone"], p, "faint"))
+    b.append(card(1020, 542, 220, 130, "State", "runs kept in memory",
+                  ["Up to 500 executions", "Saarthi's pending fixes", "Accounts: Supabase (RLS)"], p, "faint"))
 
     # API <-> runner
     b.append(arrow(130, 674, 130, 810, "brand", p))
@@ -91,7 +92,7 @@ def draw(theme: str) -> str:
     b.append(f'<circle cx="{x + 20}" cy="{y + 24}" r="5.5" fill="{p["brand"]}"/>'
              f'<circle cx="{x + 20}" cy="{y + 24}" r="10" fill="{p["brand"]}" fill-opacity="0.18"/>')
     b.append(t(x + 36, y + 30, "Sandbox containers", 16.5, p["fg"], 700))
-    b.append(t(x + 20, y + 52, "9 images · a fresh container per step", 11.5, p["faint"], 500, MONO))
+    b.append(t(x + 20, y + 52, "14 images · a fresh container per step", 11.5, p["faint"], 500, MONO))
     for bx, label in ((x + 20, "compile / check"), (x + 226, "run")):
         b.append(f'<rect x="{bx}" y="{y + 64}" width="166" height="34" rx="9" fill="{p["raised"]}" '
                  f'stroke="{p["line"]}"/>')

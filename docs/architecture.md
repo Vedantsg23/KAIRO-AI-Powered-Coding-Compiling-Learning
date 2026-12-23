@@ -22,10 +22,10 @@ flowchart LR
     subgraph "API process (FastAPI)"
         R["REST + WebSocket routes<br/>/api/v1"]
         S["ExecutionService<br/>admission, bounded queue,<br/>dispatch workers"]
-        P["Language profiles<br/>16 TOML adapters + grammars"]
+        P["Language profiles<br/>53 TOML profiles + grammars<br/>(44 languages, notebook, formatters)"]
         N["Diagnostics pipeline<br/>grammar matching, classification,<br/>crash and limit synthesis"]
         A["Saarthi<br/>evidence, validation, patches,<br/>verification, rate limits, cache"]
-        M[("In-memory store<br/>(later: database)")]
+        M[("In-memory run store<br/>(signed evidence to the browser)")]
     end
     subgraph "Runner process"
         RA["Internal HTTP<br/>NDJSON job stream"]
@@ -34,7 +34,7 @@ flowchart LR
     D[["Docker daemon"]]
     C1["compile / check container"]
     C2["run container"]
-    AI(["AI provider<br/>Claude API, or an<br/>OpenAI-compatible server"])
+    AI(["AI provider<br/>Gemini API, AI Gateway, Claude API,<br/>or an OpenAI-compatible server"])
 
     UI <-- "text, problems (no network)" --> W
     UI -- "POST /executions/run (streamed), GET, WS events" --> R
@@ -226,10 +226,10 @@ never asked whether its own fix worked.
 | A7 response validation | **Done**: schema, lengths, line range, source hash, patch applies to the snapshot, patch size policy | `services/api/app/ai/service.py` |
 | A8 differential verification | **Done**: `fixed` / `improved` / `not_fixed` / `different_code` from a real run | `AssistantService.verify` |
 | A9 confidence scoring | Model-reported (`low`/`medium`/`high`), shown with the answer; a deterministic score is future work | `services/api/app/ai` |
-| A10 mutation seeding | Future work (evaluation corpus) | — |
+| A10 mutation seeding | **Done** (first form): correct seed programs in C, Python and Java, each given typical beginner mistakes, with the accepted diagnostic codes written down before anything runs; 21 of 21 detected and diagnosed | `scripts/eval_saarthi.py`, [evaluation.md](evaluation.md) |
 | A11 admission control | **Basic form**: global queue bound + W dispatch workers + runner capacity | `services/api/app/services/executions.py`, `services/runner/runner/app.py` |
 | A12 to A14 rate limits, priorities, cache | **Done for Saarthi**: per-client and global limits, concurrency cap, answer cache | `services/api/app/ai/service.py` |
-| A15 circuit breaker | Future work | — |
+| A15 circuit breaker | **Done**: retries with backoff and a circuit breaker (closed, open, half-open) for the runner and for each AI provider | `services/api/app/resilience.py`, `services/executions.py`, `ai/reliability.py` |
 
 ## 10. Design decisions
 

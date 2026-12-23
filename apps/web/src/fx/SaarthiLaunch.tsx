@@ -24,7 +24,7 @@ const ASPECT = 214 / 142;
  */
 export function SaarthiLaunch({ onDone }: { onDone(): void }) {
   const hero = useRef<HTMLDivElement>(null);
-  const [size] = useState(() => Math.round(Math.min(window.innerHeight * 0.3, 230)));
+  const [size] = useState(() => Math.round(Math.min(window.innerHeight * 0.38, 300)));
 
   useEffect(() => {
     const done = window.setTimeout(onDone, DURATION);

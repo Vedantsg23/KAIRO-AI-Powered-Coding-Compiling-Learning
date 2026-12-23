@@ -60,16 +60,26 @@ test("scrolling flies Saarthi through the seven features, one caption each", asy
 });
 
 test("launching the workspace: Saarthi flies across the screen", async ({ page }) => {
+  type Seen = { text: string; capes: number };
   await page.goto("/");
   await page.getByTestId("login-name").fill("Asha");
+  // The launch plays for about a second while the workspace mounts underneath, so on a
+  // busy machine a polling check can miss it: record what it shows the moment it is added.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      const el = document.querySelector('[data-testid="curtain"]');
+      if (!el) return;
+      (window as unknown as { __launch?: Seen }).__launch = { text: el.textContent ?? "", capes: el.querySelectorAll(".a-cape").length };
+      observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByTestId("login-enter").click();
-  const launch = page.getByTestId("curtain");
-  await expect(launch).toBeAttached();
-  await expect(launch).toContainText("WHOOSH!");
-  await expect(launch.locator(".a-cape")).toHaveCount(1);
   await expect(page.getByTestId("workspace")).toBeVisible({ timeout: 30_000 });
+  const launch = await page.evaluate(() => (window as unknown as { __launch?: Seen }).__launch);
+  expect(launch?.text).toContain("WHOOSH!");
+  expect(launch?.capes).toBe(1);
   // It never takes a click, and it is gone once the workspace is open.
-  await expect(launch).toHaveCount(0);
+  await expect(page.getByTestId("curtain")).toHaveCount(0);
 });
 
 test("with motion off there is no flight and no launch", async ({ browser }) => {

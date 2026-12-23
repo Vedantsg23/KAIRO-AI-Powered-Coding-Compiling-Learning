@@ -6,4 +6,4 @@ language profile, hands it to the runner, and turns the raw result into
 normalized diagnostics.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

@@ -263,7 +263,10 @@ function log (the message is marked `data-offline` in the page).
   checks that ghost text appears after `printf(`, that Tab accepts it and that
   the auto-closed `)` is not doubled. `apps/web/e2e/notebook.spec.ts` checks
   the notebook's error notes (the "Ask Saarthi why" button needs a model).
-* Not yet exercised: a real Claude or Ollama model (no key was available where
-  this was built). The first time a key is configured, try Explain and Fix on
-  the C "missing semicolon" and "typo" examples and check that the answers
-  refer to the right lines.
+* Real models: on the live site Saarthi answers with Google's Gemini API
+  (`gemini-3.5-flash-lite`), with AI Gateway (`google/gemini-2.5-flash-lite`)
+  as the backup. Streamed chat answers, explanations and fixes were checked
+  there. Not exercised: a Claude or Ollama model (no key or machine for them
+  was available). The first time one is configured, try Explain and Fix on the C
+  "missing semicolon" and "typo" examples and check that the answers refer to
+  the right lines.

@@ -6,7 +6,6 @@ import type { FlightScene, FlightTheme } from "../fx/flight/scene";
 import { FLIGHT_STOPS } from "../fx/flight/stops";
 import { springStep } from "../fx/motion";
 import { VERIFIED_LANGUAGES } from "../layout/LanguagePicker";
-import { useMediaQuery } from "../lib/hooks";
 import { SaarthiMascot, type MascotMood } from "../mascot/SaarthiMascot";
 
 /**
@@ -111,7 +110,6 @@ function Flight({ scroller, theme, onSkip }: { scroller: () => HTMLElement | nul
   const [state, setState] = useState<State>("idle");
   const [stop, setStop] = useState(0);
   const [intro, setIntro] = useState(true);
-  const wide = useMediaQuery("(min-width: 1024px)");
 
   // The scroll: progress through the section → caption, and the camera's target.
   useEffect(() => {
@@ -380,7 +378,9 @@ function Flight({ scroller, theme, onSkip }: { scroller: () => HTMLElement | nul
               {guide.say}
             </p>
             <div ref={hero} className="k-fly-hero">
-              <SaarthiMascot variant="flying" size={wide ? 164 : 76} mood={guide.mood} />
+              <span className="k-fly-glow" aria-hidden />
+              {/* Drawn large; CSS sets its size per screen (about 350 px across on a computer). */}
+              <SaarthiMascot variant="flying" size={232} mood={guide.mood} />
             </div>
           </div>
 

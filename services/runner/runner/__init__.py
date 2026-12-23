@@ -7,4 +7,4 @@ and returns the raw results. It knows nothing about programming languages or
 diagnostics; that is the API's job.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

@@ -356,16 +356,17 @@
   margin-top: 12px;
   pointer-events: auto;
 }
-/* Saarthi flies with you: its speech bubble above it; it leans into the flight with the speed. */
+/* Saarthi flies with you, large: its speech bubble above it, a soft glow behind it; it leans into the
+   flight with the speed. */
 .k-fly-guide {
   position: absolute;
-  right: 40px;
-  bottom: 90px;
+  right: clamp(16px, 3vw, 48px);
+  bottom: 84px;
   display: flex;
-  max-width: 21rem;
+  max-width: 24rem;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 0;
   pointer-events: none;
 }
 .k-fly-say {
@@ -373,6 +374,7 @@
   border-radius: 12px;
   background: var(--cd-surface);
   padding: 8px 12px 9px;
+  max-width: 21rem;
   font-size: 12.5px;
   line-height: 1.42;
   color: var(--cd-fg);
@@ -389,39 +391,58 @@
   color: var(--cd-ai-fg);
 }
 .k-fly-hero {
-  margin-right: 6px;
+  position: relative;
+  margin-right: -6px;
   transform: rotate(calc(10deg + var(--lean, 0deg)));
   transform-origin: 40% 55%;
   transition: transform 0.3s ease-out;
 }
+/* The glow is a gradient, not a filter, so it costs nothing while the cape and the speed lines move. */
+.k-fly-glow {
+  position: absolute;
+  inset: 6% 22% 2% 2%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--cd-brand) 32%, transparent), transparent);
+  pointer-events: none;
+}
 .k-fly-hero svg {
+  position: relative;
   display: block;
+  width: min(350px, 25vw);
+  height: auto;
 }
 @media (max-width: 1023px) {
   .k-fly-guide {
     top: 100px;
-    right: 14px;
+    right: 10px;
     bottom: auto;
-    max-width: 22rem;
+    max-width: 30rem;
     flex-direction: row-reverse;
     align-items: flex-start;
-    gap: 6px;
+    gap: 4px;
   }
   .k-fly-say {
     max-width: 14rem;
+    margin-top: 10px;
     font-size: 11.5px;
   }
   .k-fly-hero {
     margin-right: 0;
   }
+  .k-fly-hero svg {
+    width: 220px;
+  }
 }
 @media (max-width: 639px) {
   .k-fly-guide {
-    top: 96px;
-    right: 8px;
+    top: 94px;
+    right: 4px;
   }
   .k-fly-say {
-    max-width: 11.5rem;
+    max-width: 11rem;
+  }
+  .k-fly-hero svg {
+    width: 150px;
   }
 }
 .k-fly-cue {

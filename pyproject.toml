@@ -7,7 +7,7 @@
 
 [project]
 name = "kairo"
-version = "0.1.0"
+version = "1.0.0"
 description = "KAIRO: AI-powered coding, compiling and learning (Vercel deployment)"
 requires-python = ">=3.12"
 # The API's runtime dependencies, as in services/api/pyproject.toml.

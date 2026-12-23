@@ -3,7 +3,7 @@
   "info": {
     "title": "KAIRO API",
     "description": "Languages, sandboxed executions, normalized diagnostics and Saarthi, the AI assistant.",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/v1/health": {

@@ -101,7 +101,7 @@ def create_app(settings: RunnerSettings | None = None,
         finally:
             rt.close()
 
-    app = FastAPI(title="KAIRO runner (internal)", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="KAIRO runner (internal)", version="1.0.0", lifespan=lifespan)
 
     @app.post("/v1/jobs", response_model=None)
     async def run_job(job: JobSpec, request: Request,

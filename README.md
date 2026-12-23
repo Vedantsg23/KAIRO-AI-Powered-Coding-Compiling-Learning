@@ -71,7 +71,8 @@ B.E. Computer Engineering final-year project "Compiler-Aware AI Coding Copilot",
 Engineering, DYPCOEI Varale, 2026-27. Guide: **Dr. Alpana Adsul**. Team: **Vedant Gadage** (lead),
 **Prajwal Dudhal**, **Pratiksha Gadhave**, **Pooja Pyadewad**.
 
-**Status: complete.** Every feature in the plan is built, tested and live at
+**Status: complete, version 1.0.0.** KAIRO is a finished product, not a prototype: every feature in the plan is
+built, tested and live at
 [kairo-ai-phi.vercel.app](https://kairo-ai-phi.vercel.app): milestones M1 to M6, the KAIRO console and entry page,
 44 languages, the notebook, accounts, the hardening and the teaching tools (see
 [Roadmap and status](#roadmap-and-status) and [Testing and quality](#testing-and-quality)). A classroom study with
@@ -233,7 +234,7 @@ tablet and phone layouts.
 **Interactive, and fun to use**<br>
 The entry page reads like an editorial site: giant headings rise letter by letter, statements light up as you read
 them, the first screen zooms out over a wall of KAIRO's own screens, then Saarthi takes over: scroll, and Saarthi,
-in a superhero cape of its own, flies you through a city of code and through KAIRO's seven features (the languages,
+drawn large in a superhero cape of its own, flies you through a city of code and through KAIRO's seven features (the languages,
 the live analyzer, diagnostics, Saarthi itself, the notebook, the sandbox and verified fixes), climbing, diving,
 banking and looping the loop, drawn with three.js. Further down, Saarthi stands in the middle of a scrolling tour of
 the pipeline and changes face at every step, and a playground runs the real analyzer. Launching the workspace sends
@@ -320,9 +321,9 @@ KAIRO mark, and launching the workspace sends Saarthi swooping across the screen
 <p align="center"><sub><b>The entry page.</b> Giant type that rises letter by letter, a first screen that zooms out over KAIRO's own screens, numbered sections on hairlines, all in KAIRO's green and graphite.</sub></p>
 
 <p align="center">
-  <img src="docs/images/readme/flight.webp" alt="Fly with Saarthi, in the dark theme: Saarthi, a white robot with a dark visor, green eyes, a green cape and the KAIRO K on its chest, flies in the bottom right corner with a speech bubble while the camera follows it through a city of code at night, whose towers are lines of highlighted code: from the blue 01 LANGUAGES ring past a LET'S FLY! sign, up over the city to the green ANALYZER ring, down into a banked turn to the red DIAGNOSTICS ring, to the cyan SAARTHI ring, round a loop-the-loop, over a ridge to the amber NOTEBOOK ring, through the tube of green rings of the SANDBOX and round a last turn to the green VERIFIED ring; a comic caption names each feature and says what it does" width="880">
+  <img src="docs/images/readme/flight.webp" alt="Fly with Saarthi, in the dark theme: Saarthi, a white robot with a dark visor, green eyes, a green cape and the KAIRO K on its chest, drawn large with a soft green glow, flies in the bottom right corner with a speech bubble while the camera follows it through a city of code at night, whose towers are lines of highlighted code: from the blue 01 LANGUAGES ring past a LET'S FLY! sign, up over the city to the green ANALYZER ring, down into a banked turn to the red DIAGNOSTICS ring, to the cyan SAARTHI ring, round a loop-the-loop, over a ridge to the amber NOTEBOOK ring, through the tube of green rings of the SANDBOX and round a last turn to the green VERIFIED ring; a comic caption names each feature and says what it does" width="880">
 </p>
-<p align="center"><sub><b>Fly with Saarthi.</b> Right after the first screen: scroll, and Saarthi, in a cape of its own, flies you through a city of code (its towers are giant source files) and through seven rings, one per feature, climbing, diving, banking and looping the loop. At each feature it says what KAIRO does there. Light and dark themes; three.js loads only when the flight comes near, and nothing is drawn while it holds still.</sub></p>
+<p align="center"><sub><b>Fly with Saarthi.</b> Right after the first screen: scroll, and Saarthi, drawn large in a cape of its own, flies you through a city of code (its towers are giant source files) and through seven rings, one per feature, climbing, diving, banking and looping the loop. At each feature it says what KAIRO does there. Light and dark themes; three.js loads only when the flight comes near, and nothing is drawn while it holds still.</sub></p>
 
 <table>
 <tr>
@@ -578,7 +579,8 @@ who can reach the port can run code. The same containers run in GitHub Codespace
 | Declarative TOML profiles, grammars in separate files | "Add a language by configuration"; profiles share grammars where tools share formats (C# and TypeScript compilers, the Node.js runtime, the JVM runtime) | A language needs logic that rules and block parsers cannot express |
 | A check step for interpreted languages | Syntax errors become compile errors with a line, and the program never starts | |
 | Runner behind internal HTTP + NDJSON, not Redis | One lab machine; fewer moving parts; progress events for free | Several runner machines are needed |
-| In-memory execution store | No accounts or projects yet | Persistence (planned with Supabase/Postgres) |
+| In-memory execution store, with signed evidence handed to the browser | A run lives for minutes; on serverless hosts the browser carries the run's signed evidence (HMAC) back to Saarthi, so any instance can answer and nothing is stored | Run history is needed on the server |
+| Accounts and saved work between the browser and Supabase (Row Level Security), not through the API | The API stays stateless and never sees account data; each account can read and write only its own rows | Per-account limits or sharing are needed in the API |
 | WebSocket sends full snapshots | Simple client logic; no lost-update bugs | Output streaming (large payloads) |
 | Monaco and Tree-sitter bundled locally, lazy-loaded | Works offline in a lab; first paint does not wait for them | |
 | Editor owns its text while typing | Replacing the value on every render lost keystrokes during fast typing | |
@@ -807,8 +809,9 @@ sequenceDiagram
 > [!IMPORTANT]
 > With a hosted provider, the evidence (the student's code, its input and output) is sent to that provider when
 > a student presses a Saarthi button. Tell students so, and use a local model (Ollama) where code must not leave
-> the network. Saarthi has been tested with a scripted fake Claude and a canned stand-in server; it has **not yet
-> been tried with a real model**.
+> the network. Saarthi has been tested with a scripted fake Claude and a canned stand-in server, and with real
+> models on the live site: Google's Gemini API, with AI Gateway as the backup. Claude and Ollama models have not
+> been tried.
 
 Full design and configuration: [docs/saarthi.md](docs/saarthi.md).
 
@@ -1319,7 +1322,7 @@ timeline
     Next : Classroom study with students (after the project)
 ```
 
-**The project is complete:** everything in the plan below is built, tested and deployed.
+**The project is complete (version 1.0.0):** everything in the plan below is built, tested and deployed.
 
 | Milestone | Status |
 |---|---|
